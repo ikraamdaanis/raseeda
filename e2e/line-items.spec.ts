@@ -84,6 +84,27 @@ test("accepts fractional quantities", async ({ page }) => {
   await expect(page.getByLabel("Amount, item 1")).toHaveText("$10.00");
 });
 
+// A click selects the figure, so typing replaces it: clicking a new line's
+// quantity of 1 and typing 2 used to give 21 (issue #254).
+test("typing into a clicked number field replaces its figure", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await addLineItem(page);
+
+  const quantity = page.getByLabel("Quantity, item 2");
+  const unitPrice = page.getByLabel("Unit Price, item 2");
+
+  await expect(quantity).toHaveValue("1");
+  await quantity.click();
+  await page.keyboard.type("2");
+  await expect(quantity).toHaveValue("2");
+
+  await unitPrice.click();
+  await page.keyboard.type("50");
+  await expect(page.getByLabel("Amount, item 2")).toHaveText("$100.00");
+});
+
 test("coerces non-numeric input to zero, never NaN", async ({ page }) => {
   await gotoEditorReady(page);
 

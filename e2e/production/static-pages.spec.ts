@@ -86,3 +86,16 @@ test("the usage events still reach the Worker", async ({ request }) => {
 
   expect(response.status()).toBe(405);
 });
+
+// Plain text with no charset reads as Latin-1, which turns the example's "£"
+// into "Â£" for an agent reading the page (issue #254).
+for (const path of ["/llms.txt", "/llms-full.txt"]) {
+  test(`${path} is sent as UTF-8`, async ({ page }) => {
+    const response = await page.goto(path);
+
+    expect(response?.headers()["content-type"]).toBe(
+      "text/plain; charset=utf-8"
+    );
+    await expect(page.locator("body")).toContainText('currency: "£"');
+  });
+}

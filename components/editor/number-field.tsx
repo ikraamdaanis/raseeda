@@ -1,5 +1,5 @@
-import type { ComponentProps } from "react";
-import { useEffect, useState } from "react";
+import type { ComponentProps, FocusEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { InvoiceInput } from "~/components/editor/invoice-input";
 import type { MoneyFormat } from "~/types";
 import {
@@ -43,7 +43,19 @@ export function useNumberField({
 }) {
   // Null while the field isn't focused, when it shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
+  // The field just focused, whose figure is selected once the draft shows.
+  const toSelect = useRef<HTMLInputElement | null>(null);
   const format = { numberFormat: money.numberFormat, decimals };
+
+  // The draft takes the shown value's place as the field is focused, which
+  // drops any selection, so the figure is selected after that render, before
+  // the next key is read.
+  useLayoutEffect(() => {
+    if (!toSelect.current) return;
+
+    selectAll(toSelect.current);
+    toSelect.current = null;
+  });
 
   // While typing, the draft already stands for the stored number ("5." is 5),
   // so it's left alone; a number changed from outside replaces it.
@@ -91,13 +103,44 @@ export function useNumberField({
   return {
     value: getShownValue(),
     onChange: handleChange,
-    onFocus: () => setDraft(toDraft(value)),
+    // A field focused has its figure selected, so typing replaces it rather
+    // than adding to it: a click into a new line's quantity of 1 and a typed
+    // 2 gives 2, not 21 (issue #254).
+    onFocus: (event: FocusEvent<HTMLInputElement>) => {
+      toSelect.current = event.currentTarget;
+      setDraft(toDraft(value));
+      keepSelectedOnClick(event.currentTarget);
+    },
     onBlur: () => setDraft(null)
   };
 }
 
 function toDraft(value: number | undefined) {
   return value === undefined ? "" : String(value);
+}
+
+function selectAll(input: HTMLInputElement) {
+  input.setSelectionRange(0, input.value.length);
+}
+
+// The click that focused a field puts the caret where it landed, after the
+// figure was selected, so its mouseup selects the figure again. The field is
+// :active while that press is held; focused from the keyboard it isn't, and
+// a later click places the caret as usual.
+function keepSelectedOnClick(input: HTMLInputElement) {
+  if (!input.matches(":active")) return;
+
+  function reselect(event: MouseEvent) {
+    event.preventDefault();
+    selectAll(input);
+  }
+
+  input.addEventListener("mouseup", reselect, { once: true });
+  input.addEventListener(
+    "blur",
+    () => input.removeEventListener("mouseup", reselect),
+    { once: true }
+  );
 }
 
 // A number field on the page, an `InvoiceInput` driven by `useNumberField`.

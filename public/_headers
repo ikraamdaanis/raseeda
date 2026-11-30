@@ -50,6 +50,14 @@
 /og-*
   Cache-Control: public, max-age=604800, stale-while-revalidate=604800
 
+# The guides for AI agents (public/llms.txt, public/llms-full.txt) hold "£",
+# "’" and "ü". Plain text sent with no charset is read as Latin-1, by
+# browsers and by most HTTP libraries, so they say it's UTF-8.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+
 # The service worker (vite.config.ts) is checked on every visit, so a deploy
 # reaches visitors who already have it.
 /sw.js
