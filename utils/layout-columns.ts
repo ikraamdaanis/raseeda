@@ -1,4 +1,4 @@
-import { clamp, sum } from "lodash-es";
+import { clamp, max, sum } from "lodash-es";
 import type { CurrencyConversion, InvoiceLineItemRow } from "~/types";
 
 // However long the figures, the description keeps some of the table.
@@ -10,14 +10,16 @@ const CELL_PADDING = 10;
 
 // Room a column takes beyond that where the table has it, so the figures
 // don't crowd. A table short of room gives it up before the description
-// gives up its share.
+// gives up its share, or a description line that would fit on one line
+// wraps.
 const COLUMN_SPARE_WIDTH = 12;
 
 // The line-item table's columns, for the canvas and the PDF alike, in the
 // units the measurer and the table's width share. Every column but the
 // description holds its header lines and each row's figure, and is as wide as
-// the widest of them plus its padding; the spare room the description's share
-// leaves is split evenly between them, up to its cap. `columnGap` is the
+// the widest of them plus its padding. The description keeps its share, or
+// more to hold its widest line that could fit unwrapped, and the room left is
+// split evenly between the other columns, up to its cap. `columnGap` is the
 // space a medium puts between columns besides their padding.
 export function layoutColumns({
   columns,
@@ -31,7 +33,13 @@ export function layoutColumns({
   columns: { quantityAndPrice: boolean; unit: boolean; tax: boolean };
   rows: Pick<
     InvoiceLineItemRow,
-    "quantity" | "unit" | "unitPrice" | "tax" | "amount" | "convertedAmount"
+    | "description"
+    | "quantity"
+    | "unit"
+    | "unitPrice"
+    | "tax"
+    | "amount"
+    | "convertedAmount"
   >[];
   labels: {
     quantity: string;
@@ -100,10 +108,20 @@ export function layoutColumns({
     };
   });
   const gapsWidth = columnGap * measured.length;
+  const descriptionRoom =
+    tableWidth - sum(measured.map(column => column.width)) - gapsWidth;
+  // A line too wide for the room wraps however the spare room is shared, so
+  // only the lines that can fit claim any.
+  const descriptionWidth =
+    max(
+      rows
+        .flatMap(row => row.description.split("\n"))
+        .map(line => Math.ceil(measure(line, "cell")) + 1 + CELL_PADDING)
+        .filter(width => width <= descriptionRoom)
+    ) ?? 0;
   const freeWidth =
-    tableWidth * (1 - DESCRIPTION_MIN_SHARE) -
-    sum(measured.map(column => column.width)) -
-    gapsWidth;
+    descriptionRoom -
+    Math.max(tableWidth * DESCRIPTION_MIN_SHARE, descriptionWidth);
   const spareWidth = clamp(
     freeWidth / Math.max(1, measured.length),
     0,

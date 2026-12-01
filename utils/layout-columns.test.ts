@@ -11,6 +11,7 @@ const LABELS = {
 
 const ROWS = [
   {
+    description: "Fee",
     quantity: "2",
     unit: "hrs",
     unitPrice: "£100.00",
@@ -19,6 +20,7 @@ const ROWS = [
     convertedAmount: "¥38,274"
   },
   {
+    description: "Hire",
     quantity: "12",
     unit: "",
     unitPrice: "£1,250.00",
@@ -153,6 +155,41 @@ describe("layoutColumns", () => {
       convertedAmount: bare(12)
     });
     expect(layout.descriptionMinShare).toBe(0.15);
+  });
+
+  it("keeps room for a description line that fits unwrapped", () => {
+    const layout = layoutColumns({
+      columns: { quantityAndPrice: true, unit: false, tax: false },
+      rows: [{ ...ROWS[0], description: "Short\n" + "x".repeat(25) }],
+      labels: LABELS,
+      conversion: null,
+      tableWidth: 100,
+      measure
+    });
+
+    // The figures take 61 of the 100, and the longer line 36 of the 39 left.
+    expect(getWidths(layout)).toEqual({
+      quantity: bare(6) + 1,
+      unitPrice: bare(10) + 1,
+      amount: bare(12) + 1
+    });
+  });
+
+  it("gives a description line too wide to fit no room", () => {
+    const layout = layoutColumns({
+      columns: { quantityAndPrice: true, unit: false, tax: false },
+      rows: [{ ...ROWS[0], description: "x".repeat(40) }],
+      labels: LABELS,
+      conversion: null,
+      tableWidth: 100,
+      measure
+    });
+
+    expect(getWidths(layout)).toEqual({
+      quantity: bare(6) + 8,
+      unitPrice: bare(10) + 8,
+      amount: bare(12) + 8
+    });
   });
 
   it("leaves hidden columns out", () => {
