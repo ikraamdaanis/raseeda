@@ -11,12 +11,12 @@ What raseeda is for, and what it deliberately leaves out (it is not an invoice t
 - **Framework:** TanStack Start (React 19 + TanStack Router)
 - **Language:** TypeScript (strict mode)
 - **Build:** Vite 8 with React Compiler (Babel plugin)
-- **Styling:** Tailwind CSS 4 + shadcn/ui (new-york style) + Radix UI primitives
+- **Styling:** Tailwind CSS 4 + shadcn/ui (base-nova style) + Base UI primitives
 - **State:** Zustand (with Immer + subscribeWithSelector middleware) for invoice data; React Context for UI state
 - **Storage:** Dexie (IndexedDB wrapper); no backend for data. The only request is the anonymous usage beacon to `/api/event`
 - **PDF:** @react-pdf/renderer
 - **Forms:** React Hook Form + Zod validation
-- **Icons:** lucide-react
+- **Icons:** Tabler Icons (`@tabler/icons-react`)
 - **Package Manager:** Bun
 - **Deployment:** Cloudflare Workers (`wrangler deploy`)
 
