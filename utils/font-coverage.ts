@@ -61,10 +61,7 @@ const LAYOUT_CHARACTERS = new Set(["\n", "\r", "\t"]);
 // The characters of the text the invoice font has no glyph for, each once, in
 // the order they first appear. react-pdf has no font fallback, so these print
 // as junk in the PDF, though the page shows them in a system font.
-export function getUndrawableCharacters(
-  font: InvoiceFont,
-  text: string
-): string[] {
+function getUndrawableCharacters(font: InvoiceFont, text: string): string[] {
   const ranges = getRanges(font);
   const missing = new Set<string>();
 

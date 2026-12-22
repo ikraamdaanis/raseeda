@@ -23,7 +23,7 @@ import { getInvoice } from "~/db";
 import { useInvoicePdf } from "~/hooks/use-invoice-pdf";
 import {
   useCurrencySlice,
-  useInvoiceTotals,
+  useInvoiceTotal,
   useMoneyFormat,
   usePaperSize
 } from "~/stores/invoice-selectors";
@@ -43,7 +43,7 @@ export function DownloadPopover() {
   const { exportData } = useFileActions();
   const { libraryDocumentId } = useInvoiceDocument();
   const documentName = useDocumentName();
-  const { total } = useInvoiceTotals();
+  const total = useInvoiceTotal();
   const { currencyCode } = useCurrencySlice();
   const money = useMoneyFormat();
   const paperSize = usePaperSize();

@@ -437,18 +437,6 @@ export async function saveTemplate(template: InvoiceTemplate): Promise<string> {
   }
 }
 
-export async function deleteTemplate(id: string): Promise<void> {
-  try {
-    await ensureDbReady();
-    await db.templates.delete(id);
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to delete template from local storage."
-    );
-  }
-}
-
 // Deletes several templates in one transaction, so a failure part way leaves
 // them all in place.
 export async function deleteTemplates(ids: string[]): Promise<void> {
@@ -639,10 +627,6 @@ export async function getInvoice(
   }
 }
 
-export async function deleteInvoice(id: string): Promise<void> {
-  await deleteInvoices([id]);
-}
-
 // Deletes several invoices and their version histories in one transaction, so
 // a failure part way leaves them all in place.
 export async function deleteInvoices(ids: string[]): Promise<void> {
@@ -827,18 +811,6 @@ export async function saveImage(
     return id;
   } catch (error) {
     throw createStorageError(error, "Failed to save image to local storage.");
-  }
-}
-
-export async function deleteImage(id: string): Promise<void> {
-  try {
-    await ensureDbReady();
-    await db.images.delete(id);
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to delete image from local storage."
-    );
   }
 }
 

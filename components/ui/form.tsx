@@ -50,7 +50,6 @@ export function useFormField() {
     id,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
-    formDescriptionId: `${id}-form-item-description`,
     formMessageId: `${id}-form-item-message`,
     ...fieldState
   };
@@ -96,34 +95,18 @@ export function FormLabel({
 }
 
 export function FormControl({ children, ...props }: ComponentProps<"div">) {
-  const { error, formItemId, formDescriptionId, formMessageId } =
-    useFormField();
+  const { error, formItemId, formMessageId } = useFormField();
 
   return useRender({
     render: children as ReactElement,
     props: {
       "data-slot": "form-control",
       id: formItemId,
-      "aria-describedby": error
-        ? `${formDescriptionId} ${formMessageId}`
-        : formDescriptionId,
+      "aria-describedby": error ? formMessageId : undefined,
       "aria-invalid": !!error,
       ...props
     }
   });
-}
-
-export function FormDescription({ className, ...props }: ComponentProps<"p">) {
-  const { formDescriptionId } = useFormField();
-
-  return (
-    <p
-      data-slot="form-description"
-      id={formDescriptionId}
-      className={cn("text-muted-foreground text-sm", className)}
-      {...props}
-    />
-  );
 }
 
 export function FormMessage({ className, ...props }: ComponentProps<"p">) {

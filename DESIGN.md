@@ -356,8 +356,6 @@ editor (`#fcfcfc`) and the dark editor (`#161616`):
   (`terminalScreen` at 95%): the Run your own copy panel only (see the
   Terminal Exception Rule). Inside the terminal, output keeps Bun's and Vite's
   own colours (`emerald`, `cyan`, `pink` prompt, `zinc` dims).
-- The `lavender`, `sage`, `butter` and `blush` `-tint` / `-ink` tokens still
-  defined in `globals.css` are no longer referenced; tiles use the hue angles.
 
 ### Neutral
 

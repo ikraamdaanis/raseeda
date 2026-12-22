@@ -189,7 +189,7 @@ export function showsTaxColumn({
 // then exempt, each naming what it's charged on after the discount, in the
 // invoice's own currency: "VAT 20% on £1,000.00". Exempt lines share the
 // invoice's note.
-export function buildTaxRows({
+function buildTaxRows({
   label,
   tax,
   taxGroups,
@@ -400,7 +400,7 @@ type SummaryInputs = Pick<
 
 // The closing rows, with the switches and the second currency as they show:
 // the PDF passes what prints, the editor what the page shows.
-export function buildInvoiceSummaryRows({
+function buildInvoiceSummaryRows({
   invoice,
   sections,
   conversion

@@ -78,7 +78,7 @@ function textLength(...values: string[]) {
 // Roughly how much someone has written into an invoice: the characters in its
 // content (not its labels), plus a little for each line item and amount. Used
 // to notice a single change that throws most of it away.
-export function measureInvoiceContent(invoice: Invoice): number {
+function measureInvoiceContent(invoice: Invoice): number {
   const { paymentDetails } = invoice;
   const items = invoice.items.reduce(
     (total, item) =>

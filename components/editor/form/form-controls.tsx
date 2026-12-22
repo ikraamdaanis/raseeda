@@ -41,7 +41,7 @@ export const formIconButtonClassName =
   "text-muted-foreground relative size-9 shrink-0 after:absolute after:top-1/2 after:left-1/2 after:size-12 after:-translate-1/2";
 
 // A plain button's press, as the `Button`s give.
-export const formPressClassName =
+const formPressClassName =
   "transition-[color,scale] duration-150 ease-out active:scale-[0.97]";
 
 // Something added once the form is open (a part, a line, a row) fades and
@@ -313,7 +313,6 @@ export function FormField({
   title,
   labelField,
   unit,
-  hint,
   className,
   children
 }: {
@@ -321,7 +320,6 @@ export function FormField({
   title: string;
   labelField?: string;
   unit?: string;
-  hint?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -369,7 +367,6 @@ export function FormField({
         )}
         {children}
       </div>
-      {hint && <div className={formHintClassName}>{hint}</div>}
     </div>
   );
 }

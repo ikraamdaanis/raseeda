@@ -198,7 +198,7 @@ export function useTableSettingsSlice() {
   );
 }
 
-// Pricing slice (inputs only; the derived totals come from useInvoiceTotals)
+// Pricing slice (inputs only; the derived totals come from useInvoiceTotal)
 export function usePricingSlice() {
   return useInvoiceStore(
     useShallow(state => ({
@@ -234,43 +234,10 @@ export function useCurrencyConversionSlice() {
   );
 }
 
-// Derived money totals (subtotal, tax amount, discount amount, grand total,
-// amount paid, balance due), recomputed from the pricing inputs. Returns plain
-// numbers so shallow equality only fires a re-render when a total actually
-// changes, not on every unrelated edit.
-export function useInvoiceTotals(): {
-  subtotal: number;
-  taxAmount: number;
-  discountAmount: number;
-  total: number;
-  amountPaid: number;
-  balanceDue: number;
-} {
-  return useInvoiceStore(
-    useShallow(state => {
-      const totals = calculateInvoiceTotals({
-        documentType: state.documentType,
-        items: state.items,
-        tax: state.tax,
-        fees: state.fees,
-        discounts: state.discounts,
-        discountType: state.discountType,
-        amountPaid: state.amountPaid,
-        currency: state.currency,
-        currencyCode: state.currencyCode,
-        sections: state.sections
-      });
-
-      return {
-        subtotal: totals.subtotal,
-        taxAmount: totals.taxAmount,
-        discountAmount: totals.discountAmount,
-        total: totals.total,
-        amountPaid: totals.amountPaid,
-        balanceDue: totals.balanceDue
-      };
-    })
-  );
+// The invoice's grand total, recomputed from the pricing inputs, so a
+// component re-renders only when the total changes, not on every edit.
+export function useInvoiceTotal() {
+  return useInvoiceStore(state => calculateInvoiceTotals(state).total);
 }
 
 // The pricing inputs the totals rows are worked out from, as the PDF's

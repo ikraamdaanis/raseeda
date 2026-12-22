@@ -31,7 +31,6 @@ import type {
   InvoiceTerms,
   InvoiceTheme,
   LabelLanguage,
-  PdfSettings,
   TableSettings
 } from "~/types";
 import {
@@ -216,7 +215,6 @@ function applyUpdater<T>(current: T, updater: T | ((prev: T) => T)): T {
 interface InvoiceActions {
   // Whole state operations
   setInvoice: (invoice: Invoice) => void;
-  resetInvoice: () => void;
 
   // Theme
   setTheme: (
@@ -346,11 +344,6 @@ interface InvoiceActions {
       | InvoicePaymentDetails
       | ((prev: InvoicePaymentDetails) => InvoicePaymentDetails)
   ) => void;
-
-  // PDF
-  setPdfSettings: (
-    settings: PdfSettings | ((prev: PdfSettings) => PdfSettings)
-  ) => void;
 }
 
 export type InvoiceStore = Invoice & InvoiceActions;
@@ -370,12 +363,6 @@ export const useInvoiceStore = create<InvoiceStore>()(
           // default. Totals are derived at render, so there is nothing to
           // recompute here.
           return migrateInvoiceData(invoice, CURRENT_INVOICE_SCHEMA_VERSION);
-        }),
-
-      resetInvoice: () =>
-        set(() => {
-          // Route blank creation through the single factory.
-          return createBlankInvoice();
         }),
 
       // Theme
@@ -712,12 +699,6 @@ export const useInvoiceStore = create<InvoiceStore>()(
             state.paymentDetails,
             paymentDetails
           );
-        }),
-
-      // PDF
-      setPdfSettings: settings =>
-        set(state => {
-          state.pdfSettings = applyUpdater(state.pdfSettings, settings);
         })
     }))
   )

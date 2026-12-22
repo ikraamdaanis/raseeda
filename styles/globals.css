@@ -85,40 +85,16 @@
   --color-brand-900: oklch(0.255 0.043 185);
   --color-brand-950: oklch(0.19 0.033 185);
 
-  /* The homepage's warm canvas and its four secondary hues. Teal stays the
-     brand's; these mark content. Each hue has a tint for card washes and an
-     ink for marks and short text on white (at least 4.5:1). The tints share
-     one lightness and a low chroma, leaning warm to sit on the canvas. */
+  /* The homepage's warm canvas. */
   --color-canvas: oklch(0.99 0.003 85);
   /* The homepage's text: a warm near-black. Brand text there is brand-600. */
   --color-ink: #262823;
-  --color-lavender-tint: oklch(0.948 0.02 295);
-  --color-lavender-ink: oklch(0.5 0.13 295);
-  --color-sage-tint: oklch(0.948 0.026 145);
-  --color-sage-ink: oklch(0.5 0.1 150);
-  --color-butter-tint: oklch(0.958 0.038 92);
-  --color-butter-ink: oklch(0.5 0.1 65);
-  --color-blush-tint: oklch(0.948 0.022 35);
-  --color-blush-ink: oklch(0.5 0.15 25);
 
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
   --font-heading: var(--font-ui);
   /* Schibsted Grotesk is the font everywhere, so it is the default sans too.
      Inter is one of the invoice fonts (font-inter). */
   --font-sans: var(--font-home);
   --font-inter: "Inter Variable", "Inter Fallback", sans-serif;
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -144,18 +120,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --text-display: var(--fs-display);
-  --text-display--line-height: var(--lh-display);
-  --text-title: var(--fs-title);
-  --text-title--line-height: var(--lh-title);
-  --text-subtitle: var(--fs-subtitle);
-  --text-subtitle--line-height: var(--lh-subtitle);
-  --text-body: var(--fs-body);
-  --text-body--line-height: var(--lh-body);
-  --text-caption: var(--fs-caption);
-  --text-caption--line-height: var(--lh-caption);
-  --text-micro: var(--fs-micro);
-  --text-micro--line-height: var(--lh-micro);
 }
 
 body {
@@ -214,20 +178,7 @@ code {
   --input: oklch(0.922 0 0);
   --ring: var(--color-brand-500);
   --desk: oklch(0.92 0.004 286.32);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
   --radius: 0.5rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
   --fs-display: 28px;
   --lh-display: 34px;
   --fs-display-compact: 24px;
@@ -278,19 +229,6 @@ code {
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: var(--color-brand-400);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 /* The editor's chrome: plain neutral greys with a near-black (light) or
@@ -379,23 +317,10 @@ html[data-editor-theme="dark"] [data-phone-form] {
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {

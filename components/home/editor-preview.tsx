@@ -21,9 +21,6 @@ import {
 } from "~/consts/home-preview-fonts";
 import { FONT_WEIGHT_OPTIONS, INVOICE_FONTS } from "~/consts/invoice-fonts";
 import { cn } from "~/lib/utils";
-import type { InvoiceFont, InvoiceTheme, TextRole } from "~/types";
-import { getRoleSettings } from "~/utils/get-role-settings";
-import { getTextStyles } from "~/utils/get-text-styles";
 
 // Static replicas of the editor for the homepage, built from the editor's own
 // chrome and role styles at its native pixel size, then scaled down as a
@@ -37,24 +34,6 @@ export const PAGE_WIDTH = 793.7;
 export const PAGE_HEIGHT = 1122.5;
 
 const TOP_BAR_HEIGHT = 48;
-
-function getSampleTheme(font: InvoiceFont): InvoiceTheme {
-  return {
-    font,
-    fontWeight: "Normal",
-    size: "medium",
-    accent: "#1a1a1a",
-    textColor: "#1a1a1a"
-  };
-}
-
-function roleStyle(
-  theme: InvoiceTheme,
-  role: TextRole,
-  remove: "align"[] = []
-): CSSProperties {
-  return getTextStyles({ settings: getRoleSettings(theme, role), remove });
-}
 
 /**
  * Shows a `width` x `height` window onto native-size content, scaled to the
@@ -604,11 +583,4 @@ function CanvasPill() {
 
 function PillDivider() {
   return <span aria-hidden="true" className="bg-border mx-0.5 h-5 w-px" />;
-}
-
-/**
- * The invoice title as the editor sets it, in the given face.
- */
-export function getTitleStyle(font: InvoiceFont): CSSProperties {
-  return roleStyle(getSampleTheme(font), "title");
 }

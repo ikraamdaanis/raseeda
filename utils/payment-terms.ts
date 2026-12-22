@@ -4,7 +4,7 @@ import { readInvoiceDate } from "~/utils/read-invoice-date";
 // Payment terms aren't stored: they're read off the gap between the invoice
 // date and the due date, and choosing one writes the due date. Any other gap
 // shows as Custom, so a hand-typed due date is never overwritten silently.
-export const PAYMENT_TERMS: { days: number; label: string }[] = [
+const PAYMENT_TERMS: { days: number; label: string }[] = [
   { days: 0, label: "Due on receipt" },
   { days: 7, label: "Net 7" },
   { days: 14, label: "Net 14" },

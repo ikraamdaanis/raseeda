@@ -41,35 +41,6 @@ const saveTemplateSchema = z.object({
 
 type SaveTemplateFormData = z.infer<typeof saveTemplateSchema>;
 
-const Keys = z.union([z.string(), z.number(), z.symbol()]);
-
-const _updateTemplateSchema = z.object({
-  id: z.string().min(1, "Template ID is required"),
-  name: z
-    .string()
-    .min(1, "Template name is required")
-    .max(100, "Template name must be less than 100 characters"),
-  description: z.string().optional(),
-  templateData: z.record(Keys, z.unknown()),
-  isDefault: z.boolean().default(false),
-  screenshotUrl: z.string().optional()
-});
-
-export type UpdateTemplateData = z.infer<typeof _updateTemplateSchema>;
-
-const _createTemplateSchema = z.object({
-  name: z
-    .string()
-    .min(1, "Template name is required")
-    .max(100, "Template name must be less than 100 characters"),
-  description: z.string().optional(),
-  templateData: z.record(Keys, z.unknown()),
-  isDefault: z.boolean().default(false),
-  screenshotUrl: z.string().optional()
-});
-
-export type CreateTemplateData = z.infer<typeof _createTemplateSchema>;
-
 /**
  * SaveTemplateModal allows users to create a new invoice template or overwrite
  * an existing one with the current invoice data. It provides a form for naming

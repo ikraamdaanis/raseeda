@@ -111,7 +111,7 @@ export function getCurrencyMarker({
 // ISO 4217's currencies with no minor unit. Their amounts print, and add up,
 // in whole units: ¥1,235, not ¥1,235.00. Three-decimal currencies (BHD, KWD,
 // OMR, JOD, TND) keep two for now.
-export const ZERO_DECIMAL_CURRENCIES = new Set([
+const ZERO_DECIMAL_CURRENCIES = new Set([
   "BIF",
   "CLP",
   "DJF",
@@ -198,7 +198,7 @@ export function formatCurrency(amount: number, money: MoneyFormat): string {
   });
 }
 
-export function negativeSign(amount: number, formatted: string): string {
+function negativeSign(amount: number, formatted: string): string {
   return amount < 0 && /[1-9]/.test(formatted) ? "-" : "";
 }
 

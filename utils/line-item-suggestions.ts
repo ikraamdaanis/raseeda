@@ -2,6 +2,8 @@ import type { InvoiceDocument, InvoiceItem } from "~/types";
 import { isSameCurrency } from "~/utils/currency-conversion";
 import { matchesWords, toMatchable, toTypedWords } from "~/utils/match-words";
 
+const MAX_SUGGESTIONS = 5;
+
 type ItemFill = Pick<InvoiceItem, "description" | "unit" | "unitPrice">;
 
 // Items billed on past invoices to fill a line with (issue #205), matched on
@@ -15,14 +17,12 @@ export function getLineItemSuggestions({
   documents,
   item,
   currency,
-  excludeId,
-  limit = 5
+  excludeId
 }: {
   documents: InvoiceDocument[];
   item: ItemFill;
   currency: { currency: string; currencyCode: string };
   excludeId: string | null;
-  limit?: number;
 }) {
   const words = toTypedWords(item.description);
   const newestFirst = [...documents].sort(
@@ -32,12 +32,12 @@ export function getLineItemSuggestions({
   const suggestions: ItemFill[] = [];
 
   for (const invoiceDocument of newestFirst) {
-    if (suggestions.length === limit) break;
+    if (suggestions.length === MAX_SUGGESTIONS) break;
     if (invoiceDocument.id === excludeId) continue;
     if (!isSameCurrency(invoiceDocument.invoiceData, currency)) continue;
 
     for (const pastItem of invoiceDocument.invoiceData.items) {
-      if (suggestions.length === limit) break;
+      if (suggestions.length === MAX_SUGGESTIONS) break;
 
       const description = pastItem.description.trim();
 
