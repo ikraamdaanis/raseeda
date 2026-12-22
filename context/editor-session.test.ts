@@ -61,15 +61,16 @@ async function loadPage({
   vi.resetModules();
 
   const database = await import("~/db");
+  const { db } = await import("~/db/database");
 
   if (openFails) {
-    vi.spyOn(database.db, "open").mockRejectedValue(
+    vi.spyOn(db, "open").mockRejectedValue(
       new DOMException("Unknown", "UnknownError")
     );
   }
 
   if (failWrites) {
-    database.db.use({
+    db.use({
       stack: "dbcore",
       name: "fail-writes",
       create: down => ({
@@ -116,7 +117,7 @@ async function loadPage({
   await session.hydrateDocument();
   await session.attachEditor();
 
-  const page = { detachEditor: session.detachEditor, db: database.db };
+  const page = { detachEditor: session.detachEditor, db };
 
   openPages.push(page);
 
@@ -124,6 +125,7 @@ async function loadPage({
     ...session,
     ...session.documentActions,
     ...database,
+    db,
     askForEditor: lock.askForEditor,
     history,
     close: () => closePage(page),

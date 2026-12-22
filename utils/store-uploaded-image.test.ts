@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "~/db";
+import { db } from "~/db/database";
 import { useDocumentStore } from "~/stores/document-store";
 import { storeImageBlob } from "~/utils/store-uploaded-image";
 

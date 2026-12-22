@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-// Dexie database name, mirrored from db/index.ts so the suite has no import
+// Dexie database name, mirrored from consts/database.ts so the suite has no import
 // dependency on app source.
 export const DB_NAME = "InvoiceDatabase";
 

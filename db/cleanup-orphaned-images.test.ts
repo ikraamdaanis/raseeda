@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   addInvoiceVersion,
   cleanupOrphanedImages,
-  db,
   getAllImages,
   saveInvoice,
   saveTemplate
 } from "~/db";
+import { db } from "~/db/database";
 import { createBlankInvoice } from "~/stores/invoice-store";
 
 // An image stored `hoursAgo` hours ago, by default old enough to sweep.
