@@ -132,20 +132,20 @@ export async function analyzeImport(
   const [existingTemplates, existingInvoices, existingImages] =
     await Promise.all([getAllTemplates(), getAllInvoices(), getAllImages()]);
 
-  const existingTemplateNames = new Set(
-    existingTemplates.map(template => template.name.toLowerCase())
-  );
-  const existingInvoiceNames = new Set(
-    existingInvoices.map(invoice => invoice.name.toLowerCase())
-  );
+  const resolveTemplateName = createNameResolver(existingTemplates);
+  const resolveInvoiceName = createNameResolver(existingInvoices);
   const existingImageIds = new Set(existingImages.map(image => image.id));
 
   const templateConflicts = parsed.templates
-    .filter(template => existingTemplateNames.has(template.name.toLowerCase()))
+    .filter(template => resolveTemplateName(template.name) !== template.name)
     .map(template => template.name);
 
   const invoiceConflicts = parsed.invoices
-    .filter(invoice => existingInvoiceNames.has(invoice.name.toLowerCase()))
+    .filter(
+      invoice =>
+        !hasAutomaticName(invoice) &&
+        resolveInvoiceName(invoice.name) !== invoice.name
+    )
     .map(invoice => invoice.name);
 
   const imageDuplicates = parsed.images.filter(image =>
@@ -190,29 +190,37 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-function resolveConflictName(name: string, existingNames: Set<string>): string {
-  if (!existingNames.has(name.toLowerCase())) return name;
+// Gives each imported record a name nothing else has, in the library or
+// earlier in the same file: "Name", then "Name (imported)", "Name (imported 2)"
+// and so on.
+function createNameResolver(existing: { name: string }[]) {
+  const takenNames = new Set(existing.map(({ name }) => name.toLowerCase()));
 
-  let candidate = `${name} (imported)`;
-  let suffix = 1;
-  while (existingNames.has(candidate.toLowerCase())) {
-    suffix++;
-    candidate = `${name} (imported ${suffix})`;
-  }
-  existingNames.add(candidate.toLowerCase());
-  return candidate;
+  return (name: string) => {
+    let candidate = name;
+
+    for (let i = 1; takenNames.has(candidate.toLowerCase()); i++) {
+      candidate = i === 1 ? `${name} (imported)` : `${name} (imported ${i})`;
+    }
+
+    takenNames.add(candidate.toLowerCase());
+
+    return candidate;
+  };
+}
+
+// A name that follows the content can't clash, so it's never renamed. A file
+// from before automatic names has only names that were typed.
+function hasAutomaticName(invoice: ExportFile["invoices"][number]) {
+  return invoice.nameSource === "auto";
 }
 
 export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
   const [existingTemplates, existingInvoices, existingImages] =
     await Promise.all([getAllTemplates(), getAllInvoices(), getAllImages()]);
 
-  const existingTemplateNames = new Set(
-    existingTemplates.map(template => template.name.toLowerCase())
-  );
-  const existingInvoiceNames = new Set(
-    existingInvoices.map(invoice => invoice.name.toLowerCase())
-  );
+  const resolveTemplateName = createNameResolver(existingTemplates);
+  const resolveInvoiceName = createNameResolver(existingInvoices);
   const existingImageIds = new Set(existingImages.map(image => image.id));
 
   // Images keep their original id so referential integrity survives (invoice and
@@ -237,10 +245,6 @@ export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
   for (const templateExport of parsed.templates) {
     const newId = crypto.randomUUID();
     templateIdMap.set(templateExport.id, newId);
-    const resolvedName = resolveConflictName(
-      templateExport.name,
-      existingTemplateNames
-    );
 
     const templateData = migrateInvoiceData(
       structuredClone(templateExport.templateData),
@@ -249,7 +253,7 @@ export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
 
     templatesToStore.push({
       id: newId,
-      name: resolvedName,
+      name: resolveTemplateName(templateExport.name),
       description: templateExport.description,
       isDefault: false,
       templateData,
@@ -263,10 +267,6 @@ export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
   const invoicesToStore: InvoiceDocument[] = [];
   for (const invoiceExport of parsed.invoices) {
     const newId = crypto.randomUUID();
-    const resolvedName = resolveConflictName(
-      invoiceExport.name,
-      existingInvoiceNames
-    );
 
     const invoiceData = migrateInvoiceData(
       structuredClone(invoiceExport.invoiceData),
@@ -278,14 +278,12 @@ export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
         invoiceExport.templateId)
       : invoiceExport.templateId;
 
-    // A name that follows the content can't clash, so it isn't renamed.
-    const nameSource = invoiceExport.nameSource ?? "user";
-
     invoicesToStore.push({
       id: newId,
-      name:
-        nameSource === "auto" ? deriveInvoiceName(invoiceData) : resolvedName,
-      nameSource,
+      name: hasAutomaticName(invoiceExport)
+        ? deriveInvoiceName(invoiceData)
+        : resolveInvoiceName(invoiceExport.name),
+      nameSource: invoiceExport.nameSource ?? "user",
       rev: 1,
       invoiceData,
       templateId: newTemplateId,
