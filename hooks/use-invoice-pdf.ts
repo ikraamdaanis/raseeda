@@ -1,7 +1,8 @@
 import { useEffect, useTransition } from "react";
 import { toast } from "sonner";
 import { useDocumentName } from "~/context/invoice-document-context";
-import { useInvoiceData } from "~/stores/invoice-selectors";
+import { selectInvoiceData } from "~/stores/invoice-selectors";
+import { useInvoiceStore } from "~/stores/invoice-store";
 import { buildPdf, prefetchPdfBuilder } from "~/utils/build-pdf";
 import { printPdfInFrame, printsInFrame } from "~/utils/print-pdf";
 import { saveFile, toPdfFileName } from "~/utils/save-file";
@@ -15,11 +16,16 @@ function reportFailure(error: unknown) {
   );
 }
 
+// Read when a PDF is asked for rather than subscribed to, so an edit doesn't
+// re-render the Download popover and the command palette.
+function readInvoice() {
+  return selectInvoiceData(useInvoiceStore.getState());
+}
+
 // Builds the open invoice's PDF and saves it (downloadPdf), opens it in a new
 // tab (openPdf) or prints it (printPdf). `prefetch` warms the PDF engine early
 // (call it on hover or focus of whatever leads to a download).
 export function useInvoicePdf() {
-  const invoice = useInvoiceData();
   const documentName = useDocumentName();
   const [pending, startTransition] = useTransition();
 
@@ -38,6 +44,8 @@ export function useInvoicePdf() {
   }, []);
 
   function downloadPdf() {
+    const invoice = readInvoice();
+
     startTransition(async () => {
       try {
         saveFile(await buildPdf(invoice), toPdfFileName(documentName));
@@ -55,6 +63,8 @@ export function useInvoicePdf() {
     if (!newWindow) {
       return toast.error("Failed to open new window. Popup may be blocked.");
     }
+
+    const invoice = readInvoice();
 
     startTransition(async () => {
       try {
@@ -79,7 +89,7 @@ export function useInvoicePdf() {
 
     startTransition(async () => {
       try {
-        printPdfInFrame(await buildPdf(invoice));
+        printPdfInFrame(await buildPdf(readInvoice()));
       } catch (error) {
         reportFailure(error);
       }
