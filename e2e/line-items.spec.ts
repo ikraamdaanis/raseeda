@@ -147,3 +147,29 @@ test("handles many items without losing rows", async ({ page }) => {
   await page.getByLabel("Item, item 6").fill("Sixth item");
   await expect(page.getByLabel("Item, item 6")).toHaveValue("Sixth item");
 });
+
+// The description's width follows the other columns, so a figure in one line
+// can wrap another line's text without that line changing.
+test("a description grows when another line's price narrows it", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await addLineItem(page);
+
+  const description = page.getByLabel("Item, item 1");
+
+  await description.fill("word word word word word word word word word w");
+
+  // Out of the field, so its focus padding is off.
+  await page.getByLabel("Item, item 2").focus();
+  await expect
+    .poll(() => description.evaluate(field => field.getAnimations().length))
+    .toBe(0);
+
+  const oneLine = await description.evaluate(field => field.clientHeight);
+
+  await setNumber(page.getByLabel("Unit Price, item 2"), "123456789012");
+  await expect
+    .poll(() => description.evaluate(field => field.clientHeight))
+    .toBeGreaterThan(oneLine);
+});
