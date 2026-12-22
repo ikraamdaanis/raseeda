@@ -339,6 +339,26 @@ test("a row's right-click and ⋯ menus offer the same actions", async ({
   await expect(page.getByRole("menuitem")).toHaveText(actions);
 });
 
+test("one row's menu after another acts on the row it's on", async ({
+  page
+}) => {
+  const panel = await openLibraryWithThreeInvoices(page);
+  const rename = page.getByRole("dialog", { name: "Rename Invoice" });
+
+  await libraryRow(page, "Alpha").click({ button: "right" });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await libraryRow(page, "Bravo").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await expect(rename.getByRole("textbox")).toHaveValue("Bravo");
+  await rename.getByRole("button", { name: "Cancel" }).click();
+  await expect(rename).toBeHidden();
+
+  await panel.getByRole("button", { name: "Actions for Charlie" }).click();
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await expect(rename.getByRole("textbox")).toHaveValue("Charlie");
+});
+
 test("Cmd/Ctrl+O opens the panel on its documents with focus in its search", async ({
   page
 }) => {

@@ -9,10 +9,10 @@ import { cn } from "~/lib/utils";
 // Items highlight under the pointer only where it can hover. iOS Safari takes
 // a tap that changes the page as it moves over it (the highlight) for a hover
 // alone, so a highlighting item would need a second tap to be chosen.
-export function DropdownMenu({
+export function DropdownMenu<TPayload>({
   highlightItemOnHover,
   ...props
-}: MenuPrimitive.Root.Props) {
+}: MenuPrimitive.Root.Props<TPayload>) {
   const canHover = useMediaQuery("(hover: hover)");
 
   return (
@@ -24,11 +24,21 @@ export function DropdownMenu({
   );
 }
 
+// Ties one DropdownMenu to triggers outside it, such as a list's rows, each
+// with a payload saying which it is.
+export function createDropdownMenuHandle<TPayload>() {
+  return MenuPrimitive.createHandle<TPayload>();
+}
+
+export type DropdownMenuHandle<TPayload> = MenuPrimitive.Handle<TPayload>;
+
 export function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
 
-export function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
+export function DropdownMenuTrigger<TPayload>({
+  ...props
+}: MenuPrimitive.Trigger.Props<TPayload>) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
