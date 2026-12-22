@@ -339,11 +339,6 @@ export function startInvoiceHistory() {
   unsubscribeStore ??= useInvoiceStore.subscribe(record);
 }
 
-export function stopInvoiceHistory() {
-  unsubscribeStore?.();
-  unsubscribeStore = null;
-}
-
 // Forgets every step, when another invoice opens or another tab writes this
 // one.
 export function clearInvoiceHistory() {

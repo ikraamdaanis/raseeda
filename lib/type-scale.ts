@@ -1,66 +1,7 @@
 type TypeScaleVariant = "default" | "compact";
 
-/** One role at one ladder step, in px. */
-interface TypeScalePair {
-  size: number;
-  leading: number;
-}
-
-/** One role's font size at each ladder step, in px. */
-interface TypeScaleStep {
-  default: number;
-  compact: number;
-}
-
-export const typeStyles = {
-  /** Page titles. */
-  display: {
-    default: { size: 28, leading: 34 },
-    compact: { size: 24, leading: 30 }
-  },
-  /** Section headings, dialog titles. */
-  title: {
-    default: { size: 16, leading: 22 },
-    compact: { size: 15, leading: 20 }
-  },
-  /** Card titles, chat bubbles, emphasized rows. */
-  subtitle: {
-    default: { size: 14, leading: 20 },
-    compact: { size: 13, leading: 18 }
-  },
-  /** Control labels, body copy, and paragraphs. 20px also puts a row of
-   *  padded text on the 36px ladder (8 + 20 + 8), 18px on the 28px one. */
-  body: {
-    default: { size: 13, leading: 20 },
-    compact: { size: 12, leading: 18 }
-  },
-  /** Secondary text: descriptions, meta rows, errors, group labels. */
-  caption: {
-    default: { size: 12, leading: 16 },
-    compact: { size: 11, leading: 14 }
-  },
-  /** Keyboard caps, counters, tiny badges. Single line only. */
-  micro: {
-    default: { size: 11, leading: 14 },
-    compact: { size: 10, leading: 12 }
-  }
-} as const satisfies Record<string, Record<TypeScaleVariant, TypeScalePair>>;
-
-type TypeScaleRole = keyof typeof typeStyles;
-
-export const typeScaleRoles = Object.keys(typeStyles) as TypeScaleRole[];
-
-/** Font sizes alone, per role and step: the shape `typeScale` has always
- *  had, for code that reads it as numbers. */
-export const typeScale = Object.fromEntries(
-  typeScaleRoles.map(role => [
-    role,
-    {
-      default: typeStyles[role].default.size,
-      compact: typeStyles[role].compact.size
-    }
-  ])
-) as Record<TypeScaleRole, TypeScaleStep>;
+type TypeScaleRole =
+  "display" | "title" | "subtitle" | "body" | "caption" | "micro";
 
 // Class strings per role and step (size + leading). Arbitrary values over the CSS variables,
 // with the px values as fallbacks, so a component renders the right size even
@@ -70,7 +11,7 @@ export const typeScale = Object.fromEntries(
 // Literal strings on purpose: Tailwind only generates classes it can read in
 // source. Generated upstream by Fluid Functionalism; reinstall, do not edit.
 // <generated:type-classes>
-export const typeClasses = {
+const typeClasses = {
   default: {
     display:
       "text-[length:var(--fs-display,28px)] leading-[var(--lh-display,34px)]",
@@ -106,9 +47,3 @@ export function typeClass(
 ): string {
   return typeClasses[variant][role];
 }
-
-/** Editable fields add this after their role. iOS Safari zooms the page into
- *  a focused field set under 16px, so touch screens get 16px. It sets the
- *  size only: the role's leading and the field's fixed height stay, and
- *  desktop keeps the role. `useSize().field` is body plus this. */
-export const fieldTouchClass = "pointer-coarse:text-[16px]";

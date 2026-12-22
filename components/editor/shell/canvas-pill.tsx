@@ -66,7 +66,7 @@ function QuickActionsButton() {
   );
 }
 
-export function PillDivider() {
+function PillDivider() {
   return <span aria-hidden="true" className="bg-border mx-0.5 h-5 w-px" />;
 }
 

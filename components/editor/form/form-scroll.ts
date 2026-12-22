@@ -12,7 +12,7 @@ function getForm() {
 // Scrolls the form alone. `scrollIntoView` would also scroll the editor's
 // shell, which clips the sheets waiting below the screen, and lift them into
 // view.
-export function scrollFormTo(
+function scrollFormTo(
   form: HTMLElement,
   element: HTMLElement,
   block: "start" | "center",

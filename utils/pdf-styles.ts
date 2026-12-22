@@ -35,10 +35,7 @@ export const PDF_HEADING_PRESENCE_AHEAD = 30;
  * Convert TextSettings to a PDF-compatible style object.
  * Handles font size scaling and weight mapping internally.
  */
-export function pdfStyle(
-  settings: Partial<TextSettings>,
-  overrides?: Style
-): Style {
+function pdfStyle(settings: Partial<TextSettings>, overrides?: Style): Style {
   const fontSize = scaleFontSize(settings.size ?? 0);
   const base: Style = {
     textAlign: settings.align,

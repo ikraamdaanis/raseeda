@@ -38,7 +38,7 @@ function shortcutKey(event: KeyboardEvent) {
 
 // "undo", "redo" or null for a key press: ⌘Z and ⇧⌘Z on Apple devices; Ctrl+Z,
 // Ctrl+Y and Ctrl+Shift+Z elsewhere.
-export function historyCommand(
+function historyCommand(
   event: KeyboardEvent,
   apple: boolean = isApplePlatform()
 ): "undo" | "redo" | null {

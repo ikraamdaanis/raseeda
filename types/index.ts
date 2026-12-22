@@ -217,10 +217,6 @@ export type InvoicePaymentDetails = Invoice["paymentDetails"];
 
 export type InvoicePaymentMethod = InvoicePaymentDetails["methods"][number];
 
-export type PdfSettings = {
-  backgroundColor: string;
-};
-
 export type InvoiceDetailRow = {
   id:
     | "number"

@@ -4,7 +4,7 @@ import type { FontWeight } from "~/utils/get-font-weight";
 export type InvoiceFontCategory = "sans-serif" | "serif" | "monospace";
 
 /** Tighter tracking for monospace faces on invoices. */
-export const MONOSPACE_LETTER_SPACING = "-0.04em";
+const MONOSPACE_LETTER_SPACING = "-0.04em";
 
 export interface InvoiceFontDefinition {
   id: InvoiceFont;

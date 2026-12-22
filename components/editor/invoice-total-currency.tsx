@@ -202,21 +202,19 @@ function isPresetCurrency(symbol: string) {
 // The currency, then the second one the amounts are also shown in, as the
 // total's popover lists them.
 function CurrencyRows({
-  onCustom,
-  classNames = POPOVER_CLASS_NAMES
+  onCustom
 }: {
   onCustom: (target: "currency" | "second") => void;
-  classNames?: { field: string; label: string; action: string };
 }) {
   return (
     <>
       <InvoiceCurrencySelect
         onCustom={() => onCustom("currency")}
-        classNames={classNames}
+        classNames={POPOVER_CLASS_NAMES}
       />
       <SecondCurrencyRows
         onCustom={() => onCustom("second")}
-        classNames={classNames}
+        classNames={POPOVER_CLASS_NAMES}
       />
     </>
   );

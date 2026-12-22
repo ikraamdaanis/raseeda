@@ -56,8 +56,6 @@ const FileActionsContext = createContext<{
   newDocument: (documentType: DocumentType) => void;
   showOpenInvoice: () => void;
   openInvoice: (documentId: string) => void;
-  // ⌘S: writes the open invoice now and says it's saved.
-  saveNow: () => void;
   // A copy of the open invoice, as another type when one is given.
   duplicateCurrent: (documentType?: DocumentType) => void;
   showVersionHistory: () => void;
@@ -423,7 +421,6 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
     },
     showOpenInvoice: () => showLibrary("documents"),
     openInvoice: handleOpenInvoice,
-    saveNow: () => void handleSaveNow(),
     duplicateCurrent: handleDuplicateCurrent,
     showVersionHistory: () => setVersionsOpen(true),
     showOpenTemplate: () => showLibrary("templates"),

@@ -43,7 +43,7 @@ export const NARROW_VIEWPORT_QUERY = "(max-width: 767px)";
 
 // Below this width the canvas can't fit the page and its toolbar between both
 // panels, so opening one side panel closes the other.
-export const COMPACT_VIEWPORT_QUERY = "(max-width: 1023px)";
+const COMPACT_VIEWPORT_QUERY = "(max-width: 1023px)";
 
 function isNarrowViewport() {
   return window.matchMedia(NARROW_VIEWPORT_QUERY).matches;

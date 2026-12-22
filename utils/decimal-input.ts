@@ -13,7 +13,7 @@ import {
 // dropped, as always. A currency with no decimals ends the figure at its
 // decimal separator, so a pasted "10.5" on a yen invoice reads 10, never 105.
 // Spaces, apostrophes and anything else are left for the caller to strip.
-export function toPlainDecimal(
+function toPlainDecimal(
   value: string,
   {
     numberFormat,
