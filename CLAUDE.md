@@ -33,6 +33,7 @@ bun run lint         # ESLint
 bun run format       # Prettier
 bun run check        # Format + lint fix
 bun run check-types  # TypeScript type check (no emit)
+bun run check-unused # Knip: unused files, exports and packages
 bun run ts-lint      # Type check with watch mode
 bun run cf-typegen   # Regenerate the Worker's Env types (worker-configuration.d.ts)
 ```

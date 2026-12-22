@@ -20,7 +20,7 @@ type FormFieldContextValue<
   name: TName;
 };
 
-export const FormFieldContext = createContext<FormFieldContextValue>(
+const FormFieldContext = createContext<FormFieldContextValue>(
   {} as FormFieldContextValue
 );
 
@@ -37,7 +37,7 @@ export const FormField = <
   );
 };
 
-export function useFormField() {
+function useFormField() {
   const fieldContext = useContext(FormFieldContext);
   const itemContext = useContext(FormItemContext);
   const { getFieldState } = useFormContext();
@@ -55,11 +55,11 @@ export function useFormField() {
   };
 }
 
-export type FormItemContextValue = {
+type FormItemContextValue = {
   id: string;
 };
 
-export const FormItemContext = createContext<FormItemContextValue>(
+const FormItemContext = createContext<FormItemContextValue>(
   {} as FormItemContextValue
 );
 

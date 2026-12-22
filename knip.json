@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "app/routes/**/*.{ts,tsx}",
+    "app/router.tsx",
+    "scripts/*.{ts,tsx}",
+    "e2e/**/*.spec.ts"
+  ],
+  "project": ["**/*.{ts,tsx,mts,css}"],
+  "paths": { "~/*": ["./*"] },
+  "ignore": ["app/routeTree.gen.ts"],
+  "ignoreDependencies": ["@fontsource/.*"],
+  "ignoreBinaries": ["cloudflared"]
+}
