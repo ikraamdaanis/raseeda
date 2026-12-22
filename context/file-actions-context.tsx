@@ -29,10 +29,7 @@ import {
   renameTemplate
 } from "~/db";
 import { useDocumentStore } from "~/stores/document-store";
-import {
-  selectInvoiceData,
-  useInvoiceDataAndActions
-} from "~/stores/invoice-selectors";
+import { selectInvoiceData } from "~/stores/invoice-selectors";
 import { useInvoiceStore } from "~/stores/invoice-store";
 import type { DocumentType, InvoiceDocument, InvoiceTemplate } from "~/types";
 import { exportAllData } from "~/utils/export-data";
@@ -46,7 +43,9 @@ import { track } from "~/utils/track";
 // and the command palette all call these, so the dialogs behave the same
 // whichever one started the action. Every invoice saves itself, so nothing
 // here asks about unsaved changes: switching invoice writes the open one
-// first.
+// first. Whatever uses this re-renders with the provider, every row of the
+// documents panel included, so it never subscribes to the invoice: an action
+// reads it from the store when it runs.
 const FileActionsContext = createContext<{
   pending: boolean;
   newInvoice: () => void;
@@ -116,7 +115,6 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 export function FileActionsProvider({ children }: { children: ReactNode }) {
-  const { invoice } = useInvoiceDataAndActions();
   const {
     currentDocumentId,
     libraryDocumentId,
@@ -437,7 +435,6 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
       <SaveTemplateModal
         open={saveTemplateDialogOpen}
         onOpenChange={setSaveTemplateDialogOpen}
-        currentInvoiceData={invoice}
         templates={templates}
       />
       <VersionHistoryDialog

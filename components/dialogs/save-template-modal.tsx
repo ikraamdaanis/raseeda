@@ -25,7 +25,9 @@ import { NativeSelect } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
 import { saveTemplate } from "~/db";
 import "~/lib/configure-zod";
-import type { Invoice, InvoiceTemplate } from "~/types";
+import { selectInvoiceData } from "~/stores/invoice-selectors";
+import { useInvoiceStore } from "~/stores/invoice-store";
+import type { InvoiceTemplate } from "~/types";
 import { track } from "~/utils/track";
 
 const saveTemplateSchema = z.object({
@@ -77,13 +79,11 @@ export type CreateTemplateData = z.infer<typeof _createTemplateSchema>;
 export function SaveTemplateModal({
   open,
   templates,
-  onOpenChange,
-  currentInvoiceData
+  onOpenChange
 }: {
   open: boolean;
   templates: InvoiceTemplate[];
   onOpenChange: (open: boolean) => void;
-  currentInvoiceData: Invoice;
 }) {
   const [pending, startTransition] = useTransition();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("new");
@@ -131,6 +131,7 @@ export function SaveTemplateModal({
     startTransition(async () => {
       try {
         const now = new Date();
+        const templateData = selectInvoiceData(useInvoiceStore.getState());
 
         if (selectedTemplateId !== "new") {
           // Update existing template
@@ -146,7 +147,7 @@ export function SaveTemplateModal({
             ...existingTemplate,
             name: data.name.trim(),
             description: data.description?.trim() || null,
-            templateData: currentInvoiceData,
+            templateData,
             updatedAt: now
           };
 
@@ -159,7 +160,7 @@ export function SaveTemplateModal({
             id: crypto.randomUUID(),
             name: data.name.trim(),
             description: data.description?.trim() || null,
-            templateData: currentInvoiceData,
+            templateData,
             isDefault: false,
             screenshotUrl: null,
             createdAt: now,

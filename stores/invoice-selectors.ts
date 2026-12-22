@@ -436,20 +436,3 @@ export function useMoneyFormat(): MoneyFormat {
 export function useInvoiceData(): Invoice {
   return useInvoiceStore(useShallow(selectInvoiceData));
 }
-
-// Actions only (stable references, won't cause re-renders on data changes)
-export function useInvoiceActions() {
-  return useInvoiceStore(
-    useShallow(state => ({
-      setInvoice: state.setInvoice,
-      resetInvoice: state.resetInvoice
-    }))
-  );
-}
-
-// For components that need both data and actions (like file menu)
-export function useInvoiceDataAndActions() {
-  const invoice = useInvoiceData();
-  const actions = useInvoiceActions();
-  return { invoice, ...actions };
-}
