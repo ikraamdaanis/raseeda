@@ -2,13 +2,14 @@ import { IconX } from "@tabler/icons-react";
 import { format } from "date-fns";
 import type { CSSProperties } from "react";
 import { useState } from "react";
+import { CALENDAR } from "~/components/editor/deferred-parts";
 import { Button } from "~/components/ui/button";
-import { Calendar } from "~/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from "~/components/ui/popover";
+import { useDeferredPart } from "~/hooks/use-deferred-part";
 import { useIsPreview } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
 import { useInvoiceStore } from "~/stores/invoice-store";
@@ -34,7 +35,8 @@ const CALENDAR_CLASS_NAME =
 // it picks in one click. The button is named by its label and the date it
 // shows ("Due date, 15 Dec 2026"), so it can be found by either. The phone's
 // form gives it `triggerClassName`, drawing the button as a form field instead
-// of as text on the page.
+// of as text on the page. It opens once the calendar's code is here, which it
+// nearly always is by the first press.
 export function InvoiceDateField({
   value,
   label,
@@ -61,6 +63,10 @@ export function InvoiceDateField({
   const dateFormat = useInvoiceStore(state => state.dateFormat);
   const [open, setOpen] = useState(false);
   const [rangeStart, setRangeStart] = useState<Date | null>(null);
+  const calendarPart = useDeferredPart(CALENDAR, {
+    isWanted: open,
+    onFail: () => setOpen(false)
+  });
   const isPreview = useIsPreview();
   const selected = readInvoiceDate(value) ?? undefined;
   const selectedRange = readInvoiceDateRange(value) ?? undefined;
@@ -108,7 +114,7 @@ export function InvoiceDateField({
 
   return (
     <Popover
-      open={open}
+      open={open && calendarPart !== null}
       onOpenChange={handleOpenChange}
       onOpenChangeComplete={isOpen => {
         if (!isOpen) setRangeStart(null);
@@ -156,9 +162,9 @@ export function InvoiceDateField({
             ))}
           </div>
         )}
-        {allowsRange ? (
+        {calendarPart && allowsRange && (
           <>
-            <Calendar
+            <calendarPart.Calendar
               mode="range"
               selected={selectedRange}
               defaultMonth={selectedRange?.from}
@@ -170,8 +176,9 @@ export function InvoiceDateField({
               {rangeStart ? "Pick the last day" : "Pick a day or a range"}
             </p>
           </>
-        ) : (
-          <Calendar
+        )}
+        {calendarPart && !allowsRange && (
+          <calendarPart.Calendar
             mode="single"
             required
             selected={selected}

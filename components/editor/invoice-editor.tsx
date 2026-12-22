@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import {
-  focusFormTarget,
-  PhoneForm
-} from "~/components/editor/form/phone-form";
+  COMMAND_PALETTE,
+  PHONE_FORM
+} from "~/components/editor/deferred-parts";
+import { focusFormTarget } from "~/components/editor/form/form-scroll";
 import { InvoiceCanvas } from "~/components/editor/invoice-canvas";
 import { InvoiceClientDetails } from "~/components/editor/invoice-client-details";
 import { InvoiceDetails } from "~/components/editor/invoice-details";
@@ -21,7 +22,6 @@ import { InvoiceSellerDetails } from "~/components/editor/invoice-seller-details
 import { InvoiceShipping } from "~/components/editor/invoice-shipping";
 import { InvoiceTitle } from "~/components/editor/invoice-title";
 import { CanvasPill } from "~/components/editor/shell/canvas-pill";
-import { CommandPalette } from "~/components/editor/shell/command-palette";
 import { DocumentStatusBanner } from "~/components/editor/shell/document-status-banner";
 import { DocumentsPanel } from "~/components/editor/shell/documents-panel";
 import { EditorShortcuts } from "~/components/editor/shell/editor-shortcuts";
@@ -39,6 +39,7 @@ import { CanvasViewProvider } from "~/context/canvas-view-context";
 import { EditorUiProvider, useEditorUi } from "~/context/editor-ui-context";
 import { FileActionsProvider } from "~/context/file-actions-context";
 import { useInvoiceDocument } from "~/context/invoice-document-context";
+import { useDeferredPart } from "~/hooks/use-deferred-part";
 import { DETAILS_COLUMN_GAP } from "~/utils/detail-label-width";
 import { PX_PER_PT } from "~/utils/pdf-styles";
 
@@ -54,7 +55,7 @@ export function InvoiceEditor() {
         <FileActionsProvider>
           <EditorShortcuts />
           <HistoryShortcuts />
-          <CommandPalette />
+          <Palette />
           <div className="relative isolate flex h-dvh w-full flex-col overflow-clip [--style-tray-height:min(21rem,52dvh)]">
             <PhoneLibraryScreen />
             <EditorScreen>
@@ -83,6 +84,16 @@ export function InvoiceEditor() {
       </EditorUiProvider>
     </CanvasViewProvider>
   );
+}
+
+function Palette() {
+  const { paletteOpen, setPaletteOpen } = useEditorUi();
+  const palettePart = useDeferredPart(COMMAND_PALETTE, {
+    isWanted: paletteOpen,
+    onFail: () => setPaletteOpen(false)
+  });
+
+  return palettePart && <palettePart.CommandPalette />;
 }
 
 // The canvas between the panels. On a phone, tapping the page while the Style
@@ -118,12 +129,17 @@ function Desk({ children }: { children: ReactNode }) {
 // `data-field` path names one control. Tapping a field on the page opens the
 // form at it, unless the Style tray is open: then the tap only closes the
 // tray. The page keeps its zoom under the tray, with room to scroll its foot
-// up above it.
+// up above it. The editor opens on a phone with the form's code already here;
+// a wide window made narrow before it is shows the page until then.
 function DeskContent() {
   const { isNarrow, phoneView, setPhoneView, rightPanelOpen, closePanels } =
     useEditorUi();
   const { currentDocumentId } = useInvoiceDocument();
   const formScrollTopRef = useRef(0);
+  const phoneFormPart = useDeferredPart(PHONE_FORM, {
+    isWanted: isNarrow && phoneView === "form",
+    onFail: () => setPhoneView("page")
+  });
 
   // Another document opens the form at its top, even one opened while the
   // form was off screen (from the list, over the Page tab).
@@ -138,8 +154,8 @@ function DeskContent() {
 
   if (!isNarrow) return <CanvasArea />;
 
-  if (phoneView === "form")
-    return <PhoneForm scrollTopRef={formScrollTopRef} />;
+  if (phoneView === "form" && phoneFormPart)
+    return <phoneFormPart.PhoneForm scrollTopRef={formScrollTopRef} />;
 
   return (
     <CanvasArea

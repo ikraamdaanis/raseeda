@@ -479,3 +479,11 @@ export type SiteTemplateId =
   | "freelance"
   | "contractor"
   | "retail";
+
+// A part of the editor fetched after its first screen
+// (utils/deferred-part.ts).
+export type DeferredPart<TPart> = {
+  get: () => TPart | null;
+  load: () => Promise<void>;
+  subscribe: (listener: () => void) => () => void;
+};

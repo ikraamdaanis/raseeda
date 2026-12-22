@@ -1,5 +1,9 @@
 import { flushSync } from "react-dom";
 
+// A field that brings up the on-screen keyboard.
+export const TYPING_FIELD_SELECTOR =
+  "input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea";
+
 // The phone form's scroller.
 function getForm() {
   return document.querySelector<HTMLElement>("[data-phone-form]");
@@ -64,4 +68,42 @@ export function addAndReveal(add: () => void) {
       reducesMotion ? "instant" : "smooth"
     );
   });
+}
+
+/**
+ * Opens the form at a part the Page tab was tapped on: the field with the same
+ * `data-field` path, else the part's first field, else just the part, scrolled
+ * into view. Run straight after the form renders, inside the tap, so a phone
+ * still brings up its keyboard for the focused field.
+ */
+export function focusFormTarget(target: { field?: string; area?: string }) {
+  const form = getForm();
+
+  if (!form) return;
+
+  const field = target.field
+    ? form.querySelector<HTMLElement>(
+        `[data-field="${CSS.escape(target.field)}"]`
+      )
+    : null;
+  const area = target.area
+    ? form.querySelector<HTMLElement>(
+        `[data-field-area="${CSS.escape(target.area)}"]`
+      )
+    : null;
+  const focusable =
+    field ??
+    area?.querySelector<HTMLElement>(
+      `${TYPING_FIELD_SELECTOR}, select, button[aria-haspopup]`
+    ) ??
+    null;
+
+  if (focusable) {
+    focusable.focus({ preventScroll: true });
+    scrollFormTo(form, focusable, "center");
+
+    return;
+  }
+
+  if (area) scrollFormTo(form, area, "start");
 }
