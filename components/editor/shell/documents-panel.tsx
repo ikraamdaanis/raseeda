@@ -11,8 +11,8 @@ import {
   IconX
 } from "@tabler/icons-react";
 import { startCase } from "lodash-es";
-import type { MouseEvent, ReactNode, Ref } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { MouseEvent, ReactNode, Ref, TouchEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DocumentTypePill } from "~/components/editor/shell/document-type-pill";
 import { SegmentedControl } from "~/components/editor/shell/inspector/inspector-controls";
 import { LibraryViewOptions } from "~/components/editor/shell/library-view-options";
@@ -22,7 +22,9 @@ import {
   ContextMenuContent,
   ContextMenuTrigger
 } from "~/components/ui/context-menu";
+import type { DropdownMenuHandle } from "~/components/ui/dropdown-menu";
 import {
+  createDropdownMenuHandle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -45,6 +47,7 @@ import { usePersistentState } from "~/hooks/use-persistent-state";
 import { cn } from "~/lib/utils";
 import { DOCUMENT_TYPES } from "~/schema/invoice";
 import type {
+  DocumentType,
   InvoiceDocument,
   InvoiceLibraryView,
   InvoiceTemplate,
@@ -276,6 +279,35 @@ function useRowSelection(order: string[]) {
   };
 }
 
+// What every row of a list is given: one pair of menus for the list, and a
+// click handler that stays the same as the list changes, so a row renders again
+// only when what it shows has changed. Hundreds of rows with their own menus
+// made the editor slow to open and to save (issue #257).
+function useRows(onRowClick: (event: MouseEvent, id: string) => void) {
+  const [actionsMenu] = useState(() => createDropdownMenuHandle<string>());
+  const [contextMenuRow, setContextMenuRow] = useState<string | null>(null);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const latestClickRef = useRef(onRowClick);
+
+  useLayoutEffect(() => {
+    latestClickRef.current = onRowClick;
+  });
+
+  function handleClick(event: MouseEvent, id: string) {
+    latestClickRef.current(event, id);
+  }
+
+  return {
+    actionsMenu,
+    contextMenuRow,
+    setContextMenuRow,
+    setContextMenuOpen,
+    // The row the right-click menu is open on, which stays highlighted.
+    openRow: contextMenuOpen ? contextMenuRow : null,
+    handleClick
+  };
+}
+
 // Shift extends a range from the anchor; ⌘/Ctrl adds or removes one row.
 function clickGesture(event: MouseEvent) {
   if (event.shiftKey) return "range";
@@ -359,6 +391,23 @@ function DocumentList({
   const selectedDocuments = listed.filter(document =>
     selection.selectedIds.includes(document.id)
   );
+  const rows = useRows((event, id) =>
+    selection.handleRowClick(event, id, () => actions.openInvoice(id))
+  );
+
+  function renderMenuItems(id: string) {
+    const document = listed.find(row => row.id === id);
+
+    if (!document) return null;
+    if (!selection.isBulk(id)) return <DocumentMenuItems document={document} />;
+
+    return (
+      <DeleteItem
+        label={`Delete ${selectedDocuments.length} documents…`}
+        onClick={() => actions.deleteInvoices(selectedDocuments)}
+      />
+    );
+  }
 
   if (error)
     return (
@@ -409,98 +458,81 @@ function DocumentList({
             Nothing matches. Try another search or filter.
           </ListMessage>
         )}
-        {groups.map(group => (
-          <section key={group.key} className="flex flex-col gap-px">
-            {group.label && (
-              <h2 className="text-muted-foreground flex items-center justify-between gap-2 px-2 pt-1 pb-0.5 text-[11px] font-medium max-md:pt-2 max-md:pb-1 max-md:text-sm">
-                <span className="truncate">{group.label}</span>
-                <span className="tabular-nums">{group.documents.length}</span>
-              </h2>
-            )}
-            {group.documents.map(document => (
-              <LibraryItem
-                key={document.id}
-                current={document.id === libraryDocumentId}
-                selected={selection.selectedIds.includes(document.id)}
-                title={document.name || "Untitled invoice"}
-                aside={formatCurrency(
-                  getInvoiceTotal(document),
-                  getMoneyFormat(document.invoiceData)
-                )}
-                badge={
-                  document.invoiceData.documentType !== "invoice" && (
-                    <DocumentTypePill
-                      documentType={document.invoiceData.documentType}
-                      className="max-md:h-5 max-md:px-1.5 max-md:text-[13px]"
-                    />
-                  )
-                }
-                meta={documentMeta(document, view)}
-                onClick={event =>
-                  selection.handleRowClick(event, document.id, () =>
-                    actions.openInvoice(document.id)
-                  )
-                }
-                menu={
-                  selection.isBulk(document.id) ? (
-                    <DeleteItem
-                      label={`Delete ${selectedDocuments.length} documents…`}
-                      onClick={() => actions.deleteInvoices(selectedDocuments)}
-                    />
-                  ) : (
-                    <>
-                      <DropdownMenuItem
-                        onClick={() => actions.openInvoice(document.id)}
-                      >
-                        <IconFolderOpen aria-hidden="true" />
-                        Open
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => actions.renameInvoice(document)}
-                      >
-                        <IconPencil aria-hidden="true" />
-                        Rename…
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => actions.duplicateInvoice(document)}
-                      >
-                        <IconCopy aria-hidden="true" />
-                        Duplicate
-                      </DropdownMenuItem>
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>
-                          <IconCopyPlus aria-hidden="true" />
-                          Duplicate As
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="w-44">
-                          {DOCUMENT_TYPES.filter(
-                            otherType =>
-                              otherType !== document.invoiceData.documentType
-                          ).map(otherType => (
-                            <DropdownMenuItem
-                              key={otherType}
-                              onClick={() =>
-                                actions.duplicateInvoice(document, otherType)
-                              }
-                            >
-                              {startCase(DOCUMENT_TYPE_NAMES[otherType])}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                      <DropdownMenuSeparator />
-                      <DeleteItem
-                        label="Delete…"
-                        onClick={() => actions.deleteInvoices([document])}
-                      />
-                    </>
-                  )
-                }
-              />
-            ))}
-          </section>
-        ))}
+        <RowMenus rows={rows} renderItems={renderMenuItems}>
+          {groups.map(group => (
+            <section key={group.key} className="flex flex-col gap-px">
+              {group.label && (
+                <h2 className="text-muted-foreground flex items-center justify-between gap-2 px-2 pt-1 pb-0.5 text-[11px] font-medium max-md:pt-2 max-md:pb-1 max-md:text-sm">
+                  <span className="truncate">{group.label}</span>
+                  <span className="tabular-nums">{group.documents.length}</span>
+                </h2>
+              )}
+              {group.documents.map(document => (
+                <LibraryItem
+                  key={document.id}
+                  id={document.id}
+                  current={document.id === libraryDocumentId}
+                  selected={selection.selectedIds.includes(document.id)}
+                  menuOpen={rows.openRow === document.id}
+                  title={document.name || "Untitled invoice"}
+                  aside={formatCurrency(
+                    getInvoiceTotal(document),
+                    getMoneyFormat(document.invoiceData)
+                  )}
+                  documentType={document.invoiceData.documentType}
+                  meta={documentMeta(document, view)}
+                  actionsMenu={rows.actionsMenu}
+                  onClick={rows.handleClick}
+                />
+              ))}
+            </section>
+          ))}
+        </RowMenus>
       </ListScroller>
+    </>
+  );
+}
+
+function DocumentMenuItems({ document }: { document: InvoiceDocument }) {
+  const actions = useFileActions();
+
+  return (
+    <>
+      <DropdownMenuItem onClick={() => actions.openInvoice(document.id)}>
+        <IconFolderOpen aria-hidden="true" />
+        Open
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => actions.renameInvoice(document)}>
+        <IconPencil aria-hidden="true" />
+        Rename…
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => actions.duplicateInvoice(document)}>
+        <IconCopy aria-hidden="true" />
+        Duplicate
+      </DropdownMenuItem>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>
+          <IconCopyPlus aria-hidden="true" />
+          Duplicate As
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="w-44">
+          {DOCUMENT_TYPES.filter(
+            otherType => otherType !== document.invoiceData.documentType
+          ).map(otherType => (
+            <DropdownMenuItem
+              key={otherType}
+              onClick={() => actions.duplicateInvoice(document, otherType)}
+            >
+              {startCase(DOCUMENT_TYPE_NAMES[otherType])}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+      <DropdownMenuSeparator />
+      <DeleteItem
+        label="Delete…"
+        onClick={() => actions.deleteInvoices([document])}
+      />
     </>
   );
 }
@@ -555,6 +587,27 @@ function TemplateList({
   const selectedTemplates = matches.filter(template =>
     selection.selectedIds.includes(template.id)
   );
+  const rows = useRows((event, id) =>
+    selection.handleRowClick(event, id, () => {
+      const template = matches.find(match => match.id === id);
+
+      if (template) actions.applyTemplate(template);
+    })
+  );
+
+  function renderMenuItems(id: string) {
+    const template = matches.find(match => match.id === id);
+
+    if (!template) return null;
+    if (!selection.isBulk(id)) return <TemplateMenuItems template={template} />;
+
+    return (
+      <DeleteItem
+        label={`Delete ${selectedTemplates.length} templates…`}
+        onClick={() => actions.deleteTemplates(selectedTemplates)}
+      />
+    );
+  }
 
   if (error)
     return (
@@ -598,50 +651,45 @@ function TemplateList({
           {matches.length === 0 && (
             <ListMessage>No templates match “{query.trim()}”.</ListMessage>
           )}
-          {matches.map(template => (
-            <LibraryItem
-              key={template.id}
-              current={false}
-              selected={selection.selectedIds.includes(template.id)}
-              title={template.name || "Untitled template"}
-              meta={templateMeta(template)}
-              onClick={event =>
-                selection.handleRowClick(event, template.id, () =>
-                  actions.applyTemplate(template)
-                )
-              }
-              menu={
-                selection.isBulk(template.id) ? (
-                  <DeleteItem
-                    label={`Delete ${selectedTemplates.length} templates…`}
-                    onClick={() => actions.deleteTemplates(selectedTemplates)}
-                  />
-                ) : (
-                  <>
-                    <DropdownMenuItem
-                      onClick={() => actions.applyTemplate(template)}
-                    >
-                      <IconFolderOpen aria-hidden="true" />
-                      Use template
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => actions.renameTemplate(template)}
-                    >
-                      <IconPencil aria-hidden="true" />
-                      Rename…
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DeleteItem
-                      label="Delete…"
-                      onClick={() => actions.deleteTemplates([template])}
-                    />
-                  </>
-                )
-              }
-            />
-          ))}
+          <RowMenus rows={rows} renderItems={renderMenuItems}>
+            {matches.map(template => (
+              <LibraryItem
+                key={template.id}
+                id={template.id}
+                current={false}
+                selected={selection.selectedIds.includes(template.id)}
+                menuOpen={rows.openRow === template.id}
+                title={template.name || "Untitled template"}
+                meta={templateMeta(template)}
+                actionsMenu={rows.actionsMenu}
+                onClick={rows.handleClick}
+              />
+            ))}
+          </RowMenus>
         </section>
       </ListScroller>
+    </>
+  );
+}
+
+function TemplateMenuItems({ template }: { template: InvoiceTemplate }) {
+  const actions = useFileActions();
+
+  return (
+    <>
+      <DropdownMenuItem onClick={() => actions.applyTemplate(template)}>
+        <IconFolderOpen aria-hidden="true" />
+        Use template
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => actions.renameTemplate(template)}>
+        <IconPencil aria-hidden="true" />
+        Rename…
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DeleteItem
+        label="Delete…"
+        onClick={() => actions.deleteTemplates([template])}
+      />
     </>
   );
 }
@@ -702,85 +750,149 @@ function ListScroller({ children }: { children?: ReactNode }) {
   );
 }
 
-// A row, under a title that is never blank, with `badge` leading its second
-// line: clicking the row opens the item
+type PressEvent = (MouseEvent | TouchEvent) & {
+  preventBaseUIHandler: () => void;
+};
+
+// The list's two menus, over all its rows: the right-click one, and the one
+// under a row's ⋯ button. Both hold the same items: the menu primitives are
+// shared, so the dropdown items render in the context menu too.
+function RowMenus({
+  rows,
+  renderItems,
+  children
+}: {
+  rows: ReturnType<typeof useRows>;
+  renderItems: (id: string) => ReactNode;
+  children: ReactNode;
+}) {
+  // Notes which row a right-click or a long press is on; off the rows (on a
+  // group's heading) the menu leaves the press alone.
+  function handlePress(event: PressEvent) {
+    const id =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>("[data-row-id]")?.dataset.rowId
+        : undefined;
+
+    if (id) rows.setContextMenuRow(id);
+    else event.preventBaseUIHandler();
+
+    return id !== undefined;
+  }
+
+  // The menu also holds back the browser's own from a listener on the
+  // document, which off the rows it mustn't.
+  function handleContextMenu(event: PressEvent) {
+    if (!handlePress(event)) event.nativeEvent.stopImmediatePropagation();
+  }
+
+  return (
+    <ContextMenu onOpenChange={rows.setContextMenuOpen}>
+      <ContextMenuTrigger
+        className="contents"
+        onContextMenu={handleContextMenu}
+        onTouchStart={handlePress}
+      >
+        {children}
+      </ContextMenuTrigger>
+      <ContextMenuContent className="w-44">
+        {rows.contextMenuRow && renderItems(rows.contextMenuRow)}
+      </ContextMenuContent>
+      <DropdownMenu handle={rows.actionsMenu}>
+        {({ payload: id }) => (
+          <DropdownMenuContent align="end" className="w-44">
+            {id && renderItems(id)}
+          </DropdownMenuContent>
+        )}
+      </DropdownMenu>
+    </ContextMenu>
+  );
+}
+
+// A row, under a title that is never blank, with its type's pill leading its
+// second line unless it's an invoice: clicking the row opens the item
 // (or, with ⌘/Ctrl or Shift held, selects it), and its right-click menu and
 // the ⋯ button on it (shown on hover, on focus and while its menu is open;
-// always on touch, where it is the way to act on a row) hold the rest. Both
-// menus hold the same items: the menu primitives are shared, so the dropdown
-// items render in the context menu too.
-function LibraryItem({
+// always on touch, where it is the way to act on a row) hold the rest. Its
+// props are plain values, so `memo` can tell a row that hasn't changed: each
+// save hands the list new objects for every document.
+const LibraryItem = memo(LibraryRow);
+
+function LibraryRow({
+  id,
   current,
   selected,
+  menuOpen,
   title,
   aside,
-  badge,
+  documentType = "invoice",
   meta,
-  onClick,
-  menu
+  actionsMenu,
+  onClick
 }: {
+  id: string;
   current: boolean;
   selected: boolean;
+  menuOpen: boolean;
   title: string;
   aside?: string;
-  badge?: ReactNode;
+  documentType?: DocumentType;
   meta: string;
-  onClick: (event: MouseEvent) => void;
-  menu: ReactNode;
+  actionsMenu: DropdownMenuHandle<string>;
+  onClick: (event: MouseEvent, id: string) => void;
 }) {
+  const hasPill = documentType !== "invoice";
+
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        render={
-          <div
-            data-selected={selected ? "" : undefined}
-            className={cn(
-              "group/item relative flex rounded-md",
-              selected && "bg-brand-100 dark:bg-brand-500/20",
-              !selected && current && "bg-accent",
-              !selected &&
-                !current &&
-                "hover:bg-muted has-aria-expanded:bg-muted data-popup-open:bg-muted"
-            )}
-          />
-        }
+    <div
+      data-row-id={id}
+      data-selected={selected ? "" : undefined}
+      data-popup-open={menuOpen ? "" : undefined}
+      className={cn(
+        "group/item relative flex rounded-md",
+        selected && "bg-brand-100 dark:bg-brand-500/20",
+        !selected && current && "bg-accent",
+        !selected &&
+          !current &&
+          "hover:bg-muted has-aria-expanded:bg-muted data-popup-open:bg-muted"
+      )}
+    >
+      <button
+        type="button"
+        aria-current={current ? "true" : undefined}
+        onClick={event => onClick(event, id)}
+        className="focus-visible:ring-ring grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-md py-1.5 pr-9 pl-2 text-left outline-none select-none focus-visible:ring-1 max-md:gap-y-0.5 max-md:py-3 max-md:pr-13 max-md:pl-3 pointer-coarse:py-2.5 pointer-coarse:pr-13"
       >
-        <button
-          type="button"
-          aria-current={current ? "true" : undefined}
-          onClick={onClick}
-          className="focus-visible:ring-ring grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-md py-1.5 pr-9 pl-2 text-left outline-none select-none focus-visible:ring-1 max-md:gap-y-0.5 max-md:py-3 max-md:pr-13 max-md:pl-3 pointer-coarse:py-2.5 pointer-coarse:pr-13"
-        >
-          <span className="text-foreground truncate text-[13px] font-medium max-md:text-base">
-            {title}
-            {selected && <span className="sr-only">, selected</span>}
+        <span className="text-foreground truncate text-[13px] font-medium max-md:text-base">
+          {title}
+          {selected && <span className="sr-only">, selected</span>}
+        </span>
+        {aside && (
+          <span className="text-muted-foreground text-xs leading-5 tabular-nums max-md:text-base/6">
+            {aside}
           </span>
-          {aside && (
-            <span className="text-muted-foreground text-xs leading-5 tabular-nums max-md:text-base/6">
-              {aside}
-            </span>
-          )}
-          {(meta || badge) && (
-            <span className="text-muted-foreground col-span-2 flex min-w-0 items-center gap-1.5 text-xs max-md:text-base">
-              {badge}
-              <span className="truncate">{meta}</span>
-            </span>
-          )}
-        </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Actions for ${title}`}
-            className="text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground focus-visible:ring-ring absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md opacity-0 outline-none group-focus-within/item:opacity-100 group-hover/item:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 aria-expanded:opacity-100 max-md:size-11 max-md:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
-          >
-            <IconDots aria-hidden="true" className="size-4 max-md:size-5" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            {menu}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-44">{menu}</ContextMenuContent>
-    </ContextMenu>
+        )}
+        {(meta || hasPill) && (
+          <span className="text-muted-foreground col-span-2 flex min-w-0 items-center gap-1.5 text-xs max-md:text-base">
+            {hasPill && (
+              <DocumentTypePill
+                documentType={documentType}
+                className="max-md:h-5 max-md:px-1.5 max-md:text-[13px]"
+              />
+            )}
+            <span className="truncate">{meta}</span>
+          </span>
+        )}
+      </button>
+      <DropdownMenuTrigger
+        handle={actionsMenu}
+        payload={id}
+        aria-label={`Actions for ${title}`}
+        className="text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground focus-visible:ring-ring absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md opacity-0 outline-none group-focus-within/item:opacity-100 group-hover/item:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 aria-expanded:opacity-100 max-md:size-11 max-md:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
+      >
+        <IconDots aria-hidden="true" className="size-4 max-md:size-5" />
+      </DropdownMenuTrigger>
+    </div>
   );
 }
 
