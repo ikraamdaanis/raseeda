@@ -34,7 +34,7 @@ const FONT_CATEGORIES: { value: InvoiceFontCategory; label: string }[] = [
   { value: "monospace", label: "Monospace" }
 ];
 
-export const SIZE_OPTIONS: { value: InvoiceSize; label: string }[] = [
+const SIZE_OPTIONS: { value: InvoiceSize; label: string }[] = [
   { value: "small", label: "Small" },
   { value: "medium", label: "Medium" },
   { value: "large", label: "Large" }
@@ -83,58 +83,17 @@ export function useStyleChoices() {
 }
 
 export function StyleSection() {
-  const { theme, setTheme, weightOptions, selectFont, lightColoursWarning } =
-    useStyleChoices();
+  const { theme, setTheme, lightColoursWarning } = useStyleChoices();
   const hasDefaultColours =
     theme.accent === DEFAULT_INVOICE_THEME.accent &&
     theme.textColor === DEFAULT_INVOICE_THEME.textColor;
 
   return (
     <InspectorSection id="style" title="Style">
-      <div className="flex flex-col gap-1.5 max-md:gap-2">
-        <InspectorGroupLabel>Font</InspectorGroupLabel>
-        <FontMenu value={theme.font} onChange={selectFont} />
-      </div>
-      <div className="flex flex-col gap-1.5 max-md:gap-2">
-        <InspectorGroupLabel>Weight</InspectorGroupLabel>
-        <SegmentedControl
-          label="Weight"
-          value={theme.fontWeight}
-          options={weightOptions.map(option => ({
-            value: option.value,
-            label: option.label,
-            className: option.className
-          }))}
-          onChange={fontWeight =>
-            setTheme(previous => ({ ...previous, fontWeight }))
-          }
-        />
-      </div>
-      <div className="flex flex-col gap-1.5 max-md:gap-2">
-        <InspectorGroupLabel>Text size</InspectorGroupLabel>
-        <SegmentedControl
-          label="Text size"
-          value={theme.size}
-          options={SIZE_OPTIONS}
-          onChange={size => setTheme(previous => ({ ...previous, size }))}
-        />
-      </div>
+      <TypeControls />
       <div className="flex flex-col gap-1.5 max-md:gap-2">
         <InspectorGroupLabel>Colours</InspectorGroupLabel>
-        <ColourRow
-          label="Accent"
-          field="theme.accent"
-          value={theme.accent}
-          onChange={accent => setTheme(previous => ({ ...previous, accent }))}
-        />
-        <ColourRow
-          label="Text"
-          field="theme.textColor"
-          value={theme.textColor}
-          onChange={textColor =>
-            setTheme(previous => ({ ...previous, textColor }))
-          }
-        />
+        <ThemeColourRows />
         <p className="text-muted-foreground text-xs text-pretty max-md:text-base/6">
           {lightColoursWarning ??
             "The accent colours the title, headings, table header and total."}
@@ -155,10 +114,72 @@ export function StyleSection() {
   );
 }
 
+// The font, then its weight and size, in the inspector and the phone's Style
+// tray.
+export function TypeControls() {
+  const { theme, setTheme, weightOptions, selectFont } = useStyleChoices();
+
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <InspectorGroupLabel>Font</InspectorGroupLabel>
+        <FontMenu value={theme.font} onChange={selectFont} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <InspectorGroupLabel>Weight</InspectorGroupLabel>
+        <SegmentedControl
+          label="Weight"
+          value={theme.fontWeight}
+          options={weightOptions.map(option => ({
+            value: option.value,
+            label: option.label,
+            className: option.className
+          }))}
+          onChange={fontWeight =>
+            setTheme(previous => ({ ...previous, fontWeight }))
+          }
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <InspectorGroupLabel>Text size</InspectorGroupLabel>
+        <SegmentedControl
+          label="Text size"
+          value={theme.size}
+          options={SIZE_OPTIONS}
+          onChange={size => setTheme(previous => ({ ...previous, size }))}
+        />
+      </div>
+    </>
+  );
+}
+
+// The colours the theme sets, in the inspector and the phone's Style tray.
+export function ThemeColourRows() {
+  const { theme, setTheme } = useThemeSlice();
+
+  return (
+    <>
+      <ColourRow
+        label="Accent"
+        field="theme.accent"
+        value={theme.accent}
+        onChange={accent => setTheme(previous => ({ ...previous, accent }))}
+      />
+      <ColourRow
+        label="Text"
+        field="theme.textColor"
+        value={theme.textColor}
+        onChange={textColor =>
+          setTheme(previous => ({ ...previous, textColor }))
+        }
+      />
+    </>
+  );
+}
+
 // The chosen font, set in itself, opens every font grouped by kind, each
-// name set in its own face so the menu previews them. Shared by the
-// inspector and the phone's Style tray.
-export function FontMenu({
+// name set in its own face so the menu previews them.
+function FontMenu({
   value,
   onChange
 }: {

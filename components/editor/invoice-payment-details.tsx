@@ -4,8 +4,7 @@ import {
   IconMinus,
   IconPlus
 } from "@tabler/icons-react";
-import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { InvoiceInput } from "~/components/editor/invoice-input";
 import {
   OptionalSection,
@@ -18,6 +17,14 @@ import {
 import { InvoiceTextArea } from "~/components/editor/invoice-textarea";
 import { Button } from "~/components/ui/button";
 import { NativeSelect } from "~/components/ui/select";
+import {
+  OTHER_PAYMENT_METHOD,
+  PAYMENT_METHOD_SUGGESTIONS
+} from "~/consts/payment-methods";
+import {
+  usePaymentMethodName,
+  usePaymentMethods
+} from "~/hooks/use-payment-methods";
 import { useShownBankFields } from "~/hooks/use-shown-bank-fields";
 import { useIsPreview, useShownSections } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
@@ -48,50 +55,17 @@ export const PAYMENT_LINK_FIELD = {
   placeholder: "Link, e.g. paypal.me/acme"
 } as const;
 
-// Offered as the name of another way to pay. "Other…" takes any other name.
-export const PAYMENT_METHOD_SUGGESTIONS = [
-  "PayPal",
-  "Venmo",
-  "Zelle",
-  "Cash App",
-  "Wise",
-  "Revolut",
-  "UPI",
-  "Pix",
-  "Interac e-Transfer",
-  "Bizum",
-  "Swish",
-  "MobilePay",
-  "Vipps",
-  "BLIK",
-  "M-Pesa"
-];
-
-export const OTHER_PAYMENT_METHOD = "__other";
-
 // Only the bank rows the invoice's currency usually needs show, and any filled
 // in (useShownBankFields). The ways to add a row sit together under the last
 // one, so they never split the rows they add to.
 export function InvoicePaymentDetails() {
   const { setSection } = useSectionsSlice();
-  const { setPaymentDetails } = usePaymentDetailsSlice();
   const sections = useShownSections();
   const isPreview = useIsPreview();
   const { shownFields, hasHiddenFields, showAll } = useShownBankFields();
-  // The way to pay just added, whose name takes focus once its row mounts.
-  const addedIdRef = useRef<string | null>(null);
+  const paymentMethods = usePaymentMethods();
 
   if (!sections.paymentDetails) return null;
-
-  function addMethod() {
-    const id = crypto.randomUUID();
-
-    addedIdRef.current = id;
-    setPaymentDetails(prev => ({
-      ...prev,
-      methods: [...prev.methods, { id, name: "", detail: "" }]
-    }));
-  }
 
   return (
     <OptionalSection data-field-area="paymentDetails" className="mt-6">
@@ -115,14 +89,16 @@ export function InvoicePaymentDetails() {
                 placeholder={field.placeholder}
               />
             ))}
-          <PaymentMethods addedIdRef={addedIdRef} />
+          <PaymentMethods paymentMethods={paymentMethods} />
           <PaymentDetailsField
             fieldKey={PAYMENT_LINK_FIELD.key}
             placeholder={PAYMENT_LINK_FIELD.placeholder}
           />
           {!isPreview && (
             <div className="my-0.5 flex flex-wrap items-center gap-4">
-              <AddRowButton onClick={addMethod}>Add a way to pay</AddRowButton>
+              <AddRowButton onClick={paymentMethods.addMethod}>
+                Add a way to pay
+              </AddRowButton>
               {hasHiddenFields && (
                 <AddRowButton onClick={showAll}>More bank fields</AddRowButton>
               )}
@@ -217,46 +193,12 @@ function PaymentDetailsField({
 // Other ways to be paid besides the bank, each a name and the detail to pay
 // to, printed below the bank fields in the order they're put in.
 function PaymentMethods({
-  addedIdRef
+  paymentMethods
 }: {
-  addedIdRef: RefObject<string | null>;
+  paymentMethods: ReturnType<typeof usePaymentMethods>;
 }) {
-  const { paymentDetails, setPaymentDetails } = usePaymentDetailsSlice();
-  const { methods } = paymentDetails;
-
-  function updateMethod(id: string, changes: Partial<InvoicePaymentMethod>) {
-    setPaymentDetails(prev => ({
-      ...prev,
-      methods: prev.methods.map(method =>
-        method.id === id ? { ...method, ...changes } : method
-      )
-    }));
-  }
-
-  function moveMethod(id: string, offset: number) {
-    setPaymentDetails(prev => {
-      const index = prev.methods.findIndex(method => method.id === id);
-      const target = index + offset;
-
-      if (index === -1 || target < 0 || target >= prev.methods.length) {
-        return prev;
-      }
-
-      const next = [...prev.methods];
-      const [moved] = next.splice(index, 1);
-
-      next.splice(target, 0, moved);
-
-      return { ...prev, methods: next };
-    });
-  }
-
-  function removeMethod(id: string) {
-    setPaymentDetails(prev => ({
-      ...prev,
-      methods: prev.methods.filter(method => method.id !== id)
-    }));
-  }
+  const { methods, updateMethod, moveMethod, removeMethod, focusIfAdded } =
+    paymentMethods;
 
   return (
     <>
@@ -266,12 +208,7 @@ function PaymentMethods({
           method={method}
           index={index}
           count={methods.length}
-          nameRef={element => {
-            if (!element || addedIdRef.current !== method.id) return;
-
-            addedIdRef.current = null;
-            element.focus();
-          }}
+          nameRef={element => focusIfAdded(method.id, element)}
           onChange={changes => updateMethod(method.id, changes)}
           onMove={offset => moveMethod(method.id, offset)}
           onRemove={() => removeMethod(method.id)}
@@ -399,10 +336,12 @@ function PaymentMethodName({
   style: CSSProperties;
 }) {
   const isPreview = useIsPreview();
-  const [isTyping, setIsTyping] = useState(false);
   const label = `Way to pay ${index + 1} name`;
   const field = `paymentDetails.methods.${method.id}.name`;
-  const isSuggested = PAYMENT_METHOD_SUGGESTIONS.includes(method.name);
+  const { isSuggested, isTyping, choose, stopTyping } = usePaymentMethodName(
+    method.name,
+    onChange
+  );
 
   if (isPreview || isTyping) {
     return (
@@ -412,24 +351,12 @@ function PaymentMethodName({
         data-field={field}
         value={method.name}
         onChange={onChange}
-        onBlur={() => setIsTyping(false)}
+        onBlur={stopTyping}
         placeholder="Name"
         className="w-32 shrink-0"
         style={style}
       />
     );
-  }
-
-  function handleChange(value: string) {
-    if (value !== OTHER_PAYMENT_METHOD) {
-      onChange(value);
-
-      return;
-    }
-
-    // A custom name stays to be edited; a suggested one is cleared for typing.
-    if (isSuggested) onChange("");
-    setIsTyping(true);
   }
 
   return (
@@ -438,7 +365,7 @@ function PaymentMethodName({
       aria-label={label}
       data-field={field}
       value={method.name}
-      onChange={event => handleChange(event.target.value)}
+      onChange={event => choose(event.target.value)}
       className={cn(
         "text-paper-foreground hover:bg-brand-50 focus:border-brand-500 focus:bg-brand-50 relative h-[unset] w-32 shrink-0 cursor-pointer border-transparent py-0 pr-5 pl-0 leading-(--text-sm--line-height) transition-[background-color,border-color,padding,background-position] [--chevron-inset:0.25em] focus:z-20 focus:py-1 focus:pr-7 focus:pl-2 focus:[--chevron-inset:0.5rem]",
         !method.name && "text-paper-muted-foreground"

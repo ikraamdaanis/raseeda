@@ -1,5 +1,5 @@
 import { IconArrowDown, IconArrowUp, IconTrash } from "@tabler/icons-react";
-import { useId, useRef, useState } from "react";
+import { useId } from "react";
 import {
   FormAddButton,
   FormArea,
@@ -15,10 +15,8 @@ import {
   FormTextArea
 } from "~/components/editor/form/form-controls";
 import {
-  OTHER_PAYMENT_METHOD,
   PAYMENT_FIELDS,
-  PAYMENT_LINK_FIELD,
-  PAYMENT_METHOD_SUGGESTIONS
+  PAYMENT_LINK_FIELD
 } from "~/components/editor/invoice-payment-details";
 import {
   getPaymentLinkNote,
@@ -27,6 +25,14 @@ import {
   usePaymentQrCode
 } from "~/components/editor/invoice-payment-qr-code";
 import { Button } from "~/components/ui/button";
+import {
+  OTHER_PAYMENT_METHOD,
+  PAYMENT_METHOD_SUGGESTIONS
+} from "~/consts/payment-methods";
+import {
+  usePaymentMethodName,
+  usePaymentMethods
+} from "~/hooks/use-payment-methods";
 import { useShownBankFields } from "~/hooks/use-shown-bank-fields";
 import { useShownSections } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
@@ -156,46 +162,14 @@ function PaymentField({
 // Other ways to pay, each a name (picked from a list, or typed under Other…)
 // and the handle, email or number to pay to, moved up and down as they print.
 function PaymentMethods() {
-  const { paymentDetails, setPaymentDetails } = usePaymentDetailsSlice();
-  const { methods } = paymentDetails;
-  const addedIdRef = useRef<string | null>(null);
-
-  function updateMethod(id: string, changes: Partial<InvoicePaymentMethod>) {
-    setPaymentDetails(prev => ({
-      ...prev,
-      methods: prev.methods.map(method =>
-        method.id === id ? { ...method, ...changes } : method
-      )
-    }));
-  }
-
-  function moveMethod(id: string, offset: number) {
-    setPaymentDetails(prev => {
-      const index = prev.methods.findIndex(method => method.id === id);
-      const target = index + offset;
-
-      if (index === -1 || target < 0 || target >= prev.methods.length) {
-        return prev;
-      }
-
-      const next = [...prev.methods];
-      const [moved] = next.splice(index, 1);
-
-      next.splice(target, 0, moved);
-
-      return { ...prev, methods: next };
-    });
-  }
-
-  function addMethod() {
-    const id = crypto.randomUUID();
-
-    addedIdRef.current = id;
-    setPaymentDetails(prev => ({
-      ...prev,
-      methods: [...prev.methods, { id, name: "", detail: "" }]
-    }));
-  }
+  const {
+    methods,
+    addMethod,
+    updateMethod,
+    moveMethod,
+    removeMethod,
+    focusIfAdded
+  } = usePaymentMethods();
 
   return (
     <fieldset className="flex flex-col gap-4">
@@ -208,20 +182,10 @@ function PaymentMethods() {
           method={method}
           index={index}
           count={methods.length}
-          nameRef={element => {
-            if (!element || addedIdRef.current !== method.id) return;
-
-            addedIdRef.current = null;
-            element.focus();
-          }}
+          nameRef={element => focusIfAdded(method.id, element)}
           onChange={changes => updateMethod(method.id, changes)}
           onMove={offset => moveMethod(method.id, offset)}
-          onRemove={() =>
-            setPaymentDetails(prev => ({
-              ...prev,
-              methods: prev.methods.filter(each => each.id !== method.id)
-            }))
-          }
+          onRemove={() => removeMethod(method.id)}
         />
       ))}
       <FormAddButton onClick={addMethod}>Add a way to pay</FormAddButton>
@@ -246,24 +210,15 @@ function PaymentMethodCard({
   onMove: (offset: number) => void;
   onRemove: () => void;
 }) {
-  const [isTyping, setIsTyping] = useState(false);
   const nameId = useId();
   const detailId = useId();
   const name = method.name.trim() || `Way to pay ${index + 1}`;
   const nameField = `paymentDetails.methods.${method.id}.name`;
-  const isSuggested = PAYMENT_METHOD_SUGGESTIONS.includes(method.name);
+  const { isSuggested, isTyping, choose, stopTyping } = usePaymentMethodName(
+    method.name,
+    value => onChange({ name: value })
+  );
   const showsTypedName = isTyping || (method.name !== "" && !isSuggested);
-
-  function handleNameChange(value: string) {
-    if (value !== OTHER_PAYMENT_METHOD) {
-      onChange({ name: value });
-
-      return;
-    }
-
-    if (isSuggested) onChange({ name: "" });
-    setIsTyping(true);
-  }
 
   return (
     <div className={cn(formCardClassName, formEnterClassName)}>
@@ -275,7 +230,7 @@ function PaymentMethodCard({
             data-field={nameField}
             value={method.name}
             onChange={value => onChange({ name: value })}
-            onBlur={() => setIsTyping(false)}
+            onBlur={stopTyping}
             placeholder="Name"
           />
         ) : (
@@ -284,7 +239,7 @@ function PaymentMethodCard({
             ref={nameRef}
             data-field={nameField}
             value={method.name}
-            onChange={event => handleNameChange(event.target.value)}
+            onChange={event => choose(event.target.value)}
           >
             <option value="" disabled>
               Choose…

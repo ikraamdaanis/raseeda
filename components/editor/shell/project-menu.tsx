@@ -6,7 +6,6 @@ import {
   IconChevronDown,
   IconCommand,
   IconCopy,
-  IconCopyPlus,
   IconDeviceFloppy,
   IconDownload,
   IconFilePlus,
@@ -21,6 +20,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { startCase } from "lodash-es";
 import { EditorThemeRadioGroup } from "~/components/editor/editor-theme-menu";
+import { DuplicateAsSubmenu } from "~/components/editor/shell/duplicate-as-submenu";
 import {
   redoLabel,
   undoLabel
@@ -44,7 +44,6 @@ import { useEditorUi } from "~/context/editor-ui-context";
 import { useFileActions } from "~/context/file-actions-context";
 import { useInvoiceDocument } from "~/context/invoice-document-context";
 import { useInvoicePdf } from "~/hooks/use-invoice-pdf";
-import { DOCUMENT_TYPES } from "~/schema/invoice";
 import {
   redoInvoiceChange,
   undoInvoiceChange,
@@ -127,25 +126,11 @@ export function ProjectMenu() {
           Duplicate
           <DropdownMenuShortcut>{shortcutLabel("⇧⌘S")}</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger disabled={!canDuplicate}>
-            <IconCopyPlus aria-hidden="true" />
-            Duplicate As
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-44">
-            {DOCUMENT_TYPES.filter(otherType => otherType !== documentType).map(
-              otherType => (
-                <DropdownMenuItem
-                  key={otherType}
-                  onClick={() => actions.duplicateCurrent(otherType)}
-                  disabled={!canDuplicate}
-                >
-                  {startCase(DOCUMENT_TYPE_NAMES[otherType])}
-                </DropdownMenuItem>
-              )
-            )}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        <DuplicateAsSubmenu
+          documentType={documentType}
+          disabled={!canDuplicate}
+          onDuplicate={actions.duplicateCurrent}
+        />
         <DropdownMenuItem
           onClick={actions.showVersionHistory}
           disabled={!isRecord}

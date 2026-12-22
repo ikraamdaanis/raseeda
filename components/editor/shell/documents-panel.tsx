@@ -1,7 +1,6 @@
 import {
   IconChevronDown,
   IconCopy,
-  IconCopyPlus,
   IconDots,
   IconFolderOpen,
   IconPencil,
@@ -10,10 +9,10 @@ import {
   IconTrash,
   IconX
 } from "@tabler/icons-react";
-import { startCase } from "lodash-es";
 import type { MouseEvent, ReactNode, Ref, TouchEvent } from "react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DocumentTypePill } from "~/components/editor/shell/document-type-pill";
+import { DuplicateAsSubmenu } from "~/components/editor/shell/duplicate-as-submenu";
 import { SegmentedControl } from "~/components/editor/shell/inspector/inspector-controls";
 import { LibraryViewOptions } from "~/components/editor/shell/library-view-options";
 import { Button } from "~/components/ui/button";
@@ -29,9 +28,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from "~/components/ui/dropdown-menu";
 import { formatCurrency, getMoneyFormat } from "~/consts/currencies";
@@ -45,7 +41,6 @@ import { useInvoiceDocument } from "~/context/invoice-document-context";
 import { watchInvoices, watchTemplates } from "~/db";
 import { usePersistentState } from "~/hooks/use-persistent-state";
 import { cn } from "~/lib/utils";
-import { DOCUMENT_TYPES } from "~/schema/invoice";
 import type {
   DocumentType,
   InvoiceDocument,
@@ -510,24 +505,12 @@ function DocumentMenuItems({ document }: { document: InvoiceDocument }) {
         <IconCopy aria-hidden="true" />
         Duplicate
       </DropdownMenuItem>
-      <DropdownMenuSub>
-        <DropdownMenuSubTrigger>
-          <IconCopyPlus aria-hidden="true" />
-          Duplicate As
-        </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="w-44">
-          {DOCUMENT_TYPES.filter(
-            otherType => otherType !== document.invoiceData.documentType
-          ).map(otherType => (
-            <DropdownMenuItem
-              key={otherType}
-              onClick={() => actions.duplicateInvoice(document, otherType)}
-            >
-              {startCase(DOCUMENT_TYPE_NAMES[otherType])}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
+      <DuplicateAsSubmenu
+        documentType={document.invoiceData.documentType}
+        onDuplicate={documentType =>
+          actions.duplicateInvoice(document, documentType)
+        }
+      />
       <DropdownMenuSeparator />
       <DeleteItem
         label="Delete…"
