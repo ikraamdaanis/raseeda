@@ -12,10 +12,12 @@ import {
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "~/components/dialogs/confirm-delete-dialog";
 import { DeleteAllDataDialog } from "~/components/dialogs/delete-all-data-dialog";
-import { ImportDataDialog } from "~/components/dialogs/import-data-dialog";
-import { RenameInvoiceDialog } from "~/components/dialogs/rename-invoice-dialog";
-import { SaveTemplateModal } from "~/components/dialogs/save-template-modal";
-import { VersionHistoryDialog } from "~/components/dialogs/version-history-dialog";
+import {
+  IMPORT_DATA_DIALOG,
+  RENAME_INVOICE_DIALOG,
+  SAVE_TEMPLATE_MODAL,
+  VERSION_HISTORY_DIALOG
+} from "~/components/editor/deferred-parts";
 import { DOCUMENT_TYPE_NAMES } from "~/consts/document-types";
 import { useEditorUi } from "~/context/editor-ui-context";
 import {
@@ -28,6 +30,7 @@ import {
   renameInvoice,
   renameTemplate
 } from "~/db";
+import { useDeferredPart } from "~/hooks/use-deferred-part";
 import { useDocumentStore } from "~/stores/document-store";
 import { selectInvoiceData } from "~/stores/invoice-selectors";
 import { useInvoiceStore } from "~/stores/invoice-store";
@@ -151,6 +154,22 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
     target: DeleteTarget | null;
     open: boolean;
   }>({ target: null, open: false });
+  const saveTemplatePart = useDeferredPart(SAVE_TEMPLATE_MODAL, {
+    isWanted: saveTemplateDialogOpen,
+    onFail: () => setSaveTemplateDialogOpen(false)
+  });
+  const versionHistoryPart = useDeferredPart(VERSION_HISTORY_DIALOG, {
+    isWanted: versionsOpen,
+    onFail: () => setVersionsOpen(false)
+  });
+  const renamePart = useDeferredPart(RENAME_INVOICE_DIALOG, {
+    isWanted: renameDialog.open,
+    onFail: () => setRenameDialog(prev => ({ ...prev, open: false }))
+  });
+  const importDataPart = useDeferredPart(IMPORT_DATA_DIALOG, {
+    isWanted: importDialogOpen,
+    onFail: () => setImportDialogOpen(false)
+  });
   const renameTarget = renameDialog.target;
   const deleteTarget = deleteDialog.target;
 
@@ -432,24 +451,30 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
   return (
     <FileActionsContext.Provider value={value}>
       {children}
-      <SaveTemplateModal
-        open={saveTemplateDialogOpen}
-        onOpenChange={setSaveTemplateDialogOpen}
-        templates={templates}
-      />
-      <VersionHistoryDialog
-        open={versionsOpen}
-        onOpenChange={setVersionsOpen}
-      />
-      <RenameInvoiceDialog
-        open={renameDialog.open}
-        onOpenChange={open => {
-          if (!open) setRenameDialog(prev => ({ ...prev, open: false }));
-        }}
-        currentName={renameTarget ? targetName(renameTarget) : ""}
-        subject={renameTarget?.kind === "template" ? "Template" : "Invoice"}
-        onRename={handleLibraryRename}
-      />
+      {saveTemplatePart && (
+        <saveTemplatePart.SaveTemplateModal
+          open={saveTemplateDialogOpen}
+          onOpenChange={setSaveTemplateDialogOpen}
+          templates={templates}
+        />
+      )}
+      {versionHistoryPart && (
+        <versionHistoryPart.VersionHistoryDialog
+          open={versionsOpen}
+          onOpenChange={setVersionsOpen}
+        />
+      )}
+      {renamePart && (
+        <renamePart.RenameInvoiceDialog
+          open={renameDialog.open}
+          onOpenChange={open => {
+            if (!open) setRenameDialog(prev => ({ ...prev, open: false }));
+          }}
+          currentName={renameTarget ? targetName(renameTarget) : ""}
+          subject={renameTarget?.kind === "template" ? "Template" : "Invoice"}
+          onRename={handleLibraryRename}
+        />
+      )}
       <ConfirmDeleteDialog
         open={deleteDialog.open}
         onOpenChange={open => {
@@ -459,10 +484,12 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
         names={deleteTarget ? deleteTargetNames(deleteTarget) : []}
         onConfirm={handleLibraryDelete}
       />
-      <ImportDataDialog
-        open={importDialogOpen}
-        onOpenChange={setImportDialogOpen}
-      />
+      {importDataPart && (
+        <importDataPart.ImportDataDialog
+          open={importDialogOpen}
+          onOpenChange={setImportDialogOpen}
+        />
+      )}
       <DeleteAllDataDialog
         open={deleteAllOpen}
         onOpenChange={setDeleteAllOpen}

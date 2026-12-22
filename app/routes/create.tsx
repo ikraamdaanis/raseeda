@@ -4,12 +4,15 @@ import {
   createFileRoute,
   useNavigate
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PHONE_FORM } from "~/components/editor/deferred-parts";
 import { InvoiceEditor } from "~/components/editor/invoice-editor";
 import { APP_NAME } from "~/consts/app";
 import { INVOICE_FONTS } from "~/consts/invoice-fonts";
 import { SITE_TEMPLATES } from "~/consts/site-templates";
+import { NARROW_VIEWPORT_QUERY } from "~/context/editor-ui-context";
 import {
   InvoiceDocumentProvider,
   useInvoiceDocument
@@ -92,6 +95,13 @@ export const Route = createFileRoute("/create")({
 function RouteComponent() {
   useEffect(() => {
     track("editor_opened");
+
+    // Fetched while the saved document is read, for PhoneFormReady.
+    if (window.matchMedia(NARROW_VIEWPORT_QUERY).matches) {
+      PHONE_FORM.load().catch(() => {
+        // PhoneFormReady asks again and reports the failure.
+      });
+    }
   }, []);
 
   return (
@@ -101,7 +111,9 @@ function RouteComponent() {
         <InvoiceDocumentProvider fallback={<EditorLoading />}>
           <StartingFont />
           <StartingTemplate />
-          <InvoiceEditor />
+          <PhoneFormReady fallback={<EditorLoading />}>
+            <InvoiceEditor />
+          </PhoneFormReady>
         </InvoiceDocumentProvider>
       </ClientOnly>
     </div>
@@ -114,6 +126,38 @@ function EditorThemeSync() {
   useApplyEditorTheme();
 
   return null;
+}
+
+// A phone's first screen is the form, so there the editor waits for its code
+// rather than show without it. A failure to fetch it is the page's own, like
+// any other script the page can't open without.
+function PhoneFormReady({
+  children,
+  fallback
+}: {
+  children: ReactNode;
+  fallback: ReactNode;
+}) {
+  const [state, setState] = useState<"waiting" | "ready" | { error: unknown }>(
+    () =>
+      window.matchMedia(NARROW_VIEWPORT_QUERY).matches && !PHONE_FORM.get()
+        ? "waiting"
+        : "ready"
+  );
+  const isWaiting = state === "waiting";
+
+  useEffect(() => {
+    if (!isWaiting) return;
+
+    PHONE_FORM.load().then(
+      () => setState("ready"),
+      (error: unknown) => setState({ error })
+    );
+  }, [isWaiting]);
+
+  if (typeof state === "object") throw state.error;
+
+  return isWaiting ? fallback : children;
 }
 
 // Runs once hydration has settled (the provider only renders its children

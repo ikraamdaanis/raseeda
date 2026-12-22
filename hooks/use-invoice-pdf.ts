@@ -7,6 +7,7 @@ import { buildPdf, prefetchPdfBuilder } from "~/utils/build-pdf";
 import { printPdfInFrame, printsInFrame } from "~/utils/print-pdf";
 import { saveFile, toPdfFileName } from "~/utils/save-file";
 import { trackInvoice } from "~/utils/track";
+import { whenIdle } from "~/utils/when-idle";
 
 function reportFailure(error: unknown) {
   toast.error(
@@ -29,19 +30,7 @@ export function useInvoicePdf() {
   const documentName = useDocumentName();
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (typeof requestIdleCallback === "undefined") {
-      const timeout = setTimeout(prefetchPdfBuilder, 2000);
-
-      return () => clearTimeout(timeout);
-    }
-
-    const idleCallback = requestIdleCallback(prefetchPdfBuilder, {
-      timeout: 5000
-    });
-
-    return () => cancelIdleCallback(idleCallback);
-  }, []);
+  useEffect(() => whenIdle(prefetchPdfBuilder), []);
 
   function downloadPdf() {
     const invoice = readInvoice();
