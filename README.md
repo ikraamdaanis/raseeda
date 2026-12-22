@@ -97,6 +97,7 @@ bun run lint         # ESLint
 bun run format       # Prettier
 bun run check        # Format + lint fix
 bun run check-types  # TypeScript (no emit)
+bun run check-unused # unused files, exports and packages (Knip)
 bun run ts-lint      # Type check (watch)
 bun run deploy       # Build and deploy to Cloudflare Workers
 ```

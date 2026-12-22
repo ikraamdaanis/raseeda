@@ -35,7 +35,7 @@ mounted at `~/.claude/CLAUDE.md`). Enforce them on the lines the change touches.
   them.
 - Avoid unsafe casts (`as`), `any`, and `@ts-expect-error`. Prefer a correct type. If an
   escape hatch is truly unavoidable, justify it with a comment.
-- `bun run check-types` must pass.
+- `bun run check-types` and `bun run check-unused` must pass.
 
 ## React / JSX
 
