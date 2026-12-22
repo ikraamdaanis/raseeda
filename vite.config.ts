@@ -1,7 +1,8 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
+import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
+import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -55,6 +56,32 @@ function serviceWorker(pages: string[]): Plugin {
         fileName: "sw.js",
         source: `const BUILD = ${JSON.stringify({ version, pages, files })};\n\n${template}`
       });
+    }
+  };
+}
+
+// Fails the build when the editor comes out without React Compiler's output.
+// An option the plugins no longer read is ignored without an error, which once
+// left the compiler off for months (issue #257).
+function requireReactCompiler(): Plugin {
+  return {
+    name: "require-react-compiler",
+    applyToEnvironment: environment => environment.name === "client",
+    generateBundle(_options, bundle) {
+      const editor = Object.values(bundle).find(
+        file =>
+          file.type === "chunk" &&
+          file.moduleIds.some(id =>
+            id.includes("/components/editor/invoice-line-items.tsx")
+          )
+      );
+
+      if (
+        editor?.type !== "chunk" ||
+        !editor.code.includes("react.memo_cache_sentinel")
+      ) {
+        this.error("React Compiler didn't compile the editor's components.");
+      }
     }
   };
 }
@@ -227,6 +254,8 @@ export default defineConfig({
       ]
     }),
     viteReact(),
+    babel({ presets: [reactCompilerPreset()] }),
+    requireReactCompiler(),
     serviceWorker(CACHED_PAGES)
   ]
 });

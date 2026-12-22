@@ -84,9 +84,11 @@
   },
   "devDependencies": {
     "@ai-hero/sandcastle": "0.14.0",
+    "@babel/core": "^8.1.9",
     "@cloudflare/vite-plugin": "^1.63.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.0",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@tanstack/eslint-config": "^0.4.0",
     "@types/bun": "^1.4.2",
     "@types/fontkit": "^2.0.9",

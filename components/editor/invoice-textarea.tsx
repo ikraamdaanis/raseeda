@@ -1,6 +1,6 @@
 import { isEqual } from "lodash-es";
 import type { ComponentProps } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { useIsPreview } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
 import { useTheme } from "~/stores/invoice-selectors";
@@ -18,8 +18,8 @@ export function InvoiceTextArea({
   // The padding it was last fitted with, which focus and blur ease away from.
   const paddingRef = useRef<Padding | null>(null);
   const easeRef = useRef<Animation | null>(null);
-  // Read so a new font or text size re-renders the field and refits it.
-  useTheme();
+  // A new font or text size refits the field.
+  const theme = useTheme();
 
   function refit() {
     const textarea = textareaRef.current;
@@ -61,15 +61,48 @@ export function InvoiceTextArea({
     ease.finished.then(refit, () => {});
   }
 
+  const onLayoutChange = useEffectEvent(refit);
+
+  // Only for what changes how the text sets: each fit forces a layout, so one
+  // on every render would make a keystroke cost a layout per line.
   useLayoutEffect(() => {
-    refit();
-  });
+    onLayoutChange();
+  }, [
+    props.value,
+    props.placeholder,
+    props.style,
+    className,
+    theme,
+    isPreview
+  ]);
+
+  // Its width can change with nothing here re-rendering: a longer price in
+  // another line takes room from every description, whose text then wraps.
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+
+    if (!textarea) return;
+
+    let width = textarea.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (textarea.offsetWidth === width) return;
+
+      width = textarea.offsetWidth;
+      onLayoutChange();
+    });
+
+    observer.observe(textarea);
+
+    return () => observer.disconnect();
+  }, []);
 
   // A web font arriving after the first paint changes the line height.
   useEffect(() => {
-    document.fonts.addEventListener("loadingdone", refit);
+    const listener = () => onLayoutChange();
 
-    return () => document.fonts.removeEventListener("loadingdone", refit);
+    document.fonts.addEventListener("loadingdone", listener);
+
+    return () => document.fonts.removeEventListener("loadingdone", listener);
   }, []);
 
   return (
