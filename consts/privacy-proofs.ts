@@ -16,8 +16,8 @@ export const PROOF_EXCERPTS = {
     highlight: 15
   },
   database: {
-    path: "db/index.ts",
-    firstLine: 196,
+    path: "db/database.ts",
+    firstLine: 69,
     lines: [
       "class InvoiceDatabase extends Dexie {",
       "  templates!: Table<InvoiceTemplate, string>;",
@@ -25,7 +25,7 @@ export const PROOF_EXCERPTS = {
       "  images!: Table<StoredImage, string>;",
       "  versions!: Table<InvoiceVersion, string>;"
     ],
-    highlight: 196
+    highlight: 69
   },
   homeTest: {
     path: "e2e/home.spec.ts",

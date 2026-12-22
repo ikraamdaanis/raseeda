@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { APP_NAME } from "~/consts/app";
 import { CURRENT_EXPORT_VERSION } from "~/consts/export";
-import type { StoredImage } from "~/db";
 import {
   getAllImages,
   getAllInvoices,
   getAllTemplates,
   importDataAtomically
 } from "~/db";
+import type { StoredImage } from "~/db/database";
 import "~/lib/configure-zod";
 import {
   CURRENT_INVOICE_SCHEMA_VERSION,

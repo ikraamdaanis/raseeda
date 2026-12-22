@@ -51,7 +51,7 @@ components/          # React components
 components/ui/       # shadcn/ui primitives (Button, Dialog, Drawer, etc.)
 stores/              # Zustand store + selectors
 context/             # React Context providers (UI state, document state)
-db/                  # Dexie IndexedDB setup and CRUD operations
+db/                  # Dexie IndexedDB: database.ts (versions, upgrades), index.ts (reads, writes)
 hooks/               # Custom React hooks
 utils/               # Utility functions
 consts/              # Constants (currencies, events)

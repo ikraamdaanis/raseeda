@@ -1,11 +1,11 @@
 import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  db,
   getAllInvoices,
   getInvoiceVersions,
   getLastOpenedInvoiceId
 } from "~/db";
+import { db } from "~/db/database";
 import { invoiceDefault } from "~/stores/invoice-store";
 import type { Invoice } from "~/types";
 

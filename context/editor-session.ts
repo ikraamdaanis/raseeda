@@ -14,13 +14,12 @@ import {
   getAllInvoices,
   getInvoice,
   getLastOpenedInvoiceId,
-  isStorageFullError,
-  onDatabaseUpgradeElsewhere,
-  openDatabase,
   renameInvoice,
   setLastOpenedInvoiceId,
   updateInvoiceContent
 } from "~/db";
+import { onDatabaseUpgradeElsewhere, openDatabase } from "~/db/database";
+import { isStorageFullError } from "~/db/storage-errors";
 import { getChangeOrigin, runWithOrigin } from "~/stores/change-origin";
 import { useDocumentStore } from "~/stores/document-store";
 import {

@@ -1,6 +1,7 @@
 import Dexie from "dexie";
 import { describe, expect, it } from "vitest";
-import { db, getAllInvoices } from "~/db";
+import { getAllInvoices } from "~/db";
+import { db } from "~/db/database";
 
 // Opens the database as the release before the one-tab editor left it
 // (version 10), as a tab still running that release would hold it.
