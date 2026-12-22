@@ -265,6 +265,47 @@ describe("data backup/restore", () => {
     expect(await blob?.text()).toBe("PNGDATA");
   });
 
+  it("renames clashing names, in the library or in the same file", async () => {
+    const exported = await buildExportData();
+    const now = new Date().toISOString();
+    const record = (id: string, name: string, nameSource: "auto" | "user") => ({
+      id,
+      name,
+      nameSource,
+      invoiceData: { ...structuredClone(invoiceDefault), number: "INV-0009" },
+      templateId: null,
+      createdAt: now,
+      updatedAt: now
+    });
+    const file = {
+      ...exported,
+      invoices: [
+        record("a", "INV-0009", "auto"),
+        record("b", "INV-0009", "user"),
+        record("c", "Rent", "user"),
+        record("d", "rent", "user")
+      ]
+    };
+
+    expect((await analyzeImport(file)).invoices.conflicts).toEqual(["rent"]);
+
+    await executeImport(file);
+
+    const firstNames = (await getAllInvoices()).map(invoice => invoice.name);
+
+    expect(firstNames.sort()).toEqual([
+      "INV-0009",
+      "INV-0009",
+      "Rent",
+      "rent (imported)"
+    ]);
+    expect((await analyzeImport(file)).invoices.conflicts).toEqual([
+      "INV-0009",
+      "Rent",
+      "rent"
+    ]);
+  });
+
   it("rejects a file created by a newer format version", async () => {
     const exported = await buildExportData();
     const future = {
