@@ -691,7 +691,7 @@ The homepage is rounder by design:
 
 ## Components
 
-Primitives are shadcn/ui (new-york) over Base UI, themed with CVA. Import
+Primitives are shadcn/ui (base-nova) over Base UI, themed with CVA. Import
 directly from `components/ui/*` (no barrel exports). Icons are Tabler
 (`@tabler/icons-react`), 16px by default inside buttons. Lists keep native
 `<ul>` / `<ol>` semantics without an explicit `role="list"` (project lint
