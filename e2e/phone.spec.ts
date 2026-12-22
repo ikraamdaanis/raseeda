@@ -330,6 +330,35 @@ test("adding a part slides the form to it", async ({ page }) => {
   ).toBeInViewport();
 });
 
+test("ways to pay are added, named, moved and removed in the form", async ({
+  page
+}) => {
+  await page.goto("/create");
+
+  const payment = page.getByRole("region", { name: "Payment details" });
+  const addMethod = payment.getByRole("button", { name: "Add a way to pay" });
+  const names = payment.locator('[data-field$=".name"]');
+
+  await addMethod.tap();
+  await expect(names.first()).toBeFocused();
+  await names.first().selectOption("Venmo");
+  await addMethod.tap();
+  await names.last().selectOption("Other…");
+  await expect(names.last()).toBeFocused();
+  await names.last().fill("Cheque");
+  // Left before the next tap, as in showPage: the bar comes back as it blurs.
+  await names.last().blur();
+  await expect(tabBar(page)).toBeVisible();
+
+  await payment.getByRole("button", { name: "Move Cheque up" }).tap();
+  await expect(names.first()).toHaveValue("Cheque");
+  await expect(names.last()).toHaveValue("Venmo");
+
+  await payment.getByRole("button", { name: "Remove Cheque" }).tap();
+  await expect(names).toHaveCount(1);
+  await expect(names).toHaveValue("Venmo");
+});
+
 test("an optional totals row is removed from the button under it", async ({
   page
 }) => {

@@ -3,14 +3,12 @@ import type { KeyboardEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
   ColourRow,
-  InspectorGroupLabel,
   InspectorInlineRows,
-  ResetColoursButton,
-  SegmentedControl
+  ResetColoursButton
 } from "~/components/editor/shell/inspector/inspector-controls";
 import {
-  FontMenu,
-  SIZE_OPTIONS,
+  ThemeColourRows,
+  TypeControls,
   useStyleChoices
 } from "~/components/editor/shell/inspector/style-section";
 import { TableColumnSwitches } from "~/components/editor/shell/inspector/table-section";
@@ -162,50 +160,12 @@ export function StyleTray() {
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-[max(1rem,env(safe-area-inset-left))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <InspectorInlineRows value={true}>
-          {tab === "text" && <TextTab />}
+          {tab === "text" && <TypeControls />}
           {tab === "colour" && <ColourTab />}
           {tab === "table" && <TableColumnSwitches />}
         </InspectorInlineRows>
       </div>
     </section>
-  );
-}
-
-// The font, then its weight and size.
-function TextTab() {
-  const { theme, setTheme, weightOptions, selectFont } = useStyleChoices();
-
-  return (
-    <>
-      <div className="flex flex-col gap-1.5">
-        <InspectorGroupLabel>Font</InspectorGroupLabel>
-        <FontMenu value={theme.font} onChange={selectFont} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <InspectorGroupLabel>Weight</InspectorGroupLabel>
-        <SegmentedControl
-          label="Weight"
-          value={theme.fontWeight}
-          options={weightOptions.map(option => ({
-            value: option.value,
-            label: option.label,
-            className: option.className
-          }))}
-          onChange={fontWeight =>
-            setTheme(previous => ({ ...previous, fontWeight }))
-          }
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <InspectorGroupLabel>Text size</InspectorGroupLabel>
-        <SegmentedControl
-          label="Text size"
-          value={theme.size}
-          options={SIZE_OPTIONS}
-          onChange={size => setTheme(previous => ({ ...previous, size }))}
-        />
-      </div>
-    </>
   );
 }
 
@@ -221,20 +181,7 @@ function ColourTab() {
 
   return (
     <div className="flex flex-col gap-2">
-      <ColourRow
-        label="Accent"
-        field="theme.accent"
-        value={theme.accent}
-        onChange={accent => setTheme(previous => ({ ...previous, accent }))}
-      />
-      <ColourRow
-        label="Text"
-        field="theme.textColor"
-        value={theme.textColor}
-        onChange={textColor =>
-          setTheme(previous => ({ ...previous, textColor }))
-        }
-      />
+      <ThemeColourRows />
       <ColourRow
         label="Header"
         field="tableSettings.backgroundColor"

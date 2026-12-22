@@ -2,7 +2,6 @@ import {
   IconArrowLeft,
   IconChevronLeft,
   IconCopy,
-  IconCopyPlus,
   IconDeviceFloppy,
   IconDots,
   IconDownload,
@@ -12,11 +11,11 @@ import {
   IconUpload
 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
-import { startCase } from "lodash-es";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { EditorThemeRadioGroup } from "~/components/editor/editor-theme-menu";
 import { DocumentsPanel } from "~/components/editor/shell/documents-panel";
+import { DuplicateAsSubmenu } from "~/components/editor/shell/duplicate-as-submenu";
 import { HistoryMenuRow } from "~/components/editor/shell/history-buttons";
 import { Button } from "~/components/ui/button";
 import {
@@ -29,12 +28,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from "~/components/ui/dropdown-menu";
-import { DOCUMENT_TYPE_NAMES } from "~/consts/document-types";
 import { useEditorUi } from "~/context/editor-ui-context";
 import { useFileActions } from "~/context/file-actions-context";
 import { useInvoiceDocument } from "~/context/invoice-document-context";
 import { cn } from "~/lib/utils";
-import { DOCUMENT_TYPES } from "~/schema/invoice";
 import { useDocumentType } from "~/stores/invoice-selectors";
 
 // How the phone's list and editor slide as one is pushed over the other, as
@@ -215,25 +212,11 @@ export function PhoneDocumentMenu() {
           <IconCopy aria-hidden="true" />
           Duplicate
         </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger disabled={!canDuplicate}>
-            <IconCopyPlus aria-hidden="true" />
-            Duplicate As
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-44">
-            {DOCUMENT_TYPES.filter(otherType => otherType !== documentType).map(
-              otherType => (
-                <DropdownMenuItem
-                  key={otherType}
-                  onClick={() => actions.duplicateCurrent(otherType)}
-                  disabled={!canDuplicate}
-                >
-                  {startCase(DOCUMENT_TYPE_NAMES[otherType])}
-                </DropdownMenuItem>
-              )
-            )}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        <DuplicateAsSubmenu
+          documentType={documentType}
+          disabled={!canDuplicate}
+          onDuplicate={actions.duplicateCurrent}
+        />
         <DropdownMenuItem
           onClick={actions.showVersionHistory}
           disabled={!isRecord}
