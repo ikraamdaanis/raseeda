@@ -2,11 +2,11 @@ import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HOME_PREVIEW_FONT_TEXT } from "~/consts/home-preview-fonts";
+import { FONT_DEMO_WORD } from "~/consts/home-preview-fonts";
 
 // Writes the homepage's tiny invoice-font previews into styles/preview-fonts.
-// The homepage shows each invoice font only as a word or two ("Invoice" in
-// the font demo, "Aa" in the hero's inspector), so rather than download every
+// The homepage shows each invoice font only as a word ("Invoice" in the
+// font demo), so rather than download every
 // full font (400 KB together) it gets each one cut down to those letters at
 // its regular weight, a few KB apiece. Schibsted Grotesk and Geist Mono
 // aren't here: the homepage loads them in full for its own text anyway. Needs fontTools with brotli
@@ -91,7 +91,7 @@ try {
     run([
       "fontTools.subset",
       source.isVariable ? regular : input,
-      `--text=${HOME_PREVIEW_FONT_TEXT}`,
+      `--text=${FONT_DEMO_WORD}`,
       "--layout-features=kern,liga",
       "--no-hinting",
       "--desubroutinize",

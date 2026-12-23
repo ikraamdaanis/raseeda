@@ -15,12 +15,9 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { buttonVariants } from "~/components/ui/button";
-import {
-  FONT_SWATCH_TEXT,
-  getHomePreviewFontClass
-} from "~/consts/home-preview-fonts";
-import { FONT_WEIGHT_OPTIONS, INVOICE_FONTS } from "~/consts/invoice-fonts";
+import { FONT_WEIGHT_OPTIONS } from "~/consts/invoice-fonts";
 import { cn } from "~/lib/utils";
+import { DEFAULT_INVOICE_THEME } from "~/schema/invoice";
 
 // Static replicas of the editor for the homepage, built from the editor's own
 // chrome and role styles at its native pixel size, then scaled down as a
@@ -324,30 +321,7 @@ function InspectorReplica() {
       <InspectorSectionReplica title="Style">
         <div className="flex flex-col gap-1.5">
           <InspectorLabelReplica>Font</InspectorLabelReplica>
-          <div className="grid grid-cols-2 gap-1.5">
-            {INVOICE_FONTS.map(font => (
-              <span
-                key={font.id}
-                className={cn(
-                  "bg-muted flex min-w-0 flex-col items-start gap-0.5 rounded-lg border border-transparent px-2.5 py-2",
-                  font.id === "schibsted-grotesk" &&
-                    "border-foreground bg-popover"
-                )}
-              >
-                <span
-                  className={cn(
-                    "text-foreground text-xl leading-tight",
-                    getHomePreviewFontClass(font)
-                  )}
-                >
-                  {FONT_SWATCH_TEXT}
-                </span>
-                <span className="text-muted-foreground w-full truncate text-[11.5px]">
-                  {font.name}
-                </span>
-              </span>
-            ))}
-          </div>
+          <InspectorFieldReplica>Schibsted Grotesk</InspectorFieldReplica>
         </div>
         <div className="flex flex-col gap-1.5">
           <InspectorLabelReplica>Weight</InspectorLabelReplica>
@@ -366,18 +340,28 @@ function InspectorReplica() {
             selected="Medium"
           />
         </div>
+        <div className="flex flex-col gap-1.5">
+          <InspectorLabelReplica>Colours</InspectorLabelReplica>
+          <ColourRowReplica label="Accent" />
+          <ColourRowReplica label="Text" />
+          <span className="text-muted-foreground text-xs text-pretty">
+            The accent colours the title, headings, table header and total.
+          </span>
+        </div>
       </InspectorSectionReplica>
       <InspectorSectionReplica title="Format">
         <InspectorRowReplica label="Type" value="Invoice" />
+        <InspectorRowReplica label="Language" value="English" />
         <InspectorRowReplica label="Date format" value="18 Oct 2026" />
         <InspectorRowReplica label="Number format" value="1,234,567.89" />
+        <InspectorRowReplica label="Symbol" value="Before: $1,234.50" />
         <InspectorRowReplica label="Paper" value="A4 · 210 × 297 mm" />
       </InspectorSectionReplica>
       <InspectorSectionReplica title="Table">
         <div className="flex flex-col gap-0.5">
           <InspectorLabelReplica>Columns</InspectorLabelReplica>
           <SwitchRowReplica label="Quantity and price" isOn />
-          <SwitchRowReplica label="Unit" />
+          <SwitchRowReplica label="Unit" isOn />
           <SwitchRowReplica label="Tax per line" />
         </div>
       </InspectorSectionReplica>
@@ -414,6 +398,15 @@ function InspectorLabelReplica({ children }: { children: ReactNode }) {
   );
 }
 
+function InspectorFieldReplica({ children }: { children: ReactNode }) {
+  return (
+    <span className="bg-muted text-foreground flex h-8 min-w-0 items-center justify-between gap-2 rounded-md border border-transparent px-2 text-[13px]">
+      <span className="truncate">{children}</span>
+      <IconChevronDown aria-hidden="true" className="size-4 shrink-0" />
+    </span>
+  );
+}
+
 function InspectorRowReplica({
   label,
   value
@@ -424,9 +417,25 @@ function InspectorRowReplica({
   return (
     <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2">
       <span className="text-muted-foreground text-[13px]">{label}</span>
-      <span className="bg-muted text-foreground flex h-8 min-w-0 items-center justify-between gap-2 rounded-md border border-transparent px-2 text-[13px] tabular-nums">
-        <span className="truncate">{value}</span>
-        <IconChevronDown aria-hidden="true" className="size-4 shrink-0" />
+      <InspectorFieldReplica>{value}</InspectorFieldReplica>
+    </div>
+  );
+}
+
+// Mirrors ColourRow in components/editor/shell/inspector/inspector-controls.tsx,
+// on the default colour.
+function ColourRowReplica({ label }: { label: string }) {
+  const colour = DEFAULT_INVOICE_THEME.accent;
+
+  return (
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2">
+      <span className="text-muted-foreground text-[13px]">{label}</span>
+      <span className="bg-muted text-foreground flex h-8 min-w-0 items-center gap-2 rounded-md border border-transparent pr-2 pl-1 text-[13px] tabular-nums">
+        <span
+          className="size-6 shrink-0 rounded-sm border border-black/10"
+          style={{ backgroundColor: colour }}
+        />
+        {colour}
       </span>
     </div>
   );
