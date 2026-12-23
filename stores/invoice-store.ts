@@ -104,7 +104,7 @@ export const invoiceDefault: Invoice = {
     paidBy: "Paid by"
   },
   tax: {
-    percentage: 0,
+    percentage: null,
     exempt: false,
     note: "",
     perLine: false

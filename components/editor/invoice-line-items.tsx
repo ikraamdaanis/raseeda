@@ -55,6 +55,7 @@ import {
   PDF_PAGE_SIZES,
   PX_PER_PT
 } from "~/utils/pdf-styles";
+import { printsTax } from "~/utils/section-visibility";
 import {
   getAmountColumnLabel,
   getShownColumns,
@@ -348,7 +349,7 @@ function useColumnTemplate({
   const conversion = useCurrencyConversion();
   const tax = useInvoiceStore(state => state.tax);
   const taxLabel = useInvoiceStore(state => state.labels.tax);
-  const hasTax = useInvoiceStore(state => state.sections.tax);
+  const hasTax = useInvoiceStore(printsTax);
   const paperSize = usePaperSize();
   const isPreview = useIsPreview();
   const language = usePrintedLanguage();
@@ -501,7 +502,7 @@ function TableHeader({
 }) {
   const conversion = useCurrencyConversion();
   const taxLabel = useInvoiceStore(state => state.labels.tax);
-  const hasTax = useInvoiceStore(state => state.sections.tax);
+  const hasTax = useInvoiceStore(printsTax);
   const isPreview = useIsPreview();
 
   function getPrintedLabel(column: LineItemColumnConfig) {
@@ -704,7 +705,7 @@ function LineItem({
   const conversion = useCurrencyConversion();
   const tax = useInvoiceStore(state => state.tax);
   const taxLabel = useInvoiceStore(state => state.labels.tax);
-  const hasTax = useInvoiceStore(state => state.sections.tax);
+  const hasTax = useInvoiceStore(printsTax);
   const language = usePrintedLanguage();
   const viewRow = buildLineItemRow({ item, money, conversion, tax, language });
   const isPreview = useIsPreview();
@@ -1114,14 +1115,14 @@ function TaxCell({
 
   function toggleExempt() {
     setItemTax(item.id, {
-      percentage: ownTax?.percentage ?? invoiceTax.percentage,
+      percentage: ownTax?.percentage ?? invoiceTax.percentage ?? 0,
       exempt: !isExempt
     });
   }
 
   const placeholder = invoiceTax.exempt
     ? exemptWord
-    : formatPlainNumber(invoiceTax.percentage, money.numberFormat);
+    : formatPlainNumber(invoiceTax.percentage ?? 0, money.numberFormat);
   // The field's width in characters, where the browser has no field-sizing
   // to fit it to its text and would otherwise make it 20 characters wide.
   const fieldSize = Math.max(1, (field.value || placeholder).length);

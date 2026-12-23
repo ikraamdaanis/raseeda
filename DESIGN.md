@@ -546,7 +546,8 @@ Medium and meta drops to 12px. The homepage's pictures of the editor mirror
   compact sizes.
 - **Editor frame.** A 48px top bar sits above three columns: the documents panel
   (256px), the desk, and the inspector (288px). Both panels slide shut to
-  nothing. The desk centres the page with 12px padding on phones and 32px from
+  nothing. A first visit opens both from 1424px, where the page fits between
+  them at 100%, and only the inspector below that. The desk centres the page with 12px padding on phones and 32px from
   `md` up, plus 80px bottom padding so the canvas pill never covers the page
   foot.
 - **Phones (below 768px).** As in Canva and tldraw, the top bar keeps only the

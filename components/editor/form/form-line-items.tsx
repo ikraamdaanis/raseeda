@@ -36,6 +36,7 @@ import {
 } from "~/utils/build-invoice-view-model";
 import { calculateLineAmount } from "~/utils/calculate-invoice-totals";
 import { formatPlainNumber } from "~/utils/format-number";
+import { printsTax } from "~/utils/section-visibility";
 import {
   getAmountColumnLabel,
   getShownColumns,
@@ -69,7 +70,7 @@ function useLineColumns() {
       columnLabels: state.tableSettings.columnLabels,
       taxLabel: state.labels.tax,
       isPerLine: state.tax.perLine,
-      hasTax: state.sections.tax
+      hasTax: printsTax(state)
     }))
   );
   const sections = useShownSections();
@@ -410,11 +411,11 @@ function LineTax({
   const inheritsExempt = !ownTax && invoiceTax.exempt;
   const placeholder = invoiceTax.exempt
     ? "Exempt"
-    : formatPlainNumber(invoiceTax.percentage, money.numberFormat);
+    : formatPlainNumber(invoiceTax.percentage ?? 0, money.numberFormat);
 
   function toggleExempt() {
     setItemTax(item.id, {
-      percentage: ownTax?.percentage ?? invoiceTax.percentage,
+      percentage: ownTax?.percentage ?? invoiceTax.percentage ?? 0,
       exempt: !isExempt
     });
   }

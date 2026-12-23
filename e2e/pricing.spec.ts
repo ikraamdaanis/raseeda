@@ -29,6 +29,35 @@ test("tax percentage applies to the subtotal", async ({ page }) => {
   await expect(page.getByTestId("total-value")).toHaveText("$110.00 USD");
 });
 
+test("tax prints once a rate is typed, 0% included", async ({ page }) => {
+  await gotoEditorReady(page);
+  await setNumber(page.getByLabel("Unit Price, item 1"), "450");
+
+  const mode = page.getByRole("group", { name: "Mode" });
+  const edit = mode.getByRole("button", { name: "Edit" });
+  const preview = mode.getByRole("button", { name: "Preview" });
+  const rate = page.getByLabel("Tax percentage");
+
+  await expect(rate).toHaveValue("");
+  await preview.click();
+  await expect(page.getByTestId("total-value")).toHaveText("$450.00 USD");
+  await expect(page.getByTestId("tax-amount")).toHaveCount(0);
+
+  await edit.click();
+  await setNumber(rate, "0");
+  await preview.click();
+  await expect(rate).toHaveValue("0");
+  await expect(page.getByTestId("tax-amount")).toHaveText("$0.00");
+
+  await edit.click();
+  await rate.click();
+  await rate.press("ControlOrMeta+a");
+  await rate.press("Backspace");
+  await rate.blur();
+  await preview.click();
+  await expect(page.getByTestId("tax-amount")).toHaveCount(0);
+});
+
 test("fees add and discounts subtract from the total", async ({ page }) => {
   await gotoEditorReady(page);
 

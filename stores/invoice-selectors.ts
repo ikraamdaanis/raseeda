@@ -5,6 +5,7 @@ import { useInvoiceStore } from "~/stores/invoice-store";
 import type { Invoice, MoneyFormat } from "~/types";
 import { calculateInvoiceTotals } from "~/utils/calculate-invoice-totals";
 import { findLabelLanguage, getPrintedLanguage } from "~/utils/label-preset";
+import { printsTax } from "~/utils/section-visibility";
 
 // The persisted invoice fields, in one place. `satisfies` rejects typos and
 // keys that aren't on Invoice; the MissingKey assertion below rejects forgetting
@@ -191,6 +192,7 @@ export function useTableSettingsSlice() {
       tableSettings: state.tableSettings,
       taxLabel: state.labels.tax,
       hasTax: state.sections.tax,
+      showsTax: printsTax(state),
       isPerLine: state.tax.perLine,
       setTableSettings: state.setTableSettings,
       setTax: state.setTax

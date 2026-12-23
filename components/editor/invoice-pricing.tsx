@@ -31,6 +31,7 @@ import {
   useTheme
 } from "~/stores/invoice-selectors";
 import type {
+  Invoice,
   InvoiceSectionKey,
   InvoiceSummaryRow,
   MoneyFormat
@@ -370,11 +371,11 @@ function SummaryRow({
 // rate, or its exempt note.
 export function isInvoiceTaxRow(
   row: InvoiceSummaryRow,
-  tax: { percentage: number; exempt: boolean }
+  tax: Pick<Invoice["tax"], "percentage" | "exempt">
 ) {
   return tax.exempt
     ? row.percentage === undefined
-    : row.percentage === tax.percentage;
+    : row.percentage === (tax.percentage ?? 0);
 }
 
 // The tax row sets the invoice's rate. When the lines' own rates make the
@@ -549,8 +550,10 @@ function InvoiceTaxRow({
               id="invoice-field-totals"
               aria-label="Tax percentage"
               data-field="tax.percentage"
-              value={tax.percentage}
+              value={tax.percentage ?? undefined}
               onChange={percentage => setTax(prev => ({ ...prev, percentage }))}
+              onClear={() => setTax(prev => ({ ...prev, percentage: null }))}
+              placeholder="0"
               money={money}
               decimals={TAX_RATE_DECIMALS}
               min={0}

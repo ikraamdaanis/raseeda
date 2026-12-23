@@ -176,3 +176,15 @@ describe("invoiceSchema fees", () => {
     );
   });
 });
+
+describe("invoiceSchema tax rate", () => {
+  it("keeps a rate that was never typed apart from 0%", () => {
+    expect(invoiceSchema.parse(invoiceDefault).tax.percentage).toBeNull();
+    expect(
+      invoiceSchema.parse({
+        ...invoiceDefault,
+        tax: { ...invoiceDefault.tax, percentage: 0 }
+      }).tax.percentage
+    ).toBe(0);
+  });
+});

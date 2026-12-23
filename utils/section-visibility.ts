@@ -1,5 +1,5 @@
 import { resolveCurrencyCode } from "~/consts/currencies";
-import type { Invoice, InvoiceSectionKey } from "~/types";
+import type { Invoice, InvoiceSectionKey, InvoiceSections } from "~/types";
 import { calculateInvoiceTotals } from "~/utils/calculate-invoice-totals";
 import { getCurrencyConversion } from "~/utils/currency-conversion";
 import { getTypeSections } from "~/utils/document-type";
@@ -9,6 +9,19 @@ import { getPaymentQrCode } from "~/utils/payment-qr-code";
 
 export function hasText(value: string): boolean {
   return value.trim().length > 0;
+}
+
+// Whether tax prints: switched on, with a rate typed (0% counts, for a
+// zero-rated invoice), marked exempt, or charged per line. An invoice nobody
+// gave a rate says nothing about tax.
+export function printsTax({
+  sections,
+  tax
+}: {
+  sections: Pick<InvoiceSections, "tax">;
+  tax: Pick<Invoice["tax"], "percentage" | "exempt" | "perLine">;
+}): boolean {
+  return sections.tax && (tax.percentage !== null || tax.exempt || tax.perLine);
 }
 
 // Whether each optional part of the invoice is printed: switched on, and with
@@ -59,7 +72,7 @@ export function getPrintedSections(
     supplyDate: sections.supplyDate && hasText(invoice.supplyDate),
     shipping: sections.shipping && hasText(invoice.shipping.content),
     discounts: sections.discounts && invoice.discounts > 0,
-    tax: sections.tax,
+    tax: printsTax({ sections, tax: invoice.tax }),
     fees: sections.fees && invoice.fees > 0,
     amountPaid:
       sections.amountPaid && calculateInvoiceTotals(invoice).amountPaid > 0,

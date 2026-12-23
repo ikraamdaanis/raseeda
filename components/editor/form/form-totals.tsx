@@ -562,8 +562,10 @@ function TaxRows({ rows }: { rows: InvoiceSummaryRow[] }) {
           <RowNumberBox
             aria-label={readsAsPrinted ? "Default tax rate" : "Tax rate"}
             data-field="tax.percentage"
-            value={tax.percentage}
+            value={tax.percentage ?? undefined}
             onChange={percentage => setTax(prev => ({ ...prev, percentage }))}
+            onClear={() => setTax(prev => ({ ...prev, percentage: null }))}
+            placeholder="0"
             money={money}
             decimals={TAX_RATE_DECIMALS}
             min={0}

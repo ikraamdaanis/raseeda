@@ -214,3 +214,50 @@ test("the header offers Create invoice once the hero scrolls away", async ({
   await headerPill.click();
   await expect(page).toHaveURL("/create");
 });
+
+// The picture is drawn by hand (components/home/editor-preview.tsx), so it
+// falls behind when the editor's inspector changes.
+test("the hero's picture shows the inspector as the editor has it", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await gotoEditorSettled(page);
+
+  const rows = [
+    "Font",
+    "Weight",
+    "Text size",
+    "Colours",
+    "Accent",
+    "Text",
+    "Type",
+    "Language",
+    "Date format",
+    "Number format",
+    "Symbol",
+    "Paper"
+  ];
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+
+  for (const row of rows) {
+    await expect(
+      inspector.getByText(row, { exact: true }).first()
+    ).toBeVisible();
+  }
+
+  await page.goto("/");
+
+  const picture = page.locator("[data-editor-chrome]").first();
+
+  for (const row of rows) {
+    await expect(picture.getByText(row, { exact: true }).first()).toBeVisible();
+  }
+
+  // The chosen font alone, on its dropdown, not every font in a grid.
+  await expect(
+    picture.getByText("Schibsted Grotesk", { exact: true })
+  ).toHaveCount(1);
+  await expect(picture.getByText("IBM Plex Mono", { exact: true })).toHaveCount(
+    0
+  );
+});

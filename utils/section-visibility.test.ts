@@ -40,6 +40,32 @@ describe("printed sections", () => {
     expect(printed.tax).toBe(true);
   });
 
+  it("leaves tax out until a rate is typed", () => {
+    const invoice = makeInvoice();
+
+    expect(invoice.sections.tax).toBe(true);
+    expect(getPrintedSections(invoice).tax).toBe(false);
+    expect(
+      getPrintedSections({
+        ...invoice,
+        tax: { ...invoice.tax, percentage: 20 }
+      }).tax
+    ).toBe(true);
+  });
+
+  it("prints exempt and per-line tax without an invoice rate", () => {
+    const invoice = makeInvoice();
+
+    expect(
+      getPrintedSections({ ...invoice, tax: { ...invoice.tax, exempt: true } })
+        .tax
+    ).toBe(true);
+    expect(
+      getPrintedSections({ ...invoice, tax: { ...invoice.tax, perLine: true } })
+        .tax
+    ).toBe(true);
+  });
+
   it("never prints a switched-off section, even with content", () => {
     const printed = getPrintedSections(
       makeInvoice({

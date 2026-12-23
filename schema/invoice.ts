@@ -453,10 +453,11 @@ export const invoiceSchema = z.object({
   // "Reverse charge"). When exempt, the rate is ignored and no tax is charged.
   // It's every line's rate unless `perLine` is on, when a line with a rate of
   // its own uses that instead (issue #102). Switched off, the lines' own rates
-  // are kept but ignored. The note covers every exempt line.
+  // are kept but ignored. The note covers every exempt line. A null rate is
+  // one nobody has typed, which prints no tax row; 0 is zero-rated and does.
   tax: z
     .object({
-      percentage: z.coerce.number().catch(0),
+      percentage: z.coerce.number().nullable().catch(0),
       // Not z.coerce.boolean(): Boolean("false") is true, so a hand-edited
       // backup with `"exempt": "false"` would silently flip to exempt.
       exempt: z.boolean().catch(false),

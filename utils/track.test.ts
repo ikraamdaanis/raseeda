@@ -312,6 +312,7 @@ describe("track", () => {
     const { trackInvoice } = await loadTrack();
     const invoice = invoiceWith({
       sections: { ...allSections(false), tax: true, notes: true },
+      tax: { ...createBlankInvoice().tax, percentage: 20 },
       notes: { ...createBlankInvoice().notes, content: "Thanks" }
     });
 
@@ -329,7 +330,8 @@ describe("track", () => {
     const sendBeacon = stubPage();
     const { trackInvoice } = await loadTrack();
     const invoice = invoiceWith({
-      sections: { ...allSections(false), tax: true }
+      sections: { ...allSections(false), tax: true },
+      tax: { ...createBlankInvoice().tax, percentage: 20 }
     });
 
     trackInvoice("pdf_downloaded", invoice);

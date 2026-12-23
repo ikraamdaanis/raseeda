@@ -176,7 +176,7 @@ test("a pricing field follows undo while focused", async ({ page }) => {
   await pressShortcut(page, UNDO);
 
   await expect(tax).toBeFocused();
-  await expect(tax).toHaveValue("0");
+  await expect(tax).toHaveValue("");
 });
 
 test("undoing a logo removal brings the logo back, even after a reload", async ({

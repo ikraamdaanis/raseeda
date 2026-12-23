@@ -272,9 +272,9 @@
       "type": "object",
       "properties": {
         "percentage": {
-          "default": 0,
-          "type": "number",
-          "description": "Such as 20 for 20%"
+          "default": null,
+          "type": ["number", "null"],
+          "description": "Such as 20 for 20%. Null prints no tax row, 0 prints one at 0%"
         },
         "exempt": {
           "default": false,
@@ -292,7 +292,7 @@
           "description": "Lets each item carry a rate of its own (items.tax)"
         }
       },
-      "description": "The invoice's tax rate, printed with sections.tax on"
+      "description": "The invoice's tax rate, printed with sections.tax on once it has a rate, is exempt or is per line"
     },
     "fees": {
       "default": 0,

@@ -1,17 +1,13 @@
 import type { InvoiceFontDefinition } from "~/consts/invoice-fonts";
 import type { InvoiceFont } from "~/types";
 
-// The homepage shows the invoice fonts only as a word in the font demo and
-// "Aa" in the hero's inspector, so it sets them in previews cut down to those
-// letters (scripts/subset-preview-fonts.ts, @font-face in
-// styles/home-demos.css) instead of downloading every full font. Change
-// either text and re-run `bun run subset:preview-fonts`, or the missing
-// letters fall back to another face.
+// The homepage shows the invoice fonts only as a word in the font demo, so it
+// sets them in previews cut down to its letters
+// (scripts/subset-preview-fonts.ts, @font-face in styles/home-demos.css)
+// instead of downloading every full font. Change the word and re-run
+// `bun run subset:preview-fonts`, or the missing letters fall back to another
+// face.
 export const FONT_DEMO_WORD = "Invoice";
-
-export const FONT_SWATCH_TEXT = "Aa";
-
-export const HOME_PREVIEW_FONT_TEXT = `${FONT_DEMO_WORD}${FONT_SWATCH_TEXT}`;
 
 // Schibsted Grotesk and Geist Mono have none: the homepage loads them in
 // full for its own text, so their previews use the real faces.

@@ -14,6 +14,7 @@ import {
   PDF_PAGE_SIZES,
   pdfRoleStyle
 } from "~/utils/pdf-styles";
+import { printsTax } from "~/utils/section-visibility";
 import {
   getAmountColumnLabel,
   getShownColumns,
@@ -81,7 +82,7 @@ export function InvoicePdfItemsTable({
   });
   const headerStyle = pdfRoleStyle(theme, "tableHeaderRight");
   const cellStyle = pdfRoleStyle(theme, "tableRowRight");
-  const amountLabel = getAmountColumnLabel(labels, invoice.sections.tax);
+  const amountLabel = getAmountColumnLabel(labels, printsTax(invoice));
   const layout = layoutColumns({
     columns: { ...columns, tax: hasTaxColumn },
     rows: lineItems,
