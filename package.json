@@ -83,7 +83,7 @@
   "devDependencies": {
     "@ai-hero/sandcastle": "0.14.0",
     "@babel/core": "^8.1.9",
-    "@cloudflare/vite-plugin": "^1.63.1",
+    "@cloudflare/vite-plugin": "^1.72.3",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.0",
     "@react-pdf/types": "^2.14.0",
@@ -110,14 +110,14 @@
     "prettier": "^3.9.10",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "shadcn": "^4.21.4",
+    "shadcn": "^4.24.1",
     "sharp": "0.35.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
     "vite": "^8.4.5",
     "vitest": "^5.0.3",
-    "wrangler": "^4.149.0"
+    "wrangler": "^4.175.0"
   },
   "trustedDependencies": [
     "@parcel/watcher",
