@@ -45,6 +45,10 @@ export const NARROW_VIEWPORT_QUERY = "(max-width: 767px)";
 // panels, so opening one side panel closes the other.
 const COMPACT_VIEWPORT_QUERY = "(max-width: 1023px)";
 
+// From this width the page at full size (about 880px with the desk's margins)
+// fits between both side panels (256px and 288px).
+const BOTH_PANELS_FIT_QUERY = "(min-width: 1424px)";
+
 function isNarrowViewport() {
   return window.matchMedia(NARROW_VIEWPORT_QUERY).matches;
 }
@@ -73,8 +77,11 @@ function parseMode(stored: unknown): EditorMode | undefined {
 }
 
 // The layout the editor reopens with: the panels and mode as they were left.
-// Preview reopens in Preview, with the panels it hid ready to come back. Phones
-// always start with the panels closed, since each covers the page.
+// Preview reopens in Preview, with the panels it hid ready to come back. A
+// first visit opens both where the page fits between them, and only the
+// inspector on a laptop, where the documents panel (empty then) would push
+// the page's amounts under it. Phones always start with the panels closed,
+// since each covers the page.
 function readInitialLayout(): {
   mode: EditorMode;
   panels: PanelState;
@@ -83,7 +90,7 @@ function readInitialLayout(): {
   const storedPanels = isNarrowViewport()
     ? ALL_CLOSED
     : (readStoredValue(PANELS_STORAGE_KEY, parsePanels) ?? {
-        left: true,
+        left: window.matchMedia(BOTH_PANELS_FIT_QUERY).matches,
         right: true
       });
   const mode = readStoredValue(MODE_STORAGE_KEY, parseMode) ?? "edit";

@@ -44,10 +44,29 @@ async function seedTemplate(page: Page, overrides: { name: string }) {
 }
 
 export const test = base.extend<{
+  // Whether the editor opens with both side panels, as on a wide screen. The
+  // default window is a laptop's, where a first visit leaves the documents
+  // panel closed.
+  opensBothPanels: boolean;
   resetDb: () => Promise<void>;
   seedInvoice: (overrides: { name: string; title?: string }) => Promise<void>;
   seedTemplate: (overrides: { name: string }) => Promise<void>;
 }>({
+  opensBothPanels: [true, { option: true }],
+  context: async ({ context, opensBothPanels }, use) => {
+    if (opensBothPanels) {
+      await context.addInitScript(() => {
+        if (localStorage.getItem("editor-panels") === null) {
+          localStorage.setItem(
+            "editor-panels",
+            JSON.stringify({ left: true, right: true })
+          );
+        }
+      });
+    }
+
+    await use(context);
+  },
   resetDb: async ({ page }, use) => {
     await use(() => resetDb(page));
   },

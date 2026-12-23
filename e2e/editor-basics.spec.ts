@@ -1,5 +1,11 @@
 import { expect, test } from "./fixtures";
-import { addLineItem, gotoEditorReady, isoToday, setNumber } from "./helpers";
+import {
+  addLineItem,
+  documentsPanel,
+  gotoEditorReady,
+  isoToday,
+  setNumber
+} from "./helpers";
 
 // Group B: editor basics. The editor is a live WYSIWYG surface, so "reflects in
 // the preview" means the edited value is held by the on-canvas field.
@@ -113,6 +119,54 @@ for (const viewport of [
     await expect(page.getByRole("button", { name: "Zoom 100%" })).toBeVisible();
   });
 }
+
+test.describe("a first visit's side panels", () => {
+  test.use({ opensBothPanels: false });
+
+  // The page at full size and both panels don't fit a laptop's screen.
+  for (const width of [1280, 1366]) {
+    test(`a ${width}px screen shows the whole page beside the inspector`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 768 });
+      await gotoEditorReady(page);
+
+      const inspector = page.getByRole("complementary", { name: "Inspector" });
+
+      await expect(inspector).toBeVisible();
+      await expect(documentsPanel(page)).toBeHidden();
+
+      const paper = await page.locator("[data-paper]").boundingBox();
+      const panel = await inspector.boundingBox();
+
+      expect((paper?.x ?? 0) + (paper?.width ?? 0)).toBeLessThanOrEqual(
+        panel?.x ?? 0
+      );
+    });
+  }
+
+  test("a wide screen opens both", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoEditorReady(page);
+
+    await expect(documentsPanel(page)).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: "Inspector" })
+    ).toBeVisible();
+  });
+
+  test("a laptop keeps the documents panel open once it's opened", async ({
+    page
+  }) => {
+    await gotoEditorReady(page);
+    await page.getByRole("button", { name: "Show documents panel" }).click();
+    await expect(documentsPanel(page)).toBeVisible();
+
+    await page.reload();
+
+    await expect(documentsPanel(page)).toBeVisible();
+  });
+});
 
 test("a banner over a fitted page leaves its zoom alone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
