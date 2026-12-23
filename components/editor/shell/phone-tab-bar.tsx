@@ -107,25 +107,38 @@ export function PhoneTabBar() {
 }
 
 // Whether a field that brings up the keyboard has focus, on a touch screen:
-// a narrow window on a computer opens no keyboard, so its bar stays.
+// a narrow window on a computer opens no keyboard, so its bar stays. A tap
+// moves focus before its click lands, so the end of typing waits for the tap to
+// finish: a bar back any sooner would take a tap meant for what's under it.
 function useIsTyping() {
   const [isTyping, setIsTyping] = useState(false);
 
   useEffect(() => {
+    let timer: number | undefined;
+
     function update() {
       const active = document.activeElement;
 
-      setIsTyping(
+      window.clearTimeout(timer);
+
+      if (
         window.matchMedia("(pointer: coarse)").matches &&
-          active instanceof HTMLElement &&
-          active.matches(TYPING_FIELD_SELECTOR)
-      );
+        active instanceof HTMLElement &&
+        active.matches(TYPING_FIELD_SELECTOR)
+      ) {
+        setIsTyping(true);
+
+        return;
+      }
+
+      timer = window.setTimeout(() => setIsTyping(false));
     }
 
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", update);
 
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", update);
     };
