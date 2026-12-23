@@ -32,7 +32,9 @@ const SITE_HOSTS: Partial<Record<string, Site>> = {
   "youtu.be": "youtube",
   "github.com": "github",
   "producthunt.com": "producthunt",
-  "news.ycombinator.com": "hackernews"
+  "news.ycombinator.com": "hackernews",
+  "dev.to": "devto",
+  "alternativeto.net": "alternativeto"
 };
 
 // google.com and every country's Google (google.co.uk, google.ae), with or

@@ -48,6 +48,8 @@ export const REFERRERS = [
   "github",
   "producthunt",
   "hackernews",
+  "devto",
+  "alternativeto",
   "other"
 ] as const;
 
@@ -72,6 +74,8 @@ export const SOURCES = [
   "github",
   "producthunt",
   "hackernews",
+  "devto",
+  "alternativeto",
   "newsletter",
   "other"
 ] as const;

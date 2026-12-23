@@ -400,8 +400,8 @@ describe("track", () => {
   it("keeps every body inside the server's limit", async () => {
     countInvoices.mockRejectedValue(new Error("Storage blocked"));
     const sendBeacon = stubPage({
-      referrer: "https://www.producthunt.com/",
-      url: "https://raseeda.com/?ref=producthunt",
+      referrer: "https://alternativeto.net/",
+      url: "https://raseeda.com/?ref=alternativeto",
       navigator: { language: "zh" }
     });
     const { trackInvoice } = await loadTrack();
