@@ -180,7 +180,7 @@ describe("handleAnalyticsEvent", () => {
 
     await handleAnalyticsEvent(
       eventRequest({
-        body: `pdf_downloaded r=producthunt s=producthunt l=other d=standalone c=other n=unknown x=${mask}`
+        body: `pdf_downloaded r=alternativeto s=alternativeto l=other d=standalone c=other n=unknown x=${mask}`
       }),
       dataset
     );

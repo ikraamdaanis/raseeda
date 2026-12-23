@@ -32,7 +32,9 @@ describe("bucketReferrer", () => {
     ["https://m.youtube.com/", "youtube"],
     ["https://github.com/", "github"],
     ["https://www.producthunt.com/", "producthunt"],
-    ["https://news.ycombinator.com/", "hackernews"]
+    ["https://news.ycombinator.com/", "hackernews"],
+    ["https://dev.to/", "devto"],
+    ["https://alternativeto.net/", "alternativeto"]
   ])("buckets %s as %s", (referrer, bucket) => {
     expect(bucketReferrer(referrer, OWN_HOST)).toBe(bucket);
   });
@@ -42,6 +44,7 @@ describe("bucketReferrer", () => {
     ["Google News", "https://news.google.com/"],
     ["a lookalike host", "https://chatgpt.com.example.net/"],
     ["a host ending in a known one", "https://notx.com/"],
+    ["another .to site", "https://example.to/"],
     ["an unknown site", "https://blog.example.com/post?id=1"],
     ["an Android app we don't name", "android-app://com.google.android.gm/"],
     ["junk", "not a url"]
@@ -77,6 +80,10 @@ describe("bucketSource", () => {
     ["chatgpt.com", "chatgpt"],
     ["www.reddit.com", "reddit"],
     ["news.ycombinator.com", "hackernews"],
+    ["devto", "devto"],
+    ["dev.to", "devto"],
+    ["alternativeto", "alternativeto"],
+    ["alternativeto.net", "alternativeto"],
     ["my-friend", "other"],
     ["direct", "other"],
     ["internal", "other"],

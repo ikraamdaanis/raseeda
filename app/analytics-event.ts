@@ -14,8 +14,8 @@ import {
 import type { AnalyticsEvent } from "~/types";
 import { bucketUserAgent, isBotUserAgent } from "~/utils/user-agent";
 
-// The longest body an event can have is 90 bytes ("pdf_downloaded
-// r=producthunt s=producthunt l=other d=standalone c=other n=unknown
+// The longest body an event can have is 94 bytes ("pdf_downloaded
+// r=alternativeto s=alternativeto l=other d=standalone c=other n=unknown
 // x=131071"). A longer one isn't an event, so it's dropped without being read in full.
 const MAX_BODY_BYTES = 128;
 
