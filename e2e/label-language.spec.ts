@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gotoEditorReady, gotoEditorSettled, pressShortcut } from "./helpers";
+import {
+  gotoEditorReady,
+  gotoEditorSettled,
+  pressShortcut,
+  setNumber
+} from "./helpers";
 
 // A language preset sets every printed label at once (issue #126); undo
 // brings the old ones back in one step.
@@ -31,6 +36,7 @@ test("picking German prints every label in German, and undo brings them back", a
   page
 }) => {
   await gotoEditorReady(page, "Spring retainer");
+  await setNumber(page.getByLabel("Tax percentage"), "19");
   await expect(languagePicker(page)).toHaveValue("");
 
   await languagePicker(page).selectOption("de");

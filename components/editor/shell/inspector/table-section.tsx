@@ -29,8 +29,14 @@ const LABEL_ROWS: { key: ColumnLabelKey; label: string }[] = [
 // ones the table's header edits on the page; the Tax and Amount labels are
 // blank while they follow, with what they follow as their placeholders.
 export function TableSection() {
-  const { tableSettings, taxLabel, hasTax, isPerLine, setTableSettings } =
-    useTableSettingsSlice();
+  const {
+    tableSettings,
+    taxLabel,
+    hasTax,
+    showsTax,
+    isPerLine,
+    setTableSettings
+  } = useTableSettingsSlice();
   const { columns, columnLabels } = tableSettings;
   const hasDefaultColours =
     tableSettings.backgroundColor === DEFAULT_TABLE_SETTINGS.backgroundColor &&
@@ -50,12 +56,12 @@ export function TableSection() {
   });
 
   // A label left blank follows: the Tax column the tax row's label, the
-  // Amount column the tax section ("Net amount" while tax is on).
+  // Amount column the tax row ("Net amount" while it prints).
   function getPlaceholder(row: { key: ColumnLabelKey; label: string }) {
     if (row.key === "tax") return taxLabel;
 
     if (row.key === "amount") {
-      return getAmountColumnLabel({ ...columnLabels, amount: "" }, hasTax);
+      return getAmountColumnLabel({ ...columnLabels, amount: "" }, showsTax);
     }
 
     return row.label;

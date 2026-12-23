@@ -50,7 +50,7 @@ Tips:
 
 ## Rules of the data
 
-Tax is the invoice's `tax`: `{ percentage, exempt, note, perLine }`. With `perLine: true`, an item can carry a rate of its own, `tax: { percentage, exempt }`, and an item without one is taxed at the invoice's rate. The totals then show a row per rate. With `perLine: false`, every item is taxed at the invoice's rate and any item rates are kept but ignored.
+Tax is the invoice's `tax`: `{ percentage, exempt, note, perLine }`. Left out, `percentage` is null and no tax row prints; 0 prints a row at 0%, for a zero-rated invoice. With `perLine: true`, an item can carry a rate of its own, `tax: { percentage, exempt }`, and an item without one is taxed at the invoice's rate. The totals then show a row per rate. With `perLine: false`, every item is taxed at the invoice's rate and any item rates are kept but ignored.
 
 ```js
 await raseeda.createInvoice({
@@ -73,7 +73,7 @@ await raseeda.createInvoice({
 });
 ```
 
-The line items table is `tableSettings`: `{ columnLabels, columns, backgroundColor, borderColor }`. `columns` is `{ quantityAndPrice, unit }`, both on by default. With `quantityAndPrice: false`, the Quantity, Unit and Unit price columns are hidden and each item is a description and an amount, so give each one `quantity: 1` and the amount as its `unitPrice`. `columnLabels.tax` names the Tax column; left blank, it uses the tax row's label (`labels.tax`). `columnLabels.amount` names the Amount column; left blank, it reads "Net amount" while the tax section is on and "Amount" while it's off.
+The line items table is `tableSettings`: `{ columnLabels, columns, backgroundColor, borderColor }`. `columns` is `{ quantityAndPrice, unit }`, both on by default. With `quantityAndPrice: false`, the Quantity, Unit and Unit price columns are hidden and each item is a description and an amount, so give each one `quantity: 1` and the amount as its `unitPrice`. `columnLabels.tax` names the Tax column; left blank, it uses the tax row's label (`labels.tax`). `columnLabels.amount` names the Amount column; left blank, it reads "Net amount" while a tax row prints and "Amount" while none does.
 
 The invoice's colours are `theme.accent`, for the title, the section headings, the table's header and the total, and `theme.textColor`, for everything else; both are hex codes such as `"#1a1a1a"`.
 

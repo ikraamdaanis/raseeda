@@ -377,6 +377,19 @@ describe("buildInvoiceViewModel", () => {
       expect(byId.total.isTotal).toBe(false);
     });
 
+    it("leaves the tax row out until a rate is typed", () => {
+      const { summaryRows } = buildInvoiceViewModel(
+        makeInvoice({
+          items: [makeItem({ quantity: 1, unitPrice: 100 })],
+          tax: { percentage: null, exempt: false, note: "", perLine: false }
+        })
+      );
+
+      expect(
+        summaryRows.filter(row => row.isVisible).map(row => row.id)
+      ).toEqual(["subtotal", "total"]);
+    });
+
     it("shows a zero-rated tax row at 0% with a zero amount", () => {
       const { summaryRows } = buildInvoiceViewModel(
         makeInvoice({

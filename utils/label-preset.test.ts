@@ -120,6 +120,7 @@ describe("applyLabelPreset", () => {
     const german = applyLabelPreset(
       {
         ...blank(),
+        tax: { ...blank().tax, percentage: 19 },
         paymentDetails: { ...blank().paymentDetails, iban: "DE89 3704" }
       },
       "de"

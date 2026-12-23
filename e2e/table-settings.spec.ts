@@ -303,7 +303,7 @@ test("a credit keeps its minus, tabbed through or typed", async ({ page }) => {
 
   await page.getByRole("switch", { name: "Quantity and price" }).click();
 
-  const amount = page.getByLabel("Net amount, item 1");
+  const amount = page.getByLabel("Amount, item 1");
 
   await setNumber(amount, "-75");
 
@@ -390,7 +390,7 @@ test("tabbing through a yen price keeps the fraction it was stored with", async 
   });
 
   const price = page.getByLabel("Unit Price, item 1");
-  const amount = page.getByLabel("Net amount, item 1");
+  const amount = page.getByLabel("Amount, item 1");
 
   // The line multiplies its price as it prints (¥11), while the price keeps
   // its stored fraction.

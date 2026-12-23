@@ -63,8 +63,9 @@ const DESCRIPTIONS: Record<string, string> = {
   "items.unitPrice": "The price of one unit, in the invoice's currency",
   "items.tax":
     "The line's own rate, used while tax.perLine is on; a line without one takes the invoice's rate",
-  tax: "The invoice's tax rate, printed with sections.tax on",
-  "tax.percentage": "Such as 20 for 20%",
+  tax: "The invoice's tax rate, printed with sections.tax on once it has a rate, is exempt or is per line",
+  "tax.percentage":
+    "Such as 20 for 20%. Null prints no tax row, 0 prints one at 0%",
   "tax.exempt": "No tax is charged; the rate is kept",
   "tax.note": "Printed with an exempt rate, such as Reverse charge",
   "tax.perLine": "Lets each item carry a rate of its own (items.tax)",

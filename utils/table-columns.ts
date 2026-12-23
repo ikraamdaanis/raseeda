@@ -10,7 +10,7 @@ export function getTaxColumnLabel(
 }
 
 // The Amount column's header, which the second currency's column shares: its
-// own label once one is typed, otherwise "Net amount" while the invoice charges
+// own label once one is typed, otherwise "Net amount" while the invoice prints
 // tax, since a line's amount is before tax, and "Amount" without it.
 export function getAmountColumnLabel(
   columnLabels: TableSettings["columnLabels"],

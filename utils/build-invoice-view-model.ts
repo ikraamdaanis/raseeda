@@ -229,7 +229,9 @@ function buildTaxRows({
               conversion,
               money
             }),
-        percentage: exempt ? undefined : (group?.percentage ?? tax.percentage),
+        percentage: exempt
+          ? undefined
+          : (group?.percentage ?? tax.percentage ?? 0),
         note: exempt ? note : undefined,
         isVisible,
         isTotal: false
@@ -477,7 +479,8 @@ export function buildEditorSummaryRows(input: {
 export function buildInvoiceViewModel(invoice: Invoice): InvoiceViewModel {
   // As the document's type reads them, so a quote's amount paid stays off.
   const sections = getTypeSections(invoice.sections, invoice.documentType);
-  const conversion = getPrintedSections(invoice).currencyConversion
+  const printed = getPrintedSections(invoice);
+  const conversion = printed.currencyConversion
     ? getCurrencyConversion(invoice)
     : null;
   const money = getMoneyFormat(invoice);
@@ -494,7 +497,11 @@ export function buildInvoiceViewModel(invoice: Invoice): InvoiceViewModel {
         language
       })
     ),
-    summaryRows: buildInvoiceSummaryRows({ invoice, sections, conversion }),
+    summaryRows: buildInvoiceSummaryRows({
+      invoice,
+      sections: { ...sections, tax: printed.tax },
+      conversion
+    }),
     conversion,
     hasTaxColumn: showsTaxColumn({
       tax: invoice.tax,
