@@ -273,7 +273,10 @@
       "properties": {
         "percentage": {
           "default": null,
-          "type": ["number", "null"],
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Such as 20 for 20%. Null prints no tax row, 0 prints one at 0%"
         },
         "exempt": {
@@ -307,7 +310,10 @@
     "discountType": {
       "default": "fixed",
       "type": "string",
-      "enum": ["fixed", "percentage"]
+      "enum": [
+        "fixed",
+        "percentage"
+      ]
     },
     "amountPaid": {
       "default": 0,
@@ -491,7 +497,11 @@
         "qrCodeContent": {
           "default": "sepa",
           "type": "string",
-          "enum": ["sepa", "upi", "paymentLink"],
+          "enum": [
+            "sepa",
+            "upi",
+            "paymentLink"
+          ],
           "description": "What the QR code encodes, printed with sections.paymentQrCode on"
         },
         "upiId": {
@@ -541,7 +551,10 @@
         "layout": {
           "default": "classic",
           "type": "string",
-          "enum": ["classic"],
+          "enum": [
+            "classic",
+            "ledger"
+          ],
           "description": "How the page is arranged"
         },
         "font": {
@@ -564,12 +577,21 @@
         "fontWeight": {
           "default": "Normal",
           "type": "string",
-          "enum": ["Normal", "Medium", "Semibold", "Bold"]
+          "enum": [
+            "Normal",
+            "Medium",
+            "Semibold",
+            "Bold"
+          ]
         },
         "size": {
           "default": "medium",
           "type": "string",
-          "enum": ["small", "medium", "large"]
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
         },
         "accent": {
           "default": "#1a1a1a",
@@ -685,18 +707,33 @@
     "currencyPosition": {
       "default": "before",
       "type": "string",
-      "enum": ["before", "after"],
+      "enum": [
+        "before",
+        "after"
+      ],
       "description": "$1,234.56 or 1.234,56 €"
     },
     "paperSize": {
       "default": "A4",
       "type": "string",
-      "enum": ["A4", "Letter"],
+      "enum": [
+        "A4",
+        "Letter"
+      ],
       "description": "The PDF's page size"
     },
     "language": {
       "type": "string",
-      "enum": ["en", "de", "fr", "es", "it", "nl", "pt", "pl"],
+      "enum": [
+        "en",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "nl",
+        "pt",
+        "pl"
+      ],
       "description": "Sets every printed label from this language's preset; labels given are laid over it. English when left out"
     }
   }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InvoiceAmountLine } from "~/components/editor/invoice-amount-line";
 import { InvoiceClientDetails } from "~/components/editor/invoice-client-details";
 import { InvoiceDetails } from "~/components/editor/invoice-details";
 import { InvoiceExchangeRate } from "~/components/editor/invoice-exchange-rate";
@@ -56,6 +57,19 @@ function TitleLeftHeader() {
   );
 }
 
+// The title over the number and dates, the logo on the right.
+function TitleDetailsHeader() {
+  return (
+    <div className="flex flex-row items-start justify-between gap-4">
+      <div className="flex w-full flex-col gap-4">
+        <InvoiceTitle />
+        <InvoiceDetails />
+      </div>
+      <InvoiceImage />
+    </div>
+  );
+}
+
 function TwoColumnParties() {
   return (
     <div
@@ -70,6 +84,28 @@ function TwoColumnParties() {
         <InvoiceDetails />
       </div>
     </div>
+  );
+}
+
+// The seller on the left and the client on the right, each under its label,
+// then the line saying what is owed.
+function SideBySideParties() {
+  return (
+    <>
+      <div
+        className="mt-6 flex justify-between"
+        style={{ gap: DETAILS_COLUMN_GAP * PX_PER_PT }}
+      >
+        <div className="flex flex-1 flex-col">
+          <InvoiceSellerDetails />
+        </div>
+        <div className="flex flex-1 flex-col gap-4">
+          <InvoiceClientDetails />
+          <InvoiceShipping />
+        </div>
+      </div>
+      <InvoiceAmountLine />
+    </>
   );
 }
 
@@ -92,16 +128,36 @@ function StackedFoot() {
   );
 }
 
+// Payment details on the left, the notes and what follows them on the right.
+function TwoColumnFoot() {
+  return (
+    <div
+      className="grid grid-cols-2 items-start"
+      style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
+    >
+      <div className="min-w-0">
+        <InvoicePaymentDetails />
+      </div>
+      <div className="min-w-0">
+        <InvoiceFooterSections />
+      </div>
+    </div>
+  );
+}
+
 const HEADERS: Record<InvoicePartVariants["header"], () => ReactNode> = {
-  "title-left": TitleLeftHeader
+  "title-left": TitleLeftHeader,
+  "title-details": TitleDetailsHeader
 };
 
 const PARTIES: Record<InvoicePartVariants["parties"], () => ReactNode> = {
-  "two-column": TwoColumnParties
+  "two-column": TwoColumnParties,
+  "side-by-side": SideBySideParties
 };
 
 const ITEMS: Record<InvoicePartVariants["items"], () => ReactNode> = {
-  boxed: InvoiceLineItems
+  boxed: InvoiceLineItems,
+  ruled: InvoiceLineItems
 };
 
 const TOTALS: Record<InvoicePartVariants["totals"], () => ReactNode> = {
@@ -109,5 +165,6 @@ const TOTALS: Record<InvoicePartVariants["totals"], () => ReactNode> = {
 };
 
 const FEET: Record<InvoicePartVariants["foot"], () => ReactNode> = {
-  stacked: StackedFoot
+  stacked: StackedFoot,
+  "two-column": TwoColumnFoot
 };

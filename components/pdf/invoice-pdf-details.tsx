@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
-import { PdfMultilineText } from "~/components/pdf/invoice-pdf-text";
+import type { ReactNode } from "react";
+import { InvoicePdfParty } from "~/components/pdf/invoice-pdf-header";
 import type { Invoice, InvoiceDetailRow } from "~/types";
 import {
   DETAILS_COLUMN_GAP,
@@ -18,16 +19,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: DETAILS_COLUMN_GAP
   },
-  clientInfo: {
+  column: {
     flex: 1
-  },
-  invoiceDetails: {
-    flex: 1
-  },
-  clientLabel: {
-    fontWeight: "medium",
-    fontSize: 12,
-    lineHeight: PDF_ROW_LINE_HEIGHT
   },
   shippingBlock: {
     marginTop: 12
@@ -46,7 +39,9 @@ const styles = StyleSheet.create({
   }
 });
 
-export function InvoicePdfDetails({
+// The number, dates and the rest of the details, a row each, the labels in
+// one column as wide as the widest.
+export function InvoicePdfDetailRows({
   invoice,
   detailRows
 }: {
@@ -54,7 +49,6 @@ export function InvoicePdfDetails({
   detailRows: InvoiceDetailRow[];
 }) {
   const theme = invoice.theme;
-  const hasShipping = getPrintedSections(invoice).shipping;
   // Optional detail rows (PO number, service period) only appear once filled;
   // the always-present rows (number, dates) render even when blank.
   const visibleDetailRows = detailRows.filter(
@@ -71,63 +65,51 @@ export function InvoicePdfDetails({
   });
 
   return (
+    <View>
+      {visibleDetailRows.map(row => (
+        <View key={row.id} style={styles.detailsField}>
+          <Text style={{ ...labelStyle, width: labelWidth }}>{row.label}</Text>
+          <Text
+            style={{
+              ...styles.detailsValue,
+              ...pdfRoleStyle(theme, "detailValue")
+            }}
+          >
+            {row.value}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// The client, and where it ships to when that prints.
+export function InvoicePdfClient({ invoice }: { invoice: Invoice }) {
+  return (
+    <>
+      <InvoicePdfParty theme={invoice.theme} party={invoice.client} />
+      {getPrintedSections(invoice).shipping && (
+        <View style={styles.shippingBlock}>
+          <InvoicePdfParty theme={invoice.theme} party={invoice.shipping} />
+        </View>
+      )}
+    </>
+  );
+}
+
+// Two columns side by side under the header.
+export function InvoicePdfColumns({
+  left,
+  right
+}: {
+  left: ReactNode;
+  right: ReactNode;
+}) {
+  return (
     <View style={styles.detailsSection}>
       <View style={styles.detailsRow}>
-        <View style={styles.clientInfo}>
-          {invoice.client.label && (
-            <Text
-              style={{
-                ...styles.clientLabel,
-                ...pdfRoleStyle(theme, "sectionLabel")
-              }}
-            >
-              {invoice.client.label}
-            </Text>
-          )}
-          <PdfMultilineText
-            text={invoice.client.content}
-            style={pdfRoleStyle(theme, "sectionContent", {
-              lineHeight: PDF_ROW_LINE_HEIGHT
-            })}
-          />
-          {hasShipping && (
-            <View style={styles.shippingBlock}>
-              {invoice.shipping.label && (
-                <Text
-                  style={{
-                    ...styles.clientLabel,
-                    ...pdfRoleStyle(theme, "sectionLabel")
-                  }}
-                >
-                  {invoice.shipping.label}
-                </Text>
-              )}
-              <PdfMultilineText
-                text={invoice.shipping.content}
-                style={pdfRoleStyle(theme, "sectionContent", {
-                  lineHeight: PDF_ROW_LINE_HEIGHT
-                })}
-              />
-            </View>
-          )}
-        </View>
-        <View style={styles.invoiceDetails}>
-          {visibleDetailRows.map(row => (
-            <View key={row.id} style={styles.detailsField}>
-              <Text style={{ ...labelStyle, width: labelWidth }}>
-                {row.label}
-              </Text>
-              <Text
-                style={{
-                  ...styles.detailsValue,
-                  ...pdfRoleStyle(theme, "detailValue")
-                }}
-              >
-                {row.value}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <View style={styles.column}>{left}</View>
+        <View style={styles.column}>{right}</View>
       </View>
     </View>
   );

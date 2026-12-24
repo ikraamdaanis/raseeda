@@ -4,7 +4,8 @@ import type {
   CurrencyConversion,
   Invoice,
   InvoiceLineItemRow,
-  InvoicePaperSize
+  InvoicePaperSize,
+  InvoicePartVariants
 } from "~/types";
 import { layoutColumns } from "~/utils/layout-columns";
 import { measurePdfText } from "~/utils/measure-pdf-text";
@@ -65,12 +66,15 @@ export function InvoicePdfItemsTable({
   invoice,
   lineItems,
   conversion,
-  hasTaxColumn
+  hasTaxColumn,
+  frame = "boxed"
 }: {
   invoice: Invoice;
   lineItems: InvoiceLineItemRow[];
   conversion: CurrencyConversion | null;
   hasTaxColumn: boolean;
+  // Boxed has a border all round; ruled only the lines between rows.
+  frame?: InvoicePartVariants["items"];
 }) {
   const theme = invoice.theme;
   const labels = invoice.tableSettings.columnLabels;
@@ -112,14 +116,22 @@ export function InvoicePdfItemsTable({
   }
 
   const styles = StyleSheet.create({
-    table: {
-      display: "flex",
-      width: "100%",
-      borderWidth: 1,
-      borderColor: invoice.tableSettings.borderColor,
-      borderRadius: 4,
-      overflow: "hidden"
-    },
+    table:
+      frame === "ruled"
+        ? {
+            display: "flex",
+            width: "100%",
+            borderBottomWidth: 1,
+            borderBottomColor: invoice.tableSettings.borderColor
+          }
+        : {
+            display: "flex",
+            width: "100%",
+            borderWidth: 1,
+            borderColor: invoice.tableSettings.borderColor,
+            borderRadius: 4,
+            overflow: "hidden"
+          },
     tableHeader: {
       flexDirection: "row",
       paddingHorizontal: ROW_PADDING_X,

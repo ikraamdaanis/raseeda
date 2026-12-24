@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { Fragment, isValidElement } from "react";
 import { describe, expect, it } from "vitest";
 import { InvoicePDF } from "~/components/pdf/invoice-generator";
@@ -27,20 +28,19 @@ function pageOf(invoice: typeof invoiceDefault) {
 // What the page prints, in order: each part's variant is a plain function
 // component too, so calling it gives what it draws, out of its fragment.
 function printedOf(invoice: typeof invoiceDefault) {
-  return pageOf(invoice).props.children.flatMap(child => {
-    if (!isValidElement<object>(child) || typeof child.type !== "function") {
-      return [];
-    }
+  return pageOf(invoice).props.children.flatMap(drawBlocks);
+}
 
-    if (child.type === InvoicePdfPageNumber) return [child];
+// The blocks an element draws: a part's variant and a fragment are opened,
+// down to the components/pdf blocks, which all start with InvoicePdf.
+function drawBlocks(element: unknown): ReactElement[] {
+  if (Array.isArray(element)) return element.flatMap(drawBlocks);
+  if (!isValidElement<{ children?: unknown }>(element)) return [];
+  if (element.type === Fragment) return drawBlocks(element.props.children);
+  if (typeof element.type !== "function") return [element];
+  if (element.type.name.startsWith("InvoicePdf")) return [element];
 
-    const part: unknown = Reflect.apply(child.type, undefined, [child.props]);
-
-    if (!isValidElement<{ children: unknown }>(part)) return [];
-    if (part.type !== Fragment) return [part];
-
-    return [part.props.children].flat().filter(drawn => isValidElement(drawn));
-  });
+  return drawBlocks(Reflect.apply(element.type, undefined, [element.props]));
 }
 
 function pageSizeOf(paperSize: "A4" | "Letter") {

@@ -1,4 +1,5 @@
 import { Image as PDFImage, StyleSheet, Text, View } from "@react-pdf/renderer";
+import type { ReactNode } from "react";
 import { PdfMultilineText } from "~/components/pdf/invoice-pdf-text";
 import type { Invoice } from "~/types";
 import { getPrintedLanguage, getPrintedWord } from "~/utils/label-preset";
@@ -40,61 +41,87 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
     transform: "rotate(-6deg)"
   },
-  sellerLabel: {
+  partyLabel: {
     fontWeight: "medium",
     fontSize: 12,
     lineHeight: PDF_ROW_LINE_HEIGHT
   }
 });
 
-export function InvoicePdfHeader({
-  invoice,
-  imageUrl
-}: {
-  invoice: Invoice;
-  imageUrl: string;
-}) {
+// The title, with the PAID stamp beside it when that prints.
+export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
   const theme = invoice.theme;
 
   return (
-    <View style={styles.header}>
-      <View style={styles.headerContent}>
-        <View style={styles.titleRow}>
-          <Text style={pdfRoleStyle(theme, "title")}>{invoice.title}</Text>
-          {getPrintedSections(invoice).paidStamp && (
-            <View style={{ ...styles.paidStamp, borderColor: theme.accent }}>
-              <Text
-                style={pdfRoleStyle(theme, "title", {
-                  fontSize: 13.5,
-                  letterSpacing: 2.7,
-                  color: theme.accent
-                })}
-              >
-                {getPrintedWord("paid", getPrintedLanguage(invoice))}
-              </Text>
-            </View>
-          )}
-        </View>
-        <View>
-          {invoice.seller.label && (
-            <Text
-              style={{
-                ...styles.sellerLabel,
-                ...pdfRoleStyle(theme, "sectionLabel")
-              }}
-            >
-              {invoice.seller.label}
-            </Text>
-          )}
-          <PdfMultilineText
-            text={invoice.seller.content}
-            style={pdfRoleStyle(theme, "sectionContent", {
-              lineHeight: PDF_ROW_LINE_HEIGHT
+    <View style={styles.titleRow}>
+      <Text style={pdfRoleStyle(theme, "title")}>{invoice.title}</Text>
+      {getPrintedSections(invoice).paidStamp && (
+        <View style={{ ...styles.paidStamp, borderColor: theme.accent }}>
+          <Text
+            style={pdfRoleStyle(theme, "title", {
+              fontSize: 13.5,
+              letterSpacing: 2.7,
+              color: theme.accent
             })}
-          />
+          >
+            {getPrintedWord("paid", getPrintedLanguage(invoice))}
+          </Text>
         </View>
-      </View>
-      {!!imageUrl && <PDFImage src={imageUrl} style={styles.logo} />}
+      )}
+    </View>
+  );
+}
+
+// A party (the seller, the client, where it ships to): its label over its
+// lines.
+export function InvoicePdfParty({
+  theme,
+  party
+}: {
+  theme: Invoice["theme"];
+  party: { label: string; content: string };
+}) {
+  return (
+    <View>
+      {party.label && (
+        <Text
+          style={{
+            ...styles.partyLabel,
+            ...pdfRoleStyle(theme, "sectionLabel")
+          }}
+        >
+          {party.label}
+        </Text>
+      )}
+      <PdfMultilineText
+        text={party.content}
+        style={pdfRoleStyle(theme, "sectionContent", {
+          lineHeight: PDF_ROW_LINE_HEIGHT
+        })}
+      />
+    </View>
+  );
+}
+
+// The logo, when it prints.
+export function InvoicePdfLogo({ invoice }: { invoice: Invoice }) {
+  if (!getPrintedSections(invoice).logo || !invoice.image) return null;
+
+  return <PDFImage src={invoice.image} style={styles.logo} />;
+}
+
+// A header's two sides: what it says on the left, the logo on the right.
+export function InvoicePdfHeader({
+  invoice,
+  children
+}: {
+  invoice: Invoice;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.headerContent}>{children}</View>
+      <InvoicePdfLogo invoice={invoice} />
     </View>
   );
 }

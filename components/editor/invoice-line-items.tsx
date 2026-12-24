@@ -20,6 +20,7 @@ import { cn } from "~/lib/utils";
 import { recordHistoryAction } from "~/stores/invoice-history";
 import {
   useCurrencySlice,
+  useLayoutParts,
   useLineItemsSlice,
   useMoneyFormat,
   usePaperSize,
@@ -434,6 +435,7 @@ export function InvoiceLineItems() {
     setTableSettings
   } = useLineItemsSlice();
   const theme = useTheme();
+  const isRuled = useLayoutParts().items === "ruled";
   const isPreview = useIsPreview();
   const money = useMoneyFormat();
   // Worked out once for the table, so each row doesn't go over every line.
@@ -450,7 +452,10 @@ export function InvoiceLineItems() {
       <div
         role="table"
         aria-label="Invoice line items"
-        className="line-items-container rounded-surface flex flex-col border"
+        className={cn(
+          "line-items-container flex flex-col",
+          isRuled ? "border-b" : "rounded-surface border"
+        )}
         style={
           {
             borderColor: tableSettings.borderColor,

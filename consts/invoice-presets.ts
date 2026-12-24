@@ -17,5 +17,18 @@ export const PRESETS: InvoicePreset[] = [
       backgroundColor: DEFAULT_TABLE_SETTINGS.backgroundColor,
       borderColor: DEFAULT_TABLE_SETTINGS.borderColor
     }
+  },
+  {
+    id: "ledger",
+    name: "Ledger",
+    theme: {
+      layout: "ledger",
+      font: "inter",
+      fontWeight: "Normal",
+      size: "medium",
+      accent: "#111111",
+      textColor: "#111111"
+    },
+    table: { backgroundColor: "#ffffff", borderColor: "#e6e6e6" }
   }
 ];

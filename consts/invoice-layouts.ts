@@ -54,7 +54,53 @@ export const LAYOUTS: Record<InvoiceLayout, InvoiceDesign> = {
         size: 16,
         weight: "Semibold",
         accent: true
-      }
+      },
+      amountDue: { align: "left", size: 24, weight: "Semibold" }
+    }
+  },
+  // A small title over the number and dates, the two parties side by side, a
+  // table with hairlines and no box (issue #273).
+  ledger: {
+    parts: {
+      header: "title-details",
+      parties: "side-by-side",
+      items: "ruled",
+      totals: "right-column",
+      foot: "two-column"
+    },
+    roles: {
+      title: { align: "left", size: 28, weight: "Semibold", accent: true },
+      sectionLabel: { align: "left", size: 14, weight: "Semibold" },
+      sectionContent: { align: "left", size: 14, weight: "Normal" },
+      termsContent: { align: "left", size: 13, weight: "Normal" },
+      detailLabel: { align: "left", size: 14, weight: "Medium" },
+      detailValue: { align: "left", size: 14, weight: "Normal" },
+      tableHeaderLeft: {
+        align: "left",
+        size: 12,
+        weight: "Normal",
+        muted: true
+      },
+      tableHeaderCenter: {
+        align: "center",
+        size: 12,
+        weight: "Normal",
+        muted: true
+      },
+      tableHeaderRight: {
+        align: "right",
+        size: 12,
+        weight: "Normal",
+        muted: true
+      },
+      tableRowLeft: { align: "left", size: 14, weight: "Normal" },
+      tableRowCenter: { align: "center", size: 14, weight: "Normal" },
+      tableRowRight: { align: "right", size: 14, weight: "Normal" },
+      totalsLabel: { align: "right", size: 14, weight: "Normal" },
+      totalsValue: { align: "right", size: 14, weight: "Normal" },
+      grandTotalLabel: { align: "right", size: 14, weight: "Semibold" },
+      grandTotalValue: { align: "right", size: 14, weight: "Semibold" },
+      amountDue: { align: "left", size: 24, weight: "Semibold" }
     }
   }
 };

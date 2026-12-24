@@ -5,6 +5,7 @@ import {
 import { LAYOUTS } from "~/consts/invoice-layouts";
 import type { InvoiceTheme, TextRole, TextSettings } from "~/types";
 import type { FontWeight } from "~/utils/get-font-weight";
+import { getMutedColour } from "~/utils/muted-colour";
 
 const WEIGHT_STEPS: FontWeight[] = ["Normal", "Medium", "Semibold", "Bold"];
 
@@ -53,7 +54,11 @@ export function getRoleSettings(
     align: base.align,
     size: String(Math.round(base.size * SIZE_FACTOR[theme.size])),
     weight: resolvedWeight,
-    color: base.accent ? theme.accent : theme.textColor,
+    color: base.accent
+      ? theme.accent
+      : base.muted
+        ? getMutedColour(theme.textColor)
+        : theme.textColor,
     fontFamily: font.cssFamily,
     pdfFontFamily: font.pdfFamily,
     letterSpacing: font.letterSpacing
