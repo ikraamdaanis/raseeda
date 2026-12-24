@@ -91,6 +91,7 @@ export function StyleSection() {
 
   return (
     <InspectorSection id="style" title="Style">
+      <LayoutPicker />
       <TypeControls />
       <div className="flex flex-col gap-1.5 max-md:gap-2">
         <InspectorGroupLabel>Colours</InspectorGroupLabel>
@@ -115,14 +116,13 @@ export function StyleSection() {
   );
 }
 
-// The layout, then the font and its weight and size, in the inspector and the
-// phone's Style tray.
+// The font, then its weight and size, in the inspector and the phone's Style
+// tray.
 export function TypeControls() {
   const { theme, setTheme, weightOptions, selectFont } = useStyleChoices();
 
   return (
     <>
-      <LayoutPicker />
       <div className="flex flex-col gap-1.5">
         <InspectorGroupLabel>Font</InspectorGroupLabel>
         <FontMenu value={theme.font} onChange={selectFont} />

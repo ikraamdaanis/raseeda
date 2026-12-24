@@ -175,8 +175,9 @@ const PICTURES: Record<InvoiceLayout, (accent: string) => ReactNode> = {
 // The looks raseeda ships, each a layout with its own font and colours
 // (issue #273). Picking one is a single undo step; the tile of the layout in
 // use stays marked while the font and colours are changed on top, and the
-// heading says Custom once they no longer match the look as picked. In the
-// inspector's Style section and the phone's Style tray.
+// heading says Custom once they no longer match the look as picked. At the top
+// of the inspector's Style section, and a tab of its own in the phone's Style
+// tray.
 export function LayoutPicker() {
   const look = useInvoiceStore(
     useShallow(state => ({

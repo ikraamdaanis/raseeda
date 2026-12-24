@@ -6,6 +6,7 @@ import {
   InspectorInlineRows,
   ResetColoursButton
 } from "~/components/editor/shell/inspector/inspector-controls";
+import { LayoutPicker } from "~/components/editor/shell/inspector/layout-picker";
 import {
   ThemeColourRows,
   TypeControls,
@@ -24,6 +25,7 @@ import { recordHistoryAction } from "~/stores/invoice-history";
 import { useTableSettingsSlice } from "~/stores/invoice-selectors";
 
 const TRAY_TABS = [
+  { id: "layout", label: "Layout" },
   { id: "text", label: "Text" },
   { id: "colour", label: "Colour" },
   { id: "table", label: "Table" }
@@ -47,7 +49,7 @@ export const STYLE_TRAY_ID = "phone-style-tray";
 export function StyleTray() {
   const { isNarrow, rightPanelOpen, closePanels } = useEditorUi();
   const { status } = useInvoiceDocument();
-  const [tab, setTab] = useState<(typeof TRAY_TABS)[number]["id"]>("text");
+  const [tab, setTab] = useState<(typeof TRAY_TABS)[number]["id"]>("layout");
   const trayRef = useRef<HTMLElement>(null);
   const canEdit = status === "editing" || status === "unavailable";
 
@@ -160,6 +162,7 @@ export function StyleTray() {
         className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-[max(1rem,env(safe-area-inset-left))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <InspectorInlineRows value={true}>
+          {tab === "layout" && <LayoutPicker />}
           {tab === "text" && <TypeControls />}
           {tab === "colour" && <ColourTab />}
           {tab === "table" && <TableColumnSwitches />}
