@@ -105,6 +105,14 @@ describe("migrateInvoiceData", () => {
     expect(normalized.theme.size).toBe(DEFAULT_INVOICE_THEME.size);
   });
 
+  it("gives a theme with no layout, or one it doesn't know, the classic one", () => {
+    const stored = { ...currentRaw(), theme: { font: "inter" } };
+    const unknown = { ...currentRaw(), theme: { layout: "sideways" } };
+
+    expect(migrateInvoiceData(stored).theme.layout).toBe("classic");
+    expect(migrateInvoiceData(unknown).theme.layout).toBe("classic");
+  });
+
   it("falls back to the default weight when the stored weight is invalid", () => {
     const raw = {
       ...currentRaw(),

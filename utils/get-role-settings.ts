@@ -2,6 +2,7 @@ import {
   getAvailableFontWeights,
   getInvoiceFontDefinition
 } from "~/consts/invoice-fonts";
+import { LAYOUTS } from "~/consts/invoice-layouts";
 import type { InvoiceTheme, TextRole, TextSettings } from "~/types";
 import type { FontWeight } from "~/utils/get-font-weight";
 
@@ -22,56 +23,6 @@ const SIZE_FACTOR: Record<InvoiceTheme["size"], number> = {
   large: 1.15
 };
 
-// Every text-role's baseline, mirroring the styling that used to live in
-// per-field TextSettings. `accent: true` roles pick up the theme accent colour
-// (title, section headings, table header, grand total); everything else uses
-// the text colour.
-type RoleBase = {
-  align: TextSettings["align"];
-  size: number;
-  weight: TextSettings["weight"];
-  accent?: boolean;
-};
-
-const ROLE_BASE: Record<TextRole, RoleBase> = {
-  title: { align: "left", size: 36, weight: "Semibold", accent: true },
-  sectionLabel: { align: "left", size: 14, weight: "Medium", accent: true },
-  sectionContent: { align: "left", size: 14, weight: "Normal" },
-  termsContent: { align: "left", size: 13, weight: "Normal" },
-  detailLabel: { align: "left", size: 14, weight: "Medium" },
-  detailValue: { align: "left", size: 14, weight: "Normal" },
-  tableHeaderLeft: { align: "left", size: 13, weight: "Medium", accent: true },
-  tableHeaderCenter: {
-    align: "center",
-    size: 13,
-    weight: "Medium",
-    accent: true
-  },
-  tableHeaderRight: {
-    align: "right",
-    size: 13,
-    weight: "Medium",
-    accent: true
-  },
-  tableRowLeft: { align: "left", size: 14, weight: "Normal" },
-  tableRowCenter: { align: "center", size: 14, weight: "Normal" },
-  tableRowRight: { align: "right", size: 14, weight: "Normal" },
-  totalsLabel: { align: "right", size: 14, weight: "Medium" },
-  totalsValue: { align: "right", size: 14, weight: "Normal" },
-  grandTotalLabel: {
-    align: "right",
-    size: 16,
-    weight: "Semibold",
-    accent: true
-  },
-  grandTotalValue: {
-    align: "right",
-    size: 16,
-    weight: "Semibold",
-    accent: true
-  }
-};
-
 function resolveRoleWeight(
   theme: InvoiceTheme,
   roleWeight: TextSettings["weight"]
@@ -83,14 +34,16 @@ function resolveRoleWeight(
 }
 
 /**
- * Derive the concrete text styling for a role from the global invoice theme.
+ * Derive the concrete text styling for a role from the invoice's theme: the
+ * role's baseline in the theme's layout, in the theme's font, size, weight and
+ * colours.
  * Returns a TextSettings so it drops straight into getTextStyles / pdfStyle.
  */
 export function getRoleSettings(
   theme: InvoiceTheme,
   role: TextRole
 ): TextSettings {
-  const base = ROLE_BASE[role];
+  const base = LAYOUTS[theme.layout].roles[role];
   const font = getInvoiceFontDefinition(theme.font);
   const weight = resolveRoleWeight(theme, base.weight);
   const availableWeights = getAvailableFontWeights(theme.font);

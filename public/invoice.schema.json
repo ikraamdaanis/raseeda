@@ -538,6 +538,12 @@
     "theme": {
       "type": "object",
       "properties": {
+        "layout": {
+          "default": "classic",
+          "type": "string",
+          "enum": ["classic"],
+          "description": "How the page is arranged"
+        },
         "font": {
           "default": "schibsted-grotesk",
           "type": "string",

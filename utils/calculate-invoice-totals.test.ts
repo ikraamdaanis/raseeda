@@ -90,6 +90,7 @@ function makeInvoice(overrides: Partial<Invoice> = {}): Invoice {
     currency: "£",
     currencyCode: "",
     theme: {
+      layout: "classic",
       font: "geist",
       fontWeight: "Normal",
       size: "medium",
