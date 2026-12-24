@@ -38,7 +38,6 @@ const styles = StyleSheet.create({
   },
   detailsLabel: {
     fontSize: 10,
-    color: "#6b7280",
     lineHeight: PDF_ROW_LINE_HEIGHT
   },
   detailsValue: {

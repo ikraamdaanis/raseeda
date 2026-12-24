@@ -152,7 +152,11 @@ export type EditorThemePreference = "light" | "dark" | "system";
 
 export type EditorTheme = "light" | "dark";
 
+// How the page is arranged (issue #272).
+export type InvoiceLayout = Invoice["theme"]["layout"];
+
 export type InvoiceTheme = {
+  layout: InvoiceLayout;
   font: InvoiceFont;
   fontWeight: TextSettings["weight"];
   size: InvoiceSize;
@@ -177,6 +181,22 @@ export type TextRole =
   | "totalsValue"
   | "grandTotalLabel"
   | "grandTotalValue";
+
+// A layout's design: what the editor's page and the PDF read to draw it. Each
+// text role's baseline is scaled, weighted and coloured by the invoice's theme
+// (utils/get-role-settings.ts); a role with `accent` takes the accent colour,
+// the rest the text colour.
+export type InvoiceDesign = {
+  roles: Record<
+    TextRole,
+    {
+      align: TextSettings["align"];
+      size: number;
+      weight: TextSettings["weight"];
+      accent?: boolean;
+    }
+  >;
+};
 
 // A line's own tax rate. As on the invoice, an exempt line ignores its
 // percentage.

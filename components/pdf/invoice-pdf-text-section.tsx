@@ -10,8 +10,7 @@ const styles = StyleSheet.create({
     fontSize: 12
   },
   content: {
-    fontSize: 10,
-    color: "#6b7280"
+    fontSize: 10
   },
   untitledContent: {
     marginTop: 20

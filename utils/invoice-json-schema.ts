@@ -95,6 +95,7 @@ const DESCRIPTIONS: Record<string, string> = {
   currencyCode:
     "ISO 4217, such as USD. Left out with a currency given, the code of its symbol",
   theme: "The invoice's look",
+  "theme.layout": "How the page is arranged",
   "theme.accent":
     "Hex colour of the title, section headings, table header and total",
   "theme.textColor": "Hex colour of everything else",

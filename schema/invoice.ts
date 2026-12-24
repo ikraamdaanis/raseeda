@@ -38,8 +38,14 @@ export const DOCUMENT_TYPES = [
 const FONT_WEIGHTS = ["Normal", "Medium", "Semibold", "Bold"] as const;
 const INVOICE_SIZES = ["small", "medium", "large"] as const;
 
+// How the page is arranged (issue #272). Each one's design is in
+// consts/invoice-layouts.ts; "classic" is the layout every invoice had before
+// there was a choice.
+const INVOICE_LAYOUTS = ["classic"] as const;
+
 // A new invoice starts in Schibsted Grotesk, the app's own face.
 export const DEFAULT_INVOICE_THEME = {
+  layout: "classic",
   font: "schibsted-grotesk",
   fontWeight: "Normal",
   size: "medium",
@@ -349,6 +355,7 @@ export const invoiceItemSchema = z.object({
 
 const invoiceThemeSchema = z
   .object({
+    layout: z.enum(INVOICE_LAYOUTS).catch(STORED_INVOICE_THEME_FALLBACK.layout),
     font: z.enum(INVOICE_FONTS).catch(STORED_INVOICE_THEME_FALLBACK.font),
     fontWeight: z
       .enum(FONT_WEIGHTS)
