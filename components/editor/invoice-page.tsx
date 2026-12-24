@@ -102,7 +102,9 @@ function BandHeader() {
       className="-mx-[40pt] -mt-[40pt] flex flex-col gap-8 px-[40pt] pt-[40pt] pb-8"
       style={{ backgroundColor: getTintColour(accent) }}
     >
-      <InvoiceImage />
+      <div className="self-start empty:hidden">
+        <InvoiceImage />
+      </div>
       <div className="flex items-end justify-between gap-6">
         <div className="min-w-0 flex-1">
           <InvoiceTitle />
@@ -224,11 +226,17 @@ function RightColumnTotals() {
 // The totals in a rounded box in a wash of the accent colour.
 function TintedBoxTotals() {
   const { accent } = useTheme();
+  const isPreview = useIsPreview();
 
   return (
     <>
       <div
-        className="mt-4 ml-auto w-fit max-w-full rounded-lg px-4 py-3"
+        className={cn(
+          "mt-4 ml-auto w-fit max-w-full rounded-lg px-4 py-3",
+          // While editing, the box reaches left far enough to hold the
+          // controls that hang off a row's label.
+          !isPreview && "pl-32"
+        )}
         style={{ backgroundColor: getTintColour(accent) }}
       >
         <InvoicePricing />

@@ -29,6 +29,17 @@ test("tax percentage applies to the subtotal", async ({ page }) => {
   await expect(page.getByTestId("total-value")).toHaveText("$110.00 USD");
 });
 
+test("a click on a rate's % sign lands in the rate", async ({ page }) => {
+  await gotoEditorReady(page);
+
+  const rate = page.getByLabel("Tax percentage");
+  const sign = rate.locator("xpath=following-sibling::span");
+
+  await expect(sign).toHaveText("%");
+  await sign.click();
+  await expect(rate).toBeFocused();
+});
+
 test("tax prints once a rate is typed, 0% included", async ({ page }) => {
   await gotoEditorReady(page);
   await setNumber(page.getByLabel("Unit Price, item 1"), "450");

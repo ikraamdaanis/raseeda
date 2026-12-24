@@ -270,32 +270,46 @@ function DetailRow({
 }) {
   const { setSection } = useSectionsSlice();
   const theme = useTheme();
+  const isPreview = useIsPreview();
   const { setValue, selectDate, setLabel, presets, dateValue } =
     useDetailRowActions(row);
   const section = DETAIL_ROW_SECTIONS[row.id];
-  const labelStyle = getTextStyles({
-    settings: getRoleSettings(theme, "detailLabel")
-  });
+  const labelSettings = getRoleSettings(theme, "detailLabel");
+  const labelStyle = getTextStyles({ settings: labelSettings });
   const valueStyle = getTextStyles({
     settings: getRoleSettings(theme, "detailValue")
   });
+  const isStacked = labelWidth === null;
+  const isLabelRight = labelSettings.align === "right";
 
   return (
     <div
       className={cn(
         "group/optional relative flex",
-        labelWidth === null ? "flex-col" : "items-center"
+        isStacked ? "flex-col" : "items-center"
       )}
     >
       {section && (
         <RemoveSectionButton
           label={`Hide ${section.name}`}
           onClick={() => setSection(section.key, false)}
-          className="absolute top-1/2 right-full mr-1 -translate-y-1/2"
+          className={cn(
+            "absolute",
+            // Stacked, the row is a cell with others beside it, so the button
+            // stays inside it: on the label's line, at the end the label
+            // doesn't start from.
+            isStacked
+              ? ["-top-1", isLabelRight ? "left-0" : "right-0"]
+              : "top-1/2 right-full mr-1 -translate-y-1/2"
+          )}
         />
       )}
       <div
-        className="flex shrink-0 items-center"
+        className={cn(
+          "flex shrink-0 items-center",
+          // Room for the button, which takes clicks even while it's unseen.
+          isStacked && section && !isPreview && (isLabelRight ? "pl-7" : "pr-7")
+        )}
         style={{ ...labelStyle, width: labelWidth ?? undefined }}
       >
         <InvoiceInput
