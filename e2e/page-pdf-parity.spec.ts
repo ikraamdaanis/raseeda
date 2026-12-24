@@ -200,60 +200,96 @@ async function expectSamePlaces(
   return inPdf;
 }
 
-test("the page and the PDF put an invoice's text in the same places", async ({
-  page
-}) => {
-  const bytes = await openWithPdf(
-    page,
-    invoiceWith([
-      { description: "Editorial illustrations", unitPrice: 2700 },
-      { description: "Cover artwork", unitPrice: 1800 }
-    ])
-  );
+// Where each layout sets the title and the number: against the left margin,
+// or against the right.
+const LAYOUTS = {
+  classic: { title: "left", number: "left" },
+  ledger: { title: "left", number: "left" },
+  columns: { title: "right", number: "right" },
+  band: { title: "left", number: "left" },
+  strip: { title: "left", number: "left" },
+  card: { title: "left", number: "left" }
+} as const;
 
-  const pdf = await expectSamePlaces(page, bytes, {
+// What to compare for a layout: the texts that start at a left edge, the ones
+// that end at a right edge, and the ones that run down the page in one order
+// whatever the layout.
+function placesOf(
+  layout: keyof typeof LAYOUTS,
+  { first, last, subtotal }: { first: string; last: string; subtotal: string }
+) {
+  const { title, number } = LAYOUTS[layout];
+  const sided = [
+    { text: "Invoice", side: title },
+    { text: NUMBER, side: number }
+  ];
+
+  return {
     fromLeft: [
-      "Invoice",
+      ...sided.filter(({ side }) => side === "left").map(({ text }) => text),
       SELLER,
       CLIENT,
-      NUMBER,
-      "Editorial illustrations",
-      "Cover artwork",
+      first,
+      last,
       NOTES
     ],
-    fromRight: ["$4,500.00"],
-    inOrder: [
-      "Invoice",
-      SELLER,
-      CLIENT,
-      "Editorial illustrations",
-      "Cover artwork",
-      "$4,500.00",
-      NOTES
-    ]
+    fromRight: [
+      ...sided.filter(({ side }) => side === "right").map(({ text }) => text),
+      subtotal
+    ],
+    inOrder: ["Invoice", SELLER, first, last, subtotal, NOTES]
+  };
+}
+
+for (const layout of Object.keys(LAYOUTS) as (keyof typeof LAYOUTS)[]) {
+  test.describe(`the ${layout} layout`, () => {
+    test("puts an invoice's text in the same places on the page and in the PDF", async ({
+      page
+    }) => {
+      const bytes = await openWithPdf(page, {
+        ...invoiceWith([
+          { description: "Editorial illustrations", unitPrice: 2700 },
+          { description: "Cover artwork", unitPrice: 1800 }
+        ]),
+        theme: { layout }
+      });
+
+      const pdf = await expectSamePlaces(
+        page,
+        bytes,
+        placesOf(layout, {
+          first: "Editorial illustrations",
+          last: "Cover artwork",
+          subtotal: "$4,500.00"
+        })
+      );
+
+      expect(pdf.pages).toBe(1);
+    });
+
+    test("keeps its places when the invoice runs onto a second page", async ({
+      page
+    }) => {
+      const items = Array.from({ length: 30 }, (_, index) => ({
+        description: `Proofreading, chapter ${index + 1}`,
+        unitPrice: 101
+      }));
+      const bytes = await openWithPdf(page, {
+        ...invoiceWith(items),
+        theme: { layout }
+      });
+      const first = items[0].description;
+      const last = items[29].description;
+
+      const pdf = await expectSamePlaces(
+        page,
+        bytes,
+        placesOf(layout, { first, last, subtotal: "$3,030.00" })
+      );
+
+      expect(pdf.pages).toBe(2);
+      expect(pdf.found[first].page).toBe(1);
+      expect(pdf.found[NOTES].page).toBe(2);
+    });
   });
-
-  expect(pdf.pages).toBe(1);
-});
-
-test("an invoice that runs onto a second page keeps its places", async ({
-  page
-}) => {
-  const items = Array.from({ length: 30 }, (_, index) => ({
-    description: `Proofreading, chapter ${index + 1}`,
-    unitPrice: 101
-  }));
-  const bytes = await openWithPdf(page, invoiceWith(items));
-  const first = items[0].description;
-  const last = items[29].description;
-
-  const pdf = await expectSamePlaces(page, bytes, {
-    fromLeft: ["Invoice", SELLER, CLIENT, NUMBER, first, last, NOTES],
-    fromRight: ["$3,030.00"],
-    inOrder: ["Invoice", SELLER, CLIENT, first, last, "$3,030.00", NOTES]
-  });
-
-  expect(pdf.pages).toBe(2);
-  expect(pdf.found[first].page).toBe(1);
-  expect(pdf.found[NOTES].page).toBe(2);
-});
+}

@@ -759,7 +759,9 @@ menu), the light/dark switch, and the quick actions (⌘K) button.
 ### Inspector (signature)
 
 If it prints, it's changed on the page; the right panel is how the invoice
-looks and reads, in collapsible sections: Style (font tiles, weight and size
+looks and reads, in collapsible sections: Style (a tile per layout, each a
+small line drawing of the page with a `brand-500` ring on the one in use, then
+the font, weight and size
 segmented controls), Format (document type, date format, number format,
 symbol position, paper) and Table (columns, labels and colours). Rows are
 13px, labels `muted-foreground`, fields `muted` fills (`rounded-md`).
