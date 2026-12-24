@@ -545,7 +545,7 @@ function InvoiceTaxRow({
           />
         </span>
         {!tax.exempt && (
-          <span className="flex items-center">
+          <PercentageField>
             <NumberField
               id="invoice-field-totals"
               aria-label="Tax percentage"
@@ -558,14 +558,13 @@ function InvoiceTaxRow({
               decimals={TAX_RATE_DECIMALS}
               min={0}
               max={100}
-              className="field-sizing-content w-auto min-w-[1ch] text-right"
+              className={PERCENTAGE_INPUT_CLASS_NAME}
               style={getTextStyles({
                 settings: labelSettings,
                 remove: ["align"]
               })}
             />
-            <span style={getTextStyles({ settings: labelSettings })}>%</span>
-          </span>
+          </PercentageField>
         )}
       </div>
       {isDefault ? (
@@ -595,6 +594,30 @@ function InvoiceTaxRow({
   );
 }
 
+const PERCENTAGE_INPUT_CLASS_NAME =
+  "field-sizing-content w-auto min-w-[1ch] text-right group-hover/percentage:bg-brand-50";
+
+// A rate's box is only as wide as its digits, so its % sign is part of the
+// target: pointing at the sign highlights the box and a click on it lands in
+// the box. Preview has nothing to edit, so there the sign is plain text.
+function PercentageField({ children }: { children: ReactNode }) {
+  const isPreview = useIsPreview();
+  const theme = useTheme();
+  const labelSettings = getRoleSettings(theme, "totalsLabel");
+
+  return (
+    <label
+      className={cn(
+        "flex items-center",
+        !isPreview && "group/percentage cursor-text"
+      )}
+    >
+      {children}
+      <span style={getTextStyles({ settings: labelSettings })}>%</span>
+    </label>
+  );
+}
+
 function DiscountTypeToggle() {
   const { discountType, setDiscountType } = usePricingSlice();
   const money = useMoneyFormat();
@@ -620,7 +643,7 @@ function DiscountPercentageInput() {
   if (discountType !== "percentage") return null;
 
   return (
-    <span className="flex items-center">
+    <PercentageField>
       <NumberField
         aria-label="Discount percentage"
         data-field="discounts"
@@ -630,14 +653,13 @@ function DiscountPercentageInput() {
         decimals={2}
         min={0}
         max={100}
-        className="field-sizing-content w-auto min-w-[1ch] text-right"
+        className={PERCENTAGE_INPUT_CLASS_NAME}
         style={getTextStyles({
           settings: labelSettings,
           remove: ["align"]
         })}
       />
-      <span style={getTextStyles({ settings: labelSettings })}>%</span>
-    </span>
+    </PercentageField>
   );
 }
 
