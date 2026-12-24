@@ -25,6 +25,7 @@ import type {
   InvoiceItemTax,
   InvoiceLabels,
   InvoicePaymentDetails,
+  InvoicePreset,
   InvoiceSectionKey,
   InvoiceSeller,
   InvoiceSignature,
@@ -38,6 +39,7 @@ import {
   pickSecondCurrency
 } from "~/utils/currency-conversion";
 import { applyDocumentType } from "~/utils/document-type";
+import { applyPreset } from "~/utils/invoice-preset";
 import { applyLabelPreset } from "~/utils/label-preset";
 import { getBrowserLanguage, getLocaleDefaults } from "~/utils/locale-defaults";
 
@@ -221,6 +223,9 @@ interface InvoiceActions {
     theme: InvoiceTheme | ((prev: InvoiceTheme) => InvoiceTheme)
   ) => void;
 
+  // A preset's look, as one change (so one undo step)
+  setPreset: (preset: InvoicePreset) => void;
+
   // Sections
   setSection: (section: InvoiceSectionKey, on: boolean) => void;
 
@@ -369,6 +374,17 @@ export const useInvoiceStore = create<InvoiceStore>()(
       setTheme: theme =>
         set(state => {
           state.theme = applyUpdater(state.theme, theme);
+        }),
+
+      setPreset: preset =>
+        set(state => {
+          const next = applyPreset(
+            { theme: state.theme, tableSettings: state.tableSettings },
+            preset
+          );
+
+          state.theme = next.theme;
+          state.tableSettings = next.tableSettings;
         }),
 
       // Sections

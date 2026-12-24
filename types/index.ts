@@ -182,6 +182,15 @@ export type TextRole =
   | "grandTotalLabel"
   | "grandTotalValue";
 
+// A named look (issue #272): a layout with the type and colours that suit
+// it. Applying one sets the invoice's theme and its table's colours.
+export type InvoicePreset = {
+  id: string;
+  name: string;
+  theme: InvoiceTheme;
+  table: Pick<TableSettings, "backgroundColor" | "borderColor">;
+};
+
 // The parts of the page a layout arranges, and the variants each can be drawn
 // in. A variant is built twice, for the editor's page
 // (components/editor/invoice-page.tsx) and for the PDF
