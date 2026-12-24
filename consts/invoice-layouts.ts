@@ -6,6 +6,13 @@ import type { InvoiceDesign, InvoiceLayout } from "~/types";
 // together.
 export const LAYOUTS: Record<InvoiceLayout, InvoiceDesign> = {
   classic: {
+    parts: {
+      header: "title-left",
+      parties: "two-column",
+      items: "boxed",
+      totals: "right-column",
+      foot: "stacked"
+    },
     roles: {
       title: { align: "left", size: 36, weight: "Semibold", accent: true },
       sectionLabel: { align: "left", size: 14, weight: "Medium", accent: true },

@@ -182,11 +182,24 @@ export type TextRole =
   | "grandTotalLabel"
   | "grandTotalValue";
 
-// A layout's design: what the editor's page and the PDF read to draw it. Each
-// text role's baseline is scaled, weighted and coloured by the invoice's theme
-// (utils/get-role-settings.ts); a role with `accent` takes the accent colour,
-// the rest the text colour.
+// The parts of the page a layout arranges, and the variants each can be drawn
+// in. A variant is built twice, for the editor's page
+// (components/editor/invoice-page.tsx) and for the PDF
+// (components/pdf/invoice-generator.tsx), and any layout can pick it.
+export type InvoicePartVariants = {
+  header: "title-left";
+  parties: "two-column";
+  items: "boxed";
+  totals: "right-column";
+  foot: "stacked";
+};
+
+// A layout's design, which the editor's page and the PDF both read to draw
+// it: the variant of each part, and each text role's baseline. The invoice's
+// theme scales, weights and colours a role (utils/get-role-settings.ts); one
+// with `accent` takes the accent colour, the rest the text colour.
 export type InvoiceDesign = {
+  parts: InvoicePartVariants;
   roles: Record<
     TextRole,
     {

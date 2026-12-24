@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import { getMoneyFormat } from "~/consts/currencies";
+import { LAYOUTS } from "~/consts/invoice-layouts";
 import type { InvoiceStore } from "~/stores/invoice-store";
 import { useInvoiceStore } from "~/stores/invoice-store";
 import type { Invoice, MoneyFormat } from "~/types";
@@ -97,6 +98,11 @@ export function useSectionsSlice() {
 // Theme value only - for components that render styled text but don't edit it
 export function useTheme() {
   return useInvoiceStore(state => state.theme);
+}
+
+// The variant of each part of the page in the invoice's layout.
+export function useLayoutParts() {
+  return useInvoiceStore(state => LAYOUTS[state.theme.layout].parts);
 }
 
 // Title slice
