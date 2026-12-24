@@ -1,7 +1,17 @@
-import { Document, Page, StyleSheet } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { InvoicePdfDetails } from "~/components/pdf/invoice-pdf-details";
-import { InvoicePdfHeader } from "~/components/pdf/invoice-pdf-header";
+import {
+  InvoicePdfClient,
+  InvoicePdfColumns,
+  InvoicePdfDetailRows,
+  InvoicePdfThreeColumns
+} from "~/components/pdf/invoice-pdf-details";
+import {
+  InvoicePdfHeader,
+  InvoicePdfLogo,
+  InvoicePdfParty,
+  InvoicePdfTitle
+} from "~/components/pdf/invoice-pdf-header";
 import { InvoicePdfItemsTable } from "~/components/pdf/invoice-pdf-items-table";
 import { InvoicePdfPageNumber } from "~/components/pdf/invoice-pdf-page-number";
 import { InvoicePdfPaymentDetails } from "~/components/pdf/invoice-pdf-payment-details";
@@ -13,8 +23,15 @@ import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import { getInvoiceFontDefinition } from "~/consts/invoice-fonts";
 import { LAYOUTS } from "~/consts/invoice-layouts";
 import type { Invoice, InvoicePartVariants, InvoiceViewModel } from "~/types";
+import { getAmountDue, getAmountDueLine } from "~/utils/amount-due";
 import { buildInvoiceViewModel } from "~/utils/build-invoice-view-model";
-import { PDF_PAGE_PADDING, PDF_PAGE_SIZES } from "~/utils/pdf-styles";
+import { DETAILS_COLUMN_GAP } from "~/utils/detail-label-width";
+import { getTintColour } from "~/utils/muted-colour";
+import {
+  PDF_PAGE_PADDING,
+  PDF_PAGE_SIZES,
+  pdfRoleStyle
+} from "~/utils/pdf-styles";
 import { registerInvoicePdfFonts } from "~/utils/register-invoice-pdf-fonts";
 import { getPrintedSections } from "~/utils/section-visibility";
 
@@ -68,13 +85,117 @@ export function InvoicePDF({ invoice }: { invoice: Invoice }) {
 type PartProps = { invoice: Invoice; model: InvoiceViewModel };
 
 function TitleLeftHeader({ invoice }: PartProps) {
-  const imageUrl = getPrintedSections(invoice).logo ? invoice.image : "";
+  return (
+    <InvoicePdfHeader invoice={invoice}>
+      <InvoicePdfTitle invoice={invoice} />
+      <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
+    </InvoicePdfHeader>
+  );
+}
 
-  return <InvoicePdfHeader invoice={invoice} imageUrl={imageUrl} />;
+// The title over the number and dates, the logo on the right.
+function TitleDetailsHeader({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfHeader invoice={invoice}>
+      <InvoicePdfTitle invoice={invoice} />
+      <InvoicePdfDetailRows invoice={invoice} detailRows={model.detailRows} />
+    </InvoicePdfHeader>
+  );
+}
+
+// The logo on the left, the title against the right margin.
+function LogoLeftHeader({ invoice }: PartProps) {
+  return (
+    <InvoicePdfHeader invoice={invoice} logoSide="left">
+      <InvoicePdfTitle invoice={invoice} />
+    </InvoicePdfHeader>
+  );
+}
+
+// A wash of the accent colour from the page's top and side edges, holding the
+// logo, then the title with what is owed beside it.
+function BandHeader({ invoice, model }: PartProps) {
+  const theme = invoice.theme;
+
+  return (
+    <View
+      style={[
+        partStyles.band,
+        { backgroundColor: getTintColour(theme.accent) }
+      ]}
+    >
+      <InvoicePdfLogo invoice={invoice} />
+      <View style={partStyles.bandRow}>
+        <View style={partStyles.bandTitle}>
+          <InvoicePdfTitle invoice={invoice} />
+        </View>
+        <AmountBlock invoice={invoice} model={model} />
+      </View>
+    </View>
+  );
+}
+
+// The title with the logo on the right, then the details in a strip across
+// the page.
+function TitleStripHeader({ invoice, model }: PartProps) {
+  return (
+    <>
+      <InvoicePdfHeader invoice={invoice}>
+        <InvoicePdfTitle invoice={invoice} />
+      </InvoicePdfHeader>
+      <View style={partStyles.strip}>
+        <InvoicePdfDetailRows
+          invoice={invoice}
+          detailRows={model.detailRows}
+          arrangement="strip"
+        />
+      </View>
+    </>
+  );
+}
+
+// The title with the logo on the right.
+function TitleOnlyHeader({ invoice }: PartProps) {
+  return (
+    <InvoicePdfHeader invoice={invoice}>
+      <InvoicePdfTitle invoice={invoice} />
+    </InvoicePdfHeader>
+  );
 }
 
 function TwoColumnParties({ invoice, model }: PartProps) {
-  return <InvoicePdfDetails invoice={invoice} detailRows={model.detailRows} />;
+  return (
+    <InvoicePdfColumns
+      left={<InvoicePdfClient invoice={invoice} />}
+      right={
+        <InvoicePdfDetailRows invoice={invoice} detailRows={model.detailRows} />
+      }
+    />
+  );
+}
+
+// The seller on the left and the client on the right, each under its label,
+// then the line saying what is owed.
+function SideBySideParties({ invoice, model }: PartProps) {
+  const amountLine = getAmountDueLine(model);
+
+  return (
+    <View style={partStyles.sideBySide}>
+      <InvoicePdfColumns
+        left={<InvoicePdfParty theme={invoice.theme} party={invoice.seller} />}
+        right={<InvoicePdfClient invoice={invoice} />}
+      />
+      {!!amountLine && (
+        <Text
+          style={pdfRoleStyle(invoice.theme, "amountDue", {
+            marginBottom: 20
+          })}
+        >
+          {amountLine}
+        </Text>
+      )}
+    </View>
+  );
 }
 
 function BoxedItems({ invoice, model }: PartProps) {
@@ -84,6 +205,86 @@ function BoxedItems({ invoice, model }: PartProps) {
       lineItems={model.lineItems}
       conversion={model.conversion}
       hasTaxColumn={model.hasTaxColumn}
+    />
+  );
+}
+
+// The seller, the client and the details, a column each, every detail's
+// label over its value.
+function ThreeColumnParties({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfThreeColumns>
+      <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
+      <InvoicePdfClient invoice={invoice} />
+      <InvoicePdfDetailRows
+        invoice={invoice}
+        detailRows={model.detailRows}
+        arrangement="stacked"
+      />
+    </InvoicePdfThreeColumns>
+  );
+}
+
+// The seller and the client side by side, what is owed against the right
+// margin.
+function PartiesWithAmount({ invoice, model }: PartProps) {
+  return (
+    <View style={partStyles.withAmount}>
+      <View style={partStyles.footColumn}>
+        <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
+      </View>
+      <View style={partStyles.footColumn}>
+        <InvoicePdfClient invoice={invoice} />
+      </View>
+      <AmountBlock invoice={invoice} model={model} />
+    </View>
+  );
+}
+
+// What is owed as a block: the total's label, the figure, then the due date.
+function AmountBlock({ invoice, model }: PartProps) {
+  const theme = invoice.theme;
+  const amountDue = getAmountDue(model);
+
+  if (!amountDue) return null;
+
+  return (
+    <View style={partStyles.bandAmount}>
+      <Text style={pdfRoleStyle(theme, "amountDueLabel")}>
+        {amountDue.label}
+      </Text>
+      <Text style={pdfRoleStyle(theme, "amountDue", { lineHeight: 1.25 })}>
+        {amountDue.value}
+      </Text>
+      {!!amountDue.due && (
+        <Text style={pdfRoleStyle(theme, "amountDueLabel")}>
+          {amountDue.due}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function CardItems({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfItemsTable
+      invoice={invoice}
+      lineItems={model.lineItems}
+      conversion={model.conversion}
+      hasTaxColumn={model.hasTaxColumn}
+      frame="card"
+    />
+  );
+}
+
+function RuledItems({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfItemsTable
+      invoice={invoice}
+      lineItems={model.lineItems}
+      conversion={model.conversion}
+      hasTaxColumn={model.hasTaxColumn}
+      frame="ruled"
     />
   );
 }
@@ -98,12 +299,42 @@ function RightColumnTotals({ invoice, model }: PartProps) {
   );
 }
 
-function StackedFoot({ invoice }: PartProps) {
+// The totals in a rounded box in a wash of the accent colour.
+function TintedBoxTotals({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfTotals
+      invoice={invoice}
+      summaryRows={model.summaryRows}
+      conversion={model.conversion}
+      boxColour={getTintColour(invoice.theme.accent)}
+    />
+  );
+}
+
+// The totals as the foot of the items' card.
+function CardFootTotals({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfTotals
+      invoice={invoice}
+      summaryRows={model.summaryRows}
+      conversion={model.conversion}
+      isCardFoot
+    />
+  );
+}
+
+function PaymentDetails({ invoice }: PartProps) {
+  if (!getPrintedSections(invoice).paymentDetails) return null;
+
+  return <InvoicePdfPaymentDetails invoice={invoice} />;
+}
+
+// The notes, terms, late payment fee and signature, in that order.
+function ClosingSections({ invoice }: PartProps) {
   const printed = getPrintedSections(invoice);
 
   return (
     <>
-      {printed.paymentDetails && <InvoicePdfPaymentDetails invoice={invoice} />}
       {printed.notes && (
         <InvoicePdfTextSection
           theme={invoice.theme}
@@ -130,27 +361,112 @@ function StackedFoot({ invoice }: PartProps) {
   );
 }
 
+function StackedFoot(props: PartProps) {
+  return (
+    <>
+      <PaymentDetails {...props} />
+      <ClosingSections {...props} />
+    </>
+  );
+}
+
+// Payment details on the left, the notes and what follows them on the right.
+function TwoColumnFoot(props: PartProps) {
+  return (
+    <View style={partStyles.twoColumnFoot}>
+      <View style={partStyles.footColumn}>
+        <PaymentDetails {...props} />
+      </View>
+      <View style={partStyles.footColumn}>
+        <ClosingSections {...props} />
+      </View>
+    </View>
+  );
+}
+
+// The editor's spacing at the PDF's 0.75 scale.
+const partStyles = StyleSheet.create({
+  sideBySide: {
+    marginTop: 10.5
+  },
+  twoColumnFoot: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: DETAILS_COLUMN_GAP
+  },
+  footColumn: {
+    flex: 1
+  },
+  band: {
+    marginTop: -PDF_PAGE_PADDING,
+    marginHorizontal: -PDF_PAGE_PADDING,
+    paddingTop: PDF_PAGE_PADDING,
+    paddingHorizontal: PDF_PAGE_PADDING,
+    paddingBottom: 24,
+    gap: 24
+  },
+  bandRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 18
+  },
+  bandTitle: {
+    flex: 1
+  },
+  bandAmount: {
+    alignItems: "flex-end"
+  },
+  strip: {
+    marginTop: 7.5,
+    marginBottom: 4
+  },
+  withAmount: {
+    marginTop: 18,
+    marginBottom: 20,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: DETAILS_COLUMN_GAP
+  }
+});
+
 const HEADERS: Record<
   InvoicePartVariants["header"],
   (props: PartProps) => ReactNode
-> = { "title-left": TitleLeftHeader };
+> = {
+  "title-left": TitleLeftHeader,
+  "title-details": TitleDetailsHeader,
+  "logo-left": LogoLeftHeader,
+  band: BandHeader,
+  "title-strip": TitleStripHeader,
+  "title-only": TitleOnlyHeader
+};
 
 const PARTIES: Record<
   InvoicePartVariants["parties"],
   (props: PartProps) => ReactNode
-> = { "two-column": TwoColumnParties };
+> = {
+  "two-column": TwoColumnParties,
+  "side-by-side": SideBySideParties,
+  "three-column": ThreeColumnParties,
+  "with-amount": PartiesWithAmount
+};
 
 const ITEMS: Record<
   InvoicePartVariants["items"],
   (props: PartProps) => ReactNode
-> = { boxed: BoxedItems };
+> = { boxed: BoxedItems, ruled: RuledItems, card: CardItems };
 
 const TOTALS: Record<
   InvoicePartVariants["totals"],
   (props: PartProps) => ReactNode
-> = { "right-column": RightColumnTotals };
+> = {
+  "right-column": RightColumnTotals,
+  "tinted-box": TintedBoxTotals,
+  "card-foot": CardFootTotals
+};
 
 const FEET: Record<
   InvoicePartVariants["foot"],
   (props: PartProps) => ReactNode
-> = { stacked: StackedFoot };
+> = { stacked: StackedFoot, "two-column": TwoColumnFoot };

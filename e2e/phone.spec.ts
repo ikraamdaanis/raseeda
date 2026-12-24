@@ -435,7 +435,7 @@ test("Style opens a tray over the page, which keeps its zoom under it", async ({
   );
   await expect(tray).toBeInViewport();
   await expect(style).toHaveAttribute("aria-expanded", "true");
-  await expect(tray.getByRole("tab", { name: "Text" })).toBeFocused();
+  await expect(tray.getByRole("tab", { name: "Layout" })).toBeFocused();
 
   // The page isn't zoomed out to fit above the tray; it scrolls instead, far
   // enough to bring its foot up above the tray.
@@ -464,6 +464,7 @@ test("Style opens a tray over the page, which keeps its zoom under it", async ({
     );
   const sizes = tray.getByRole("group", { name: "Text size" });
 
+  await tray.getByRole("tab", { name: "Text" }).tap();
   await sizes.getByRole("button", { name: "Small" }).tap();
 
   const smallSize = await textSize();
@@ -474,7 +475,7 @@ test("Style opens a tray over the page, which keeps its zoom under it", async ({
   await expect.poll(textSize).toBeGreaterThan(smallSize);
 
   // Each tab fits without scrolling.
-  for (const name of ["Text", "Colour", "Table"]) {
+  for (const name of ["Layout", "Text", "Colour", "Table"]) {
     await tray.getByRole("tab", { name }).tap();
 
     const panel = tray.getByRole("tabpanel");

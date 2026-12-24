@@ -11,6 +11,7 @@ import {
 } from "~/consts/document-types";
 import { useFontLoads } from "~/hooks/use-font-loads";
 import { useIsPreview, useShownSections } from "~/hooks/use-shown-sections";
+import { cn } from "~/lib/utils";
 import {
   useDetailsSlice,
   useDocumentType,
@@ -29,6 +30,7 @@ import { formatServicePeriod } from "~/utils/format-invoice-date";
 import { getRoleSettings } from "~/utils/get-role-settings";
 import { getTextStyles } from "~/utils/get-text-styles";
 import { measureTextWidth } from "~/utils/measure-text-width";
+import { getTintColour } from "~/utils/muted-colour";
 import {
   dueDateForNewInvoiceDate,
   getPaymentTermsOptions
@@ -111,12 +113,21 @@ export function useDetailRows() {
   );
 }
 
-export function InvoiceDetails() {
+// In rows, each label sits left of its value in a column as wide as the
+// widest; stacked, each label sits over its value; in a strip, the stacked
+// details run across the page, four to a line, on a wash of the text colour.
+export function InvoiceDetails({
+  arrangement = "rows"
+}: {
+  arrangement?: "rows" | "stacked" | "strip";
+}) {
   // Measured text changes when a font loads, which nothing here reads, so the
   // compiler mustn't keep a width measured in the fallback.
   "use no memo";
 
   useFontLoads();
+
+  const stacked = arrangement !== "rows";
 
   const documentType = useDocumentType();
   const placeholders = buildDetailPlaceholders(documentType);
@@ -140,19 +151,32 @@ export function InvoiceDetails() {
     }) * PX_PER_PT;
 
   return (
-    <div data-field-area="details" className="flex flex-col">
+    <div
+      data-field-area="details"
+      className={cn(
+        arrangement === "strip"
+          ? "grid grid-cols-4 gap-x-4 gap-y-3 rounded-lg px-4 py-3"
+          : "flex flex-col",
+        arrangement === "stacked" && "w-full gap-3"
+      )}
+      style={
+        arrangement === "strip"
+          ? { backgroundColor: getTintColour(theme.textColor, "soft") }
+          : undefined
+      }
+    >
       {rows.map(row => (
         <DetailRow
           key={row.id}
           row={row}
           placeholders={placeholders[row.id]}
-          labelWidth={labelWidth}
+          labelWidth={stacked ? null : labelWidth}
         />
       ))}
       <AddPartSlot
         areaName="details"
         parts={addableParts}
-        className="-mx-1 mt-1"
+        className={cn("-mx-1 mt-1", arrangement === "strip" && "self-end")}
       />
     </div>
   );
@@ -241,7 +265,8 @@ function DetailRow({
 }: {
   row: InvoiceDetailRow;
   placeholders: { label: string; value: string };
-  labelWidth: number;
+  // Null when the label sits over its value.
+  labelWidth: number | null;
 }) {
   const { setSection } = useSectionsSlice();
   const theme = useTheme();
@@ -256,7 +281,12 @@ function DetailRow({
   });
 
   return (
-    <div className="group/optional relative flex items-center">
+    <div
+      className={cn(
+        "group/optional relative flex",
+        labelWidth === null ? "flex-col" : "items-center"
+      )}
+    >
       {section && (
         <RemoveSectionButton
           label={`Hide ${section.name}`}
@@ -266,7 +296,7 @@ function DetailRow({
       )}
       <div
         className="flex shrink-0 items-center"
-        style={{ ...labelStyle, width: labelWidth }}
+        style={{ ...labelStyle, width: labelWidth ?? undefined }}
       >
         <InvoiceInput
           aria-label={`${placeholders.label} field label`}

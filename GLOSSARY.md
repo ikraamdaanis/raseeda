@@ -19,6 +19,14 @@ _Avoid_: Open dialog, invoice list
 A saved starting point for new documents, carrying the user's own details.
 _Avoid_: Profile, preset
 
+**Layout**:
+How a document's page is arranged, one of the few raseeda ships; every layout prints the same rows, labels and amounts.
+_Avoid_: Theme, design, template
+
+**Look**:
+A layout with a font, size, weight and colours of its own, set on a document all at once from the layout picker; `PRESETS` in the code.
+_Avoid_: Theme, skin
+
 **Language preset**:
 One language's wording for every printed label, set on a document all at once; the editor's own interface stays in English.
 _Avoid_: Translation, locale

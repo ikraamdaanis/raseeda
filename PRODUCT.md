@@ -46,7 +46,7 @@ Anything past the basics is off by default and added from the page, so it never 
 - Reporting: totals per client, month or year, dashboards, exports for accounting.
 - A client list kept apart from the invoices. Client suggestions come from past invoices only.
 - A saved sender profile or a stored numbering sequence. A template carries the user's own details, past invoices can suggest them, and the next number is typed in; a counter kept between invoices is the start of tracking. Both existed once and were removed.
-- Free-form layout: moving blocks around, a layout designer, custom CSS. One well-made layout stays correct in print.
+- Free-form layout: moving blocks around, a layout designer, custom CSS. A few layouts raseeda ships, each tested in print.
 - Accounting-grade detail: withholding tax (such as Spain's IRPF), split or compound taxes on a line (CGST and SGST, GST and QST), amount in words, per-country payment slips such as the Swiss QR-bill. Someone who needs these should use accounting software.
 - E-invoices (Factur-X / ZUGFeRD, XRechnung, Peppol). They bring structured tax and party data and strict validation, and the businesses that must send them (Germany from 2027) need accounting software anyway.
 - Country rules: per-country rule sets, warnings that an invoice is missing something, checking VAT numbers.

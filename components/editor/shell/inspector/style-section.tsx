@@ -7,6 +7,7 @@ import {
   ResetColoursButton,
   SegmentedControl
 } from "~/components/editor/shell/inspector/inspector-controls";
+import { LayoutPicker } from "~/components/editor/shell/inspector/layout-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -90,6 +91,7 @@ export function StyleSection() {
 
   return (
     <InspectorSection id="style" title="Style">
+      <LayoutPicker />
       <TypeControls />
       <div className="flex flex-col gap-1.5 max-md:gap-2">
         <InspectorGroupLabel>Colours</InspectorGroupLabel>

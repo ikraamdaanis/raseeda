@@ -51,6 +51,7 @@ export type TextSettings = {
   fontFamily?: string;
   pdfFontFamily?: string;
   letterSpacing?: string;
+  uppercase?: boolean;
 };
 
 export type TableSettings = {
@@ -180,7 +181,9 @@ export type TextRole =
   | "totalsLabel"
   | "totalsValue"
   | "grandTotalLabel"
-  | "grandTotalValue";
+  | "grandTotalValue"
+  | "amountDue"
+  | "amountDueLabel";
 
 // A named look (issue #272): a layout with the type and colours that suit
 // it. Applying one sets the invoice's theme and its table's colours.
@@ -196,11 +199,17 @@ export type InvoicePreset = {
 // (components/editor/invoice-page.tsx) and for the PDF
 // (components/pdf/invoice-generator.tsx), and any layout can pick it.
 export type InvoicePartVariants = {
-  header: "title-left";
-  parties: "two-column";
-  items: "boxed";
-  totals: "right-column";
-  foot: "stacked";
+  header:
+    | "title-left"
+    | "title-details"
+    | "logo-left"
+    | "band"
+    | "title-strip"
+    | "title-only";
+  parties: "two-column" | "side-by-side" | "three-column" | "with-amount";
+  items: "boxed" | "ruled" | "card";
+  totals: "right-column" | "tinted-box" | "card-foot";
+  foot: "stacked" | "two-column";
 };
 
 // A layout's design, which the editor's page and the PDF both read to draw
@@ -216,6 +225,10 @@ export type InvoiceDesign = {
       size: number;
       weight: TextSettings["weight"];
       accent?: boolean;
+      // Played down: a quieter shade of the text colour.
+      muted?: boolean;
+      // Small capitals: upper case, spaced out. What's typed is kept as typed.
+      caps?: boolean;
     }
   >;
 };

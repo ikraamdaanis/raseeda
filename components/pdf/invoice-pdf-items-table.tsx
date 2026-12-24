@@ -1,10 +1,12 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
+import { keepWordsWhole } from "~/components/pdf/invoice-pdf-text";
 import type {
   CurrencyConversion,
   Invoice,
   InvoiceLineItemRow,
-  InvoicePaperSize
+  InvoicePaperSize,
+  InvoicePartVariants
 } from "~/types";
 import { layoutColumns } from "~/utils/layout-columns";
 import { measurePdfText } from "~/utils/measure-pdf-text";
@@ -25,14 +27,6 @@ import {
 // from the border.
 const CELL_PADDING_X = 5;
 const ROW_PADDING_X = 3;
-
-// A description wraps between words rather than hyphenating them. A word too
-// long to fit the column (a URL, say) may still break anywhere.
-const UNBREAKABLE_WORD_MAX_LENGTH = 20;
-
-function keepWordsWhole(word: string) {
-  return word.length > UNBREAKABLE_WORD_MAX_LENGTH ? Array.from(word) : [word];
-}
 
 // A header line wider than this wraps between its words rather than widening
 // its column.
@@ -61,16 +55,32 @@ function measureTableText(text: string, style: Style, part: "header" | "cell") {
   return Math.max(HEADER_LINE_MAX_WIDTH, ...wordWidths);
 }
 
+// Boxed has a border all round; ruled only the lines between rows and one
+// under the last; a card has rounder corners and no bottom ones, since the
+// totals close it.
+const TABLE_FRAMES: Record<InvoicePartVariants["items"], Style> = {
+  boxed: { borderWidth: 1, borderRadius: 4, overflow: "hidden" },
+  ruled: { borderBottomWidth: 1 },
+  card: {
+    borderWidth: 1,
+    borderTopLeftRadius: 9,
+    borderTopRightRadius: 9,
+    overflow: "hidden"
+  }
+};
+
 export function InvoicePdfItemsTable({
   invoice,
   lineItems,
   conversion,
-  hasTaxColumn
+  hasTaxColumn,
+  frame = "boxed"
 }: {
   invoice: Invoice;
   lineItems: InvoiceLineItemRow[];
   conversion: CurrencyConversion | null;
   hasTaxColumn: boolean;
+  frame?: InvoicePartVariants["items"];
 }) {
   const theme = invoice.theme;
   const labels = invoice.tableSettings.columnLabels;
@@ -115,10 +125,8 @@ export function InvoicePdfItemsTable({
     table: {
       display: "flex",
       width: "100%",
-      borderWidth: 1,
-      borderColor: invoice.tableSettings.borderColor,
-      borderRadius: 4,
-      overflow: "hidden"
+      ...TABLE_FRAMES[frame],
+      borderColor: invoice.tableSettings.borderColor
     },
     tableHeader: {
       flexDirection: "row",
