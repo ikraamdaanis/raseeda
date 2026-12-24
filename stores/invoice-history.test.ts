@@ -116,6 +116,31 @@ describe("invoice history", () => {
     expect(data().labels.subtotal).toBe("Net");
   });
 
+  it("undoes a preset in one step, theme and table colours together", () => {
+    blurAll();
+
+    const beforePreset = data();
+
+    recordHistoryAction("Preset", "page", () => {
+      store().setPreset({
+        id: "bold",
+        name: "Bold",
+        theme: { ...beforePreset.theme, font: "inter", accent: "#1f4d3a" },
+        table: { backgroundColor: "#eef3ef", borderColor: "#cdd8d1" }
+      });
+    });
+
+    expect(data().theme.accent).toBe("#1f4d3a");
+    expect(data().tableSettings.borderColor).toBe("#cdd8d1");
+    expect(data().tableSettings.columnLabels).toEqual(
+      beforePreset.tableSettings.columnLabels
+    );
+
+    undoInvoiceChange();
+
+    expect(data()).toEqual(beforePreset);
+  });
+
   it("starts a new step after a 500ms pause", () => {
     focusField("title", "Invoice title");
     store().setTitle("Q");

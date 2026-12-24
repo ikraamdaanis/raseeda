@@ -107,6 +107,7 @@
     "fontkit": "^2.0.4",
     "happy-dom": "^21.0.3",
     "knip": "^6.57.0",
+    "pdfjs-dist": "^6.5.438",
     "prettier": "^3.9.10",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-tailwindcss": "^0.8.1",

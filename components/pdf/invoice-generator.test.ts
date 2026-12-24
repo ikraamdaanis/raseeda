@@ -24,6 +24,25 @@ function pageOf(invoice: typeof invoiceDefault) {
   return page;
 }
 
+// What the page prints, in order: each part's variant is a plain function
+// component too, so calling it gives what it draws, out of its fragment.
+function printedOf(invoice: typeof invoiceDefault) {
+  return pageOf(invoice).props.children.flatMap(child => {
+    if (!isValidElement<object>(child) || typeof child.type !== "function") {
+      return [];
+    }
+
+    if (child.type === InvoicePdfPageNumber) return [child];
+
+    const part: unknown = Reflect.apply(child.type, undefined, [child.props]);
+
+    if (!isValidElement<{ children: unknown }>(part)) return [];
+    if (part.type !== Fragment) return [part];
+
+    return [part.props.children].flat().filter(drawn => isValidElement(drawn));
+  });
+}
+
 function pageSizeOf(paperSize: "A4" | "Letter") {
   return pageOf({ ...invoiceDefault, paperSize }).props.size;
 }
@@ -35,12 +54,11 @@ describe("InvoicePDF", () => {
   });
 
   it("prints a switched-on signature last, at its stored image", () => {
-    const children = pageOf({
+    const last = printedOf({
       ...invoiceDefault,
       sections: { ...DEFAULT_INVOICE_SECTIONS, signature: true },
       signature: { image: "blob:signature", caption: "Jane Doe" }
-    }).props.children.filter(child => isValidElement(child));
-    const last = children.at(-1);
+    }).at(-1);
 
     expect(isValidElement(last) && last.type).toBe(InvoicePdfSignature);
     expect(
@@ -49,25 +67,21 @@ describe("InvoicePDF", () => {
   });
 
   it("prints no signature while it's switched off", () => {
-    const children = pageOf({
+    const printed = printedOf({
       ...invoiceDefault,
       signature: { image: "blob:signature", caption: "Jane Doe" }
-    }).props.children;
+    });
 
-    expect(
-      children.some(
-        child => isValidElement(child) && child.type === InvoicePdfSignature
-      )
-    ).toBe(false);
+    expect(printed.map(drawn => drawn.type)).toContain(InvoicePdfItemsTable);
+    expect(printed.some(drawn => drawn.type === InvoicePdfSignature)).toBe(
+      false
+    );
   });
 
   it("numbers every page of a PDF that runs onto another", () => {
-    const children = pageOf(invoiceDefault).props.children;
-    const pageNumber = children.find(
-      child => isValidElement(child) && child.type === InvoicePdfPageNumber
+    expect(printedOf(invoiceDefault).map(drawn => drawn.type)).toContain(
+      InvoicePdfPageNumber
     );
-
-    expect(pageNumber).toBeDefined();
   });
 });
 

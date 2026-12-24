@@ -41,7 +41,7 @@ const INVOICE_SIZES = ["small", "medium", "large"] as const;
 // How the page is arranged (issue #272). Each one's design is in
 // consts/invoice-layouts.ts; "classic" is the layout every invoice had before
 // there was a choice.
-const INVOICE_LAYOUTS = ["classic"] as const;
+export const INVOICE_LAYOUTS = ["classic"] as const;
 
 // A new invoice starts in Schibsted Grotesk, the app's own face.
 export const DEFAULT_INVOICE_THEME = {
