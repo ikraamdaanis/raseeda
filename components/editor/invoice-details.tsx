@@ -121,12 +121,13 @@ export function InvoiceDetails({
 }: {
   arrangement?: "rows" | "stacked" | "strip";
 }) {
-  const stacked = arrangement !== "rows";
   // Measured text changes when a font loads, which nothing here reads, so the
   // compiler mustn't keep a width measured in the fallback.
-  ("use no memo");
+  "use no memo";
 
   useFontLoads();
+
+  const stacked = arrangement !== "rows";
 
   const documentType = useDocumentType();
   const placeholders = buildDetailPlaceholders(documentType);

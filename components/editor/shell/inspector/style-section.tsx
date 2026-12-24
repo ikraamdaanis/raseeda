@@ -7,6 +7,7 @@ import {
   ResetColoursButton,
   SegmentedControl
 } from "~/components/editor/shell/inspector/inspector-controls";
+import { LayoutPicker } from "~/components/editor/shell/inspector/layout-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -114,13 +115,14 @@ export function StyleSection() {
   );
 }
 
-// The font, then its weight and size, in the inspector and the phone's Style
-// tray.
+// The layout, then the font and its weight and size, in the inspector and the
+// phone's Style tray.
 export function TypeControls() {
   const { theme, setTheme, weightOptions, selectFont } = useStyleChoices();
 
   return (
     <>
+      <LayoutPicker />
       <div className="flex flex-col gap-1.5">
         <InspectorGroupLabel>Font</InspectorGroupLabel>
         <FontMenu value={theme.font} onChange={selectFont} />
