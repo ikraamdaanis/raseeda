@@ -11,6 +11,7 @@ import {
 } from "~/consts/document-types";
 import { useFontLoads } from "~/hooks/use-font-loads";
 import { useIsPreview, useShownSections } from "~/hooks/use-shown-sections";
+import { cn } from "~/lib/utils";
 import {
   useDetailsSlice,
   useDocumentType,
@@ -111,7 +112,9 @@ export function useDetailRows() {
   );
 }
 
-export function InvoiceDetails() {
+// In rows, each label sits left of its value in a column as wide as the
+// widest; stacked, each label sits over its value.
+export function InvoiceDetails({ stacked = false }: { stacked?: boolean }) {
   // Measured text changes when a font loads, which nothing here reads, so the
   // compiler mustn't keep a width measured in the fallback.
   "use no memo";
@@ -140,13 +143,16 @@ export function InvoiceDetails() {
     }) * PX_PER_PT;
 
   return (
-    <div data-field-area="details" className="flex flex-col">
+    <div
+      data-field-area="details"
+      className={cn("flex flex-col", stacked && "w-full gap-3")}
+    >
       {rows.map(row => (
         <DetailRow
           key={row.id}
           row={row}
           placeholders={placeholders[row.id]}
-          labelWidth={labelWidth}
+          labelWidth={stacked ? null : labelWidth}
         />
       ))}
       <AddPartSlot
@@ -241,7 +247,8 @@ function DetailRow({
 }: {
   row: InvoiceDetailRow;
   placeholders: { label: string; value: string };
-  labelWidth: number;
+  // Null when the label sits over its value.
+  labelWidth: number | null;
 }) {
   const { setSection } = useSectionsSlice();
   const theme = useTheme();
@@ -256,7 +263,12 @@ function DetailRow({
   });
 
   return (
-    <div className="group/optional relative flex items-center">
+    <div
+      className={cn(
+        "group/optional relative flex",
+        labelWidth === null ? "flex-col" : "items-center"
+      )}
+    >
       {section && (
         <RemoveSectionButton
           label={`Hide ${section.name}`}
@@ -266,7 +278,7 @@ function DetailRow({
       )}
       <div
         className="flex shrink-0 items-center"
-        style={{ ...labelStyle, width: labelWidth }}
+        style={{ ...labelStyle, width: labelWidth ?? undefined }}
       >
         <InvoiceInput
           aria-label={`${placeholders.label} field label`}

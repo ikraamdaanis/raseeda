@@ -30,5 +30,18 @@ export const PRESETS: InvoicePreset[] = [
       textColor: "#111111"
     },
     table: { backgroundColor: "#ffffff", borderColor: "#e6e6e6" }
+  },
+  {
+    id: "columns",
+    name: "Columns",
+    theme: {
+      layout: "columns",
+      font: "geist",
+      fontWeight: "Normal",
+      size: "medium",
+      accent: "#16181d",
+      textColor: "#16181d"
+    },
+    table: { backgroundColor: "#ffffff", borderColor: "#e4e5e8" }
   }
 ];

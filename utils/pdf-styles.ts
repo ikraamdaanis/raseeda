@@ -45,7 +45,8 @@ function pdfStyle(settings: Partial<TextSettings>, overrides?: Style): Style {
     fontFamily: settings.pdfFontFamily ?? settings.fontFamily,
     letterSpacing: settings.letterSpacing?.endsWith("em")
       ? parseFloat(settings.letterSpacing) * fontSize
-      : settings.letterSpacing
+      : settings.letterSpacing,
+    textTransform: settings.uppercase ? "uppercase" : undefined
   };
 
   return overrides ? { ...base, ...overrides } : base;

@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import {
   InvoicePdfClient,
   InvoicePdfColumns,
-  InvoicePdfDetailRows
+  InvoicePdfDetailRows,
+  InvoicePdfThreeColumns
 } from "~/components/pdf/invoice-pdf-details";
 import {
   InvoicePdfHeader,
@@ -100,6 +101,15 @@ function TitleDetailsHeader({ invoice, model }: PartProps) {
   );
 }
 
+// The logo on the left, the title against the right margin.
+function LogoLeftHeader({ invoice }: PartProps) {
+  return (
+    <InvoicePdfHeader invoice={invoice} logoSide="left">
+      <InvoicePdfTitle invoice={invoice} />
+    </InvoicePdfHeader>
+  );
+}
+
 function TwoColumnParties({ invoice, model }: PartProps) {
   return (
     <InvoicePdfColumns
@@ -143,6 +153,22 @@ function BoxedItems({ invoice, model }: PartProps) {
       conversion={model.conversion}
       hasTaxColumn={model.hasTaxColumn}
     />
+  );
+}
+
+// The seller, the client and the details, a column each, every detail's
+// label over its value.
+function ThreeColumnParties({ invoice, model }: PartProps) {
+  return (
+    <InvoicePdfThreeColumns>
+      <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
+      <InvoicePdfClient invoice={invoice} />
+      <InvoicePdfDetailRows
+        invoice={invoice}
+        detailRows={model.detailRows}
+        stacked
+      />
+    </InvoicePdfThreeColumns>
   );
 }
 
@@ -247,12 +273,20 @@ const partStyles = StyleSheet.create({
 const HEADERS: Record<
   InvoicePartVariants["header"],
   (props: PartProps) => ReactNode
-> = { "title-left": TitleLeftHeader, "title-details": TitleDetailsHeader };
+> = {
+  "title-left": TitleLeftHeader,
+  "title-details": TitleDetailsHeader,
+  "logo-left": LogoLeftHeader
+};
 
 const PARTIES: Record<
   InvoicePartVariants["parties"],
   (props: PartProps) => ReactNode
-> = { "two-column": TwoColumnParties, "side-by-side": SideBySideParties };
+> = {
+  "two-column": TwoColumnParties,
+  "side-by-side": SideBySideParties,
+  "three-column": ThreeColumnParties
+};
 
 const ITEMS: Record<
   InvoicePartVariants["items"],

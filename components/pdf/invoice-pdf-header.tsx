@@ -2,6 +2,7 @@ import { Image as PDFImage, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import { PdfMultilineText } from "~/components/pdf/invoice-pdf-text";
 import type { Invoice } from "~/types";
+import { getRoleSettings } from "~/utils/get-role-settings";
 import { getPrintedLanguage, getPrintedWord } from "~/utils/label-preset";
 import { PDF_ROW_LINE_HEIGHT, pdfRoleStyle } from "~/utils/pdf-styles";
 import { getPrintedSections } from "~/utils/section-visibility";
@@ -25,8 +26,18 @@ const styles = StyleSheet.create({
     height: 96,
     objectFit: "cover",
     borderRadius: 4,
-    backgroundColor: "#FFF3E8",
+    backgroundColor: "#FFF3E8"
+  },
+  logoRight: {
     marginLeft: 24
+  },
+  logoLeft: {
+    marginRight: 24
+  },
+  headerLogoLeft: {
+    marginBottom: 7.5,
+    flexDirection: "row",
+    alignItems: "center"
   },
   titleRow: {
     flexDirection: "row",
@@ -51,10 +62,16 @@ const styles = StyleSheet.create({
 // The title, with the PAID stamp beside it when that prints.
 export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
   const theme = invoice.theme;
+  // A title set against the right margin needs the row's whole width to move
+  // across; one on the left keeps its own, so the stamp stays beside it.
+  const titleFill =
+    getRoleSettings(theme, "title").align === "left" ? undefined : { flex: 1 };
 
   return (
     <View style={styles.titleRow}>
-      <Text style={pdfRoleStyle(theme, "title")}>{invoice.title}</Text>
+      <Text style={pdfRoleStyle(theme, "title", titleFill)}>
+        {invoice.title}
+      </Text>
       {getPrintedSections(invoice).paidStamp && (
         <View style={{ ...styles.paidStamp, borderColor: theme.accent }}>
           <Text
@@ -103,25 +120,51 @@ export function InvoicePdfParty({
   );
 }
 
-// The logo, when it prints.
-export function InvoicePdfLogo({ invoice }: { invoice: Invoice }) {
+// The logo, when it prints, on the side of the header it's given.
+function InvoicePdfLogo({
+  invoice,
+  side
+}: {
+  invoice: Invoice;
+  side: "left" | "right";
+}) {
   if (!getPrintedSections(invoice).logo || !invoice.image) return null;
 
-  return <PDFImage src={invoice.image} style={styles.logo} />;
+  return (
+    <PDFImage
+      src={invoice.image}
+      style={[
+        styles.logo,
+        side === "left" ? styles.logoLeft : styles.logoRight
+      ]}
+    />
+  );
 }
 
-// A header's two sides: what it says on the left, the logo on the right.
+// A header's two sides: what it says and the logo, which sits on the right
+// unless the layout puts it on the left.
 export function InvoicePdfHeader({
   invoice,
+  logoSide = "right",
   children
 }: {
   invoice: Invoice;
+  logoSide?: "left" | "right";
   children: ReactNode;
 }) {
+  if (logoSide === "left") {
+    return (
+      <View style={styles.headerLogoLeft}>
+        <InvoicePdfLogo invoice={invoice} side="left" />
+        <View style={styles.headerContent}>{children}</View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.header}>
       <View style={styles.headerContent}>{children}</View>
-      <InvoicePdfLogo invoice={invoice} />
+      <InvoicePdfLogo invoice={invoice} side="right" />
     </View>
   );
 }

@@ -17,7 +17,8 @@ export function getTextStyles({
     fontVariantNumeric: settings.fontFamily?.includes("mono")
       ? "tabular-nums"
       : undefined,
-    letterSpacing: settings.letterSpacing || undefined
+    letterSpacing: settings.letterSpacing || undefined,
+    textTransform: settings.uppercase ? "uppercase" : undefined
   };
 
   if (remove.includes("color")) {

@@ -102,5 +102,67 @@ export const LAYOUTS: Record<InvoiceLayout, InvoiceDesign> = {
       grandTotalValue: { align: "right", size: 14, weight: "Semibold" },
       amountDue: { align: "left", size: 24, weight: "Semibold" }
     }
+  },
+  // The logo on the left and the title on the right, then the two parties and
+  // the details in three columns under small capitals (issue #273).
+  columns: {
+    parts: {
+      header: "logo-left",
+      parties: "three-column",
+      items: "ruled",
+      totals: "right-column",
+      foot: "two-column"
+    },
+    roles: {
+      title: { align: "right", size: 20, weight: "Semibold", accent: true },
+      sectionLabel: {
+        align: "left",
+        size: 11,
+        weight: "Normal",
+        muted: true,
+        caps: true
+      },
+      sectionContent: { align: "left", size: 14, weight: "Normal" },
+      termsContent: { align: "left", size: 13, weight: "Normal" },
+      detailLabel: {
+        align: "right",
+        size: 11,
+        weight: "Normal",
+        muted: true,
+        caps: true
+      },
+      detailValue: { align: "right", size: 14, weight: "Normal" },
+      tableHeaderLeft: {
+        align: "left",
+        size: 12,
+        weight: "Normal",
+        muted: true
+      },
+      tableHeaderCenter: {
+        align: "center",
+        size: 12,
+        weight: "Normal",
+        muted: true
+      },
+      tableHeaderRight: {
+        align: "right",
+        size: 12,
+        weight: "Normal",
+        muted: true
+      },
+      tableRowLeft: { align: "left", size: 14, weight: "Medium" },
+      tableRowCenter: { align: "center", size: 14, weight: "Normal" },
+      tableRowRight: { align: "right", size: 14, weight: "Normal" },
+      totalsLabel: { align: "right", size: 14, weight: "Normal" },
+      totalsValue: { align: "right", size: 14, weight: "Normal" },
+      grandTotalLabel: { align: "right", size: 16, weight: "Semibold" },
+      grandTotalValue: {
+        align: "right",
+        size: 24,
+        weight: "Semibold",
+        accent: true
+      },
+      amountDue: { align: "left", size: 24, weight: "Semibold" }
+    }
   }
 };

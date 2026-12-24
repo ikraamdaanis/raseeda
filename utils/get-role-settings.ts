@@ -24,6 +24,9 @@ const SIZE_FACTOR: Record<InvoiceTheme["size"], number> = {
   large: 1.15
 };
 
+// Small capitals are set wider apart, whatever the font's own tracking.
+const CAPS_LETTER_SPACING = "0.08em";
+
 function resolveRoleWeight(
   theme: InvoiceTheme,
   roleWeight: TextSettings["weight"]
@@ -61,6 +64,7 @@ export function getRoleSettings(
         : theme.textColor,
     fontFamily: font.cssFamily,
     pdfFontFamily: font.pdfFamily,
-    letterSpacing: font.letterSpacing
+    letterSpacing: base.caps ? CAPS_LETTER_SPACING : font.letterSpacing,
+    uppercase: base.caps
   };
 }

@@ -51,6 +51,7 @@ export type TextSettings = {
   fontFamily?: string;
   pdfFontFamily?: string;
   letterSpacing?: string;
+  uppercase?: boolean;
 };
 
 export type TableSettings = {
@@ -197,8 +198,8 @@ export type InvoicePreset = {
 // (components/editor/invoice-page.tsx) and for the PDF
 // (components/pdf/invoice-generator.tsx), and any layout can pick it.
 export type InvoicePartVariants = {
-  header: "title-left" | "title-details";
-  parties: "two-column" | "side-by-side";
+  header: "title-left" | "title-details" | "logo-left";
+  parties: "two-column" | "side-by-side" | "three-column";
   items: "boxed" | "ruled";
   totals: "right-column";
   foot: "stacked" | "two-column";
@@ -219,6 +220,8 @@ export type InvoiceDesign = {
       accent?: boolean;
       // Played down: a quieter shade of the text colour.
       muted?: boolean;
+      // Small capitals: upper case, spaced out. What's typed is kept as typed.
+      caps?: boolean;
     }
   >;
 };

@@ -70,6 +70,18 @@ function TitleDetailsHeader() {
   );
 }
 
+// The logo on the left, the title against the right margin.
+function LogoLeftHeader() {
+  return (
+    <div className="flex flex-row items-center justify-between gap-4">
+      <InvoiceImage />
+      <div className="min-w-0 flex-1">
+        <InvoiceTitle />
+      </div>
+    </div>
+  );
+}
+
 function TwoColumnParties() {
   return (
     <div
@@ -106,6 +118,24 @@ function SideBySideParties() {
       </div>
       <InvoiceAmountLine />
     </>
+  );
+}
+
+// The seller, the client and the details, a column each, every detail's
+// label over its value.
+function ThreeColumnParties() {
+  return (
+    <div
+      className="mt-10 grid grid-cols-3 items-start"
+      style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
+    >
+      <InvoiceSellerDetails />
+      <div className="flex min-w-0 flex-col gap-4">
+        <InvoiceClientDetails />
+        <InvoiceShipping />
+      </div>
+      <InvoiceDetails stacked />
+    </div>
   );
 }
 
@@ -147,12 +177,14 @@ function TwoColumnFoot() {
 
 const HEADERS: Record<InvoicePartVariants["header"], () => ReactNode> = {
   "title-left": TitleLeftHeader,
-  "title-details": TitleDetailsHeader
+  "title-details": TitleDetailsHeader,
+  "logo-left": LogoLeftHeader
 };
 
 const PARTIES: Record<InvoicePartVariants["parties"], () => ReactNode> = {
   "two-column": TwoColumnParties,
-  "side-by-side": SideBySideParties
+  "side-by-side": SideBySideParties,
+  "three-column": ThreeColumnParties
 };
 
 const ITEMS: Record<InvoicePartVariants["items"], () => ReactNode> = {

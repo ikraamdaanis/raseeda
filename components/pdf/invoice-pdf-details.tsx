@@ -36,6 +36,16 @@ const styles = StyleSheet.create({
   detailsValue: {
     flex: 1,
     lineHeight: PDF_ROW_LINE_HEIGHT
+  },
+  // The editor's 12px between stacked details, at the PDF's 0.75 scale.
+  stackedRows: {
+    gap: 9
+  },
+  threeColumns: {
+    marginTop: 22.5,
+    marginBottom: 20,
+    flexDirection: "row",
+    gap: DETAILS_COLUMN_GAP
   }
 });
 
@@ -43,10 +53,13 @@ const styles = StyleSheet.create({
 // one column as wide as the widest.
 export function InvoicePdfDetailRows({
   invoice,
-  detailRows
+  detailRows,
+  stacked = false
 }: {
   invoice: Invoice;
   detailRows: InvoiceDetailRow[];
+  // Each label over its value, rather than left of it.
+  stacked?: boolean;
 }) {
   const theme = invoice.theme;
   // Optional detail rows (PO number, service period) only appear once filled;
@@ -63,6 +76,26 @@ export function InvoicePdfDetailRows({
     paperSize: invoice.paperSize,
     measure: label => measurePdfText(label, labelStyle)
   });
+
+  if (stacked) {
+    return (
+      <View style={styles.stackedRows}>
+        {visibleDetailRows.map(row => (
+          <View key={row.id}>
+            <Text style={labelStyle}>{row.label}</Text>
+            <Text
+              style={{
+                lineHeight: PDF_ROW_LINE_HEIGHT,
+                ...pdfRoleStyle(theme, "detailValue")
+              }}
+            >
+              {row.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
 
   return (
     <View>
@@ -111,6 +144,23 @@ export function InvoicePdfColumns({
         <View style={styles.column}>{left}</View>
         <View style={styles.column}>{right}</View>
       </View>
+    </View>
+  );
+}
+
+// Three columns side by side under the header.
+export function InvoicePdfThreeColumns({
+  children
+}: {
+  children: ReactNode[];
+}) {
+  return (
+    <View style={styles.threeColumns}>
+      {children.map((column, index) => (
+        <View key={index} style={styles.column}>
+          {column}
+        </View>
+      ))}
     </View>
   );
 }
