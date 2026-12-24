@@ -411,3 +411,13 @@ export function useMoneyFormat(): MoneyFormat {
 export function useInvoiceData(): Invoice {
   return useInvoiceStore(useShallow(selectInvoiceData));
 }
+
+// The table's two colours, which a layout's card also takes.
+export function useTableColours() {
+  return useInvoiceStore(
+    useShallow(state => ({
+      backgroundColor: state.tableSettings.backgroundColor,
+      borderColor: state.tableSettings.borderColor
+    }))
+  );
+}

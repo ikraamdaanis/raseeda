@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { InvoiceAmountLine } from "~/components/editor/invoice-amount-line";
+import {
+  InvoiceAmountBlock,
+  InvoiceAmountLine
+} from "~/components/editor/invoice-amount-line";
 import { InvoiceClientDetails } from "~/components/editor/invoice-client-details";
 import { InvoiceDetails } from "~/components/editor/invoice-details";
 import { InvoiceExchangeRate } from "~/components/editor/invoice-exchange-rate";
@@ -14,9 +17,16 @@ import {
 import { InvoiceSellerDetails } from "~/components/editor/invoice-seller-details";
 import { InvoiceShipping } from "~/components/editor/invoice-shipping";
 import { InvoiceTitle } from "~/components/editor/invoice-title";
-import { useLayoutParts } from "~/stores/invoice-selectors";
+import { useIsPreview } from "~/hooks/use-shown-sections";
+import { cn } from "~/lib/utils";
+import {
+  useLayoutParts,
+  useTableColours,
+  useTheme
+} from "~/stores/invoice-selectors";
 import type { InvoicePartVariants } from "~/types";
 import { DETAILS_COLUMN_GAP } from "~/utils/detail-label-width";
+import { getTintColour } from "~/utils/muted-colour";
 import { PX_PER_PT } from "~/utils/pdf-styles";
 
 // The editor's page, arranged as the invoice's layout says (issue #272): each
@@ -82,6 +92,50 @@ function LogoLeftHeader() {
   );
 }
 
+// A wash of the accent colour from the page's top and side edges, holding the
+// logo, then the title with what is owed beside it.
+function BandHeader() {
+  const { accent } = useTheme();
+
+  return (
+    <div
+      className="-mx-[40pt] -mt-[40pt] flex flex-col gap-8 px-[40pt] pt-[40pt] pb-8"
+      style={{ backgroundColor: getTintColour(accent) }}
+    >
+      <InvoiceImage />
+      <div className="flex items-end justify-between gap-6">
+        <div className="min-w-0 flex-1">
+          <InvoiceTitle />
+        </div>
+        <InvoiceAmountBlock />
+      </div>
+    </div>
+  );
+}
+
+// The title with the logo on the right, then the details in a strip across
+// the page.
+function TitleStripHeader() {
+  return (
+    <div className="flex flex-col gap-5">
+      <TitleOnlyHeader />
+      <InvoiceDetails arrangement="strip" />
+    </div>
+  );
+}
+
+// The title with the logo on the right.
+function TitleOnlyHeader() {
+  return (
+    <div className="flex flex-row items-start justify-between gap-4">
+      <div className="min-w-0 flex-1">
+        <InvoiceTitle />
+      </div>
+      <InvoiceImage />
+    </div>
+  );
+}
+
 function TwoColumnParties() {
   return (
     <div
@@ -134,7 +188,25 @@ function ThreeColumnParties() {
         <InvoiceClientDetails />
         <InvoiceShipping />
       </div>
-      <InvoiceDetails stacked />
+      <InvoiceDetails arrangement="stacked" />
+    </div>
+  );
+}
+
+// The seller and the client side by side, what is owed against the right
+// margin.
+function PartiesWithAmount() {
+  return (
+    <div
+      className="mt-8 grid grid-cols-[1fr_1fr_auto] items-start"
+      style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
+    >
+      <InvoiceSellerDetails />
+      <div className="flex min-w-0 flex-col gap-4">
+        <InvoiceClientDetails />
+        <InvoiceShipping />
+      </div>
+      <InvoiceAmountBlock />
     </div>
   );
 }
@@ -144,6 +216,47 @@ function RightColumnTotals() {
     <>
       <InvoicePricing />
       <InvoiceExchangeRate />
+      <InvoiceTotalsSlot />
+    </>
+  );
+}
+
+// The totals in a rounded box in a wash of the accent colour.
+function TintedBoxTotals() {
+  const { accent } = useTheme();
+
+  return (
+    <>
+      <div
+        className="mt-4 ml-auto w-fit max-w-full rounded-lg px-4 py-3"
+        style={{ backgroundColor: getTintColour(accent) }}
+      >
+        <InvoicePricing />
+        <InvoiceExchangeRate />
+      </div>
+      <InvoiceTotalsSlot />
+    </>
+  );
+}
+
+// The totals as the foot of the items' card: joined to the table in Preview,
+// a box of its own under the Add item row while editing.
+function CardFootTotals() {
+  const { backgroundColor, borderColor } = useTableColours();
+  const isPreview = useIsPreview();
+
+  return (
+    <>
+      <div
+        className={cn(
+          "border px-4 py-3",
+          isPreview ? "rounded-b-xl border-t-0" : "rounded-xl"
+        )}
+        style={{ backgroundColor, borderColor }}
+      >
+        <InvoicePricing />
+        <InvoiceExchangeRate />
+      </div>
       <InvoiceTotalsSlot />
     </>
   );
@@ -178,22 +291,29 @@ function TwoColumnFoot() {
 const HEADERS: Record<InvoicePartVariants["header"], () => ReactNode> = {
   "title-left": TitleLeftHeader,
   "title-details": TitleDetailsHeader,
-  "logo-left": LogoLeftHeader
+  "logo-left": LogoLeftHeader,
+  band: BandHeader,
+  "title-strip": TitleStripHeader,
+  "title-only": TitleOnlyHeader
 };
 
 const PARTIES: Record<InvoicePartVariants["parties"], () => ReactNode> = {
   "two-column": TwoColumnParties,
   "side-by-side": SideBySideParties,
-  "three-column": ThreeColumnParties
+  "three-column": ThreeColumnParties,
+  "with-amount": PartiesWithAmount
 };
 
 const ITEMS: Record<InvoicePartVariants["items"], () => ReactNode> = {
   boxed: InvoiceLineItems,
-  ruled: InvoiceLineItems
+  ruled: InvoiceLineItems,
+  card: InvoiceLineItems
 };
 
 const TOTALS: Record<InvoicePartVariants["totals"], () => ReactNode> = {
-  "right-column": RightColumnTotals
+  "right-column": RightColumnTotals,
+  "tinted-box": TintedBoxTotals,
+  "card-foot": CardFootTotals
 };
 
 const FEET: Record<InvoicePartVariants["foot"], () => ReactNode> = {

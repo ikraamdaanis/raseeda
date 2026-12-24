@@ -115,18 +115,20 @@ export function InvoicePdfParty({
         style={pdfRoleStyle(theme, "sectionContent", {
           lineHeight: PDF_ROW_LINE_HEIGHT
         })}
+        wholeWords
       />
     </View>
   );
 }
 
-// The logo, when it prints, on the side of the header it's given.
-function InvoicePdfLogo({
+// The logo, when it prints, on the side of the header it's given, or with no
+// margin of its own.
+export function InvoicePdfLogo({
   invoice,
   side
 }: {
   invoice: Invoice;
-  side: "left" | "right";
+  side?: "left" | "right";
 }) {
   if (!getPrintedSections(invoice).logo || !invoice.image) return null;
 
@@ -135,8 +137,9 @@ function InvoicePdfLogo({
       src={invoice.image}
       style={[
         styles.logo,
-        side === "left" ? styles.logoLeft : styles.logoRight
-      ]}
+        side === "left" && styles.logoLeft,
+        side === "right" && styles.logoRight
+      ].filter(style => !!style)}
     />
   );
 }

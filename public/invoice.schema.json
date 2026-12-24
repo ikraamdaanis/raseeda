@@ -553,7 +553,11 @@
           "type": "string",
           "enum": [
             "classic",
-            "ledger"
+            "ledger",
+            "columns",
+            "band",
+            "strip",
+            "card"
           ],
           "description": "How the page is arranged"
         },

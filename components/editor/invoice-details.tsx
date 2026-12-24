@@ -30,6 +30,7 @@ import { formatServicePeriod } from "~/utils/format-invoice-date";
 import { getRoleSettings } from "~/utils/get-role-settings";
 import { getTextStyles } from "~/utils/get-text-styles";
 import { measureTextWidth } from "~/utils/measure-text-width";
+import { getTintColour } from "~/utils/muted-colour";
 import {
   dueDateForNewInvoiceDate,
   getPaymentTermsOptions
@@ -113,11 +114,17 @@ export function useDetailRows() {
 }
 
 // In rows, each label sits left of its value in a column as wide as the
-// widest; stacked, each label sits over its value.
-export function InvoiceDetails({ stacked = false }: { stacked?: boolean }) {
+// widest; stacked, each label sits over its value; in a strip, the stacked
+// details run across the page, four to a line, on a wash of the text colour.
+export function InvoiceDetails({
+  arrangement = "rows"
+}: {
+  arrangement?: "rows" | "stacked" | "strip";
+}) {
+  const stacked = arrangement !== "rows";
   // Measured text changes when a font loads, which nothing here reads, so the
   // compiler mustn't keep a width measured in the fallback.
-  "use no memo";
+  ("use no memo");
 
   useFontLoads();
 
@@ -145,7 +152,17 @@ export function InvoiceDetails({ stacked = false }: { stacked?: boolean }) {
   return (
     <div
       data-field-area="details"
-      className={cn("flex flex-col", stacked && "w-full gap-3")}
+      className={cn(
+        arrangement === "strip"
+          ? "grid grid-cols-4 gap-x-4 gap-y-3 rounded-lg px-4 py-3"
+          : "flex flex-col",
+        arrangement === "stacked" && "w-full gap-3"
+      )}
+      style={
+        arrangement === "strip"
+          ? { backgroundColor: getTintColour(theme.textColor, "soft") }
+          : undefined
+      }
     >
       {rows.map(row => (
         <DetailRow
@@ -158,7 +175,7 @@ export function InvoiceDetails({ stacked = false }: { stacked?: boolean }) {
       <AddPartSlot
         areaName="details"
         parts={addableParts}
-        className="-mx-1 mt-1"
+        className={cn("-mx-1 mt-1", arrangement === "strip" && "self-end")}
       />
     </div>
   );

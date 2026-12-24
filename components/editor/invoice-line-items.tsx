@@ -435,7 +435,7 @@ export function InvoiceLineItems() {
     setTableSettings
   } = useLineItemsSlice();
   const theme = useTheme();
-  const isRuled = useLayoutParts().items === "ruled";
+  const frame = useLayoutParts().items;
   const isPreview = useIsPreview();
   const money = useMoneyFormat();
   // Worked out once for the table, so each row doesn't go over every line.
@@ -454,7 +454,11 @@ export function InvoiceLineItems() {
         aria-label="Invoice line items"
         className={cn(
           "line-items-container flex flex-col",
-          isRuled ? "border-b" : "rounded-surface border"
+          frame === "ruled" && "border-b",
+          frame === "boxed" && "rounded-surface border",
+          // A card's foot is the totals, joined on in Preview.
+          frame === "card" &&
+            (isPreview ? "rounded-t-xl border" : "rounded-xl border")
         )}
         style={
           {
@@ -486,7 +490,7 @@ export function InvoiceLineItems() {
         </div>
       </div>
       {isPreview ? (
-        <div aria-hidden="true" className="my-1.5 h-8" />
+        frame !== "card" && <div aria-hidden="true" className="my-1.5 h-8" />
       ) : (
         <AddItemButton addItem={addItem} />
       )}
@@ -509,6 +513,7 @@ function TableHeader({
   const taxLabel = useInvoiceStore(state => state.labels.tax);
   const hasTax = useInvoiceStore(printsTax);
   const isPreview = useIsPreview();
+  const isCard = useLayoutParts().items === "card";
 
   function getPrintedLabel(column: LineItemColumnConfig) {
     return getPrintedColumnLabel({
@@ -541,7 +546,10 @@ function TableHeader({
   return (
     <div
       role="row"
-      className="grid items-start gap-2 rounded-t-sm font-medium"
+      className={cn(
+        "grid items-start gap-2 font-medium",
+        isCard ? "rounded-t-[11px]" : "rounded-t-sm"
+      )}
       style={{
         backgroundColor: tableSettings.backgroundColor,
         borderColor: tableSettings.borderColor,

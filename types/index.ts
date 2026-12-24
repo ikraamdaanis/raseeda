@@ -182,7 +182,8 @@ export type TextRole =
   | "totalsValue"
   | "grandTotalLabel"
   | "grandTotalValue"
-  | "amountDue";
+  | "amountDue"
+  | "amountDueLabel";
 
 // A named look (issue #272): a layout with the type and colours that suit
 // it. Applying one sets the invoice's theme and its table's colours.
@@ -198,10 +199,16 @@ export type InvoicePreset = {
 // (components/editor/invoice-page.tsx) and for the PDF
 // (components/pdf/invoice-generator.tsx), and any layout can pick it.
 export type InvoicePartVariants = {
-  header: "title-left" | "title-details" | "logo-left";
-  parties: "two-column" | "side-by-side" | "three-column";
-  items: "boxed" | "ruled";
-  totals: "right-column";
+  header:
+    | "title-left"
+    | "title-details"
+    | "logo-left"
+    | "band"
+    | "title-strip"
+    | "title-only";
+  parties: "two-column" | "side-by-side" | "three-column" | "with-amount";
+  items: "boxed" | "ruled" | "card";
+  totals: "right-column" | "tinted-box" | "card-foot";
   foot: "stacked" | "two-column";
 };
 

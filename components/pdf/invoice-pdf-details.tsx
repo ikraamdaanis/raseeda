@@ -7,6 +7,7 @@ import {
   getDetailLabelWidth
 } from "~/utils/detail-label-width";
 import { measurePdfText } from "~/utils/measure-pdf-text";
+import { getTintColour } from "~/utils/muted-colour";
 import { PDF_ROW_LINE_HEIGHT, pdfRoleStyle } from "~/utils/pdf-styles";
 import { getPrintedSections } from "~/utils/section-visibility";
 
@@ -41,6 +42,19 @@ const styles = StyleSheet.create({
   stackedRows: {
     gap: 9
   },
+  // Four to a line: a quarter of the strip each, less the gaps' share.
+  strip: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    rowGap: 9
+  },
+  stripCell: {
+    width: "25%",
+    paddingRight: 9
+  },
   threeColumns: {
     marginTop: 22.5,
     marginBottom: 20,
@@ -54,12 +68,14 @@ const styles = StyleSheet.create({
 export function InvoicePdfDetailRows({
   invoice,
   detailRows,
-  stacked = false
+  arrangement = "rows"
 }: {
   invoice: Invoice;
   detailRows: InvoiceDetailRow[];
-  // Each label over its value, rather than left of it.
-  stacked?: boolean;
+  // In rows, each label sits left of its value; stacked, over it; in a strip,
+  // the stacked details run across the page, four to a line, on a wash of the
+  // text colour.
+  arrangement?: "rows" | "stacked" | "strip";
 }) {
   const theme = invoice.theme;
   // Optional detail rows (PO number, service period) only appear once filled;
@@ -77,11 +93,23 @@ export function InvoicePdfDetailRows({
     measure: label => measurePdfText(label, labelStyle)
   });
 
-  if (stacked) {
+  if (arrangement !== "rows") {
     return (
-      <View style={styles.stackedRows}>
+      <View
+        style={
+          arrangement === "strip"
+            ? [
+                styles.strip,
+                { backgroundColor: getTintColour(theme.textColor, "soft") }
+              ]
+            : styles.stackedRows
+        }
+      >
         {visibleDetailRows.map(row => (
-          <View key={row.id}>
+          <View
+            key={row.id}
+            style={arrangement === "strip" ? styles.stripCell : undefined}
+          >
             <Text style={labelStyle}>{row.label}</Text>
             <Text
               style={{

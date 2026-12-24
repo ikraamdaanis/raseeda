@@ -44,6 +44,24 @@ const styles = StyleSheet.create({
   exchangeRate: {
     marginTop: 6,
     textAlign: "right"
+  },
+  cardFoot: {
+    alignItems: "flex-end",
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 9,
+    borderBottomRightRadius: 9,
+    paddingHorizontal: 12,
+    paddingTop: 9,
+    paddingBottom: 4
+  },
+  // The editor's box at the PDF's 0.75 scale; the last row's own margin
+  // makes up the rest of the bottom.
+  box: {
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingTop: 9,
+    paddingBottom: 4
   }
 });
 
@@ -52,18 +70,43 @@ const styles = StyleSheet.create({
 export function InvoicePdfTotals({
   invoice,
   summaryRows,
-  conversion
+  conversion,
+  boxColour,
+  isCardFoot = false
 }: {
   invoice: Invoice;
   summaryRows: InvoiceSummaryRow[];
   conversion: CurrencyConversion | null;
+  // Given, the rows sit in a rounded box of this colour.
+  boxColour?: string;
+  // The foot of the items' card: the table's colours, joined to its last row.
+  isCardFoot?: boolean;
 }) {
   const theme = invoice.theme;
   const rows = summaryRows.filter(row => row.isVisible);
 
   return (
-    <View style={styles.totalSection} wrap={false}>
-      <View style={styles.columns}>
+    <View
+      style={
+        isCardFoot
+          ? [
+              styles.cardFoot,
+              {
+                backgroundColor: invoice.tableSettings.backgroundColor,
+                borderColor: invoice.tableSettings.borderColor
+              }
+            ]
+          : styles.totalSection
+      }
+      wrap={false}
+    >
+      <View
+        style={
+          boxColour
+            ? [styles.columns, styles.box, { backgroundColor: boxColour }]
+            : styles.columns
+        }
+      >
         <View style={styles.labels}>
           {rows.map(row => (
             <Text
