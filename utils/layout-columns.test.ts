@@ -205,3 +205,53 @@ describe("layoutColumns", () => {
     expect(layout.columns.map(column => column.id)).toEqual(["amount"]);
   });
 });
+
+describe("a long unit", () => {
+  const LONG_UNIT = "per calendar month, billed in advance each quarter";
+  const rows = [{ ...ROWS[0], unit: LONG_UNIT }, ROWS[1]];
+
+  function layOut(tableWidth: number) {
+    return layoutColumns({
+      columns: { quantityAndPrice: true, unit: true, tax: false },
+      rows,
+      labels: LABELS,
+      conversion: null,
+      tableWidth,
+      measure
+    });
+  }
+
+  it("wraps rather than taking the room the figures need (issue #317)", () => {
+    const tableWidth = 100;
+    const layout = layOut(tableWidth);
+    const widths = getWidths(layout);
+
+    expect(layout.figuresWidth).toBeLessThanOrEqual(tableWidth * 0.85);
+    expect(widths.unitPrice).toBe(bare("Price".length * 2));
+    expect(widths.amount).toBe(bare("Amount".length * 2));
+    expect(widths.unit).toBeLessThan(bare(LONG_UNIT.length));
+  });
+
+  it("is never narrower than its longest word", () => {
+    expect(getWidths(layOut(40)).unit).toBe(bare("calendar".length));
+  });
+
+  it("breaks a word longer than its share of the table", () => {
+    const layout = layoutColumns({
+      columns: { quantityAndPrice: true, unit: true, tax: false },
+      rows: [{ ...ROWS[0], unit: "per-calendar-month/billed-in-advance" }],
+      labels: LABELS,
+      conversion: null,
+      tableWidth: 100,
+      measure
+    });
+
+    expect(getWidths(layout).unit).toBe(bare(15));
+  });
+
+  it("keeps its line where the table has the room", () => {
+    expect(getWidths(layOut(400)).unit).toBeGreaterThanOrEqual(
+      bare(LONG_UNIT.length)
+    );
+  });
+});

@@ -9,6 +9,7 @@ import type { Invoice } from "~/types";
 import { getRoleSettings } from "~/utils/get-role-settings";
 import { getPrintedLanguage, getPrintedWord } from "~/utils/label-preset";
 import { measurePdfText } from "~/utils/measure-pdf-text";
+import { withFallbackFonts } from "~/utils/pdf-fallback-fonts";
 import { breakToFit } from "~/utils/pdf-line-breaks";
 import {
   PDF_PAGE_PADDING,
@@ -140,7 +141,7 @@ export function InvoicePdfTitle({
   return (
     <View style={styles.titleRow}>
       <Text
-        style={{ ...titleStyle, ...titleFit }}
+        style={withFallbackFonts({ ...titleStyle, ...titleFit }, invoice.title)}
         hyphenationCallback={breakToFit(titleStyle, titleColumnWidth)}
       >
         {invoice.title}

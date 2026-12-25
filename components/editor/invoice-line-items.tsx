@@ -931,6 +931,7 @@ function TableCell({
         data-field={dataField}
         value={inputValue}
         placeholder={column.cell.placeholder}
+        wrapsInPreview={column.cell.itemField === "unit"}
         onChange={handleTextChange}
         className={column.cell.inputClassName}
         style={rowStyle}

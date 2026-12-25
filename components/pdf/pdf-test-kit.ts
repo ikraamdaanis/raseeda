@@ -5,6 +5,7 @@ import { InvoicePDF } from "~/components/pdf/invoice-generator";
 import type { Invoice } from "~/types";
 import { calculateInvoiceTotals } from "~/utils/calculate-invoice-totals";
 import { loadInvoicePdfFonts } from "~/utils/measure-pdf-text";
+import { getPrintedText } from "~/utils/printed-text";
 import { PDF_FONT_FAMILIES } from "~/utils/register-invoice-pdf-fonts";
 
 // For tests that lay out a real PDF with react-pdf and read back what it
@@ -26,7 +27,7 @@ export function registerPdfFontsFromDisk() {
 
 // The invoice's PDF, with its totals worked out as the store would.
 export async function renderInvoicePdf(invoice: Invoice) {
-  await loadInvoicePdfFonts(invoice.theme);
+  await loadInvoicePdfFonts(invoice.theme, getPrintedText(invoice));
 
   // A plain function component, so calling it gives the Document element.
   const pdf = await renderToBuffer(

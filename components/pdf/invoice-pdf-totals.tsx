@@ -12,6 +12,7 @@ import { buildExchangeRateLine } from "~/utils/exchange-rate-line";
 import { formatPlainNumber } from "~/utils/format-number";
 import { getPrintedLanguage } from "~/utils/label-preset";
 import { measurePdfText } from "~/utils/measure-pdf-text";
+import { withFallbackFonts } from "~/utils/pdf-fallback-fonts";
 import {
   PDF_PAGE_PADDING,
   PDF_PAGE_SIZES,
@@ -174,7 +175,12 @@ export function InvoicePdfTotals({
                 : `${row.label} ${formatPlainNumber(row.percentage, invoice.numberFormat)}%`}
             </PdfText>
             <View style={[styles.value, { minWidth: valueWidth }]}>
-              <Text style={{ ...getValueStyle(theme, row), ...styles.cell }}>
+              <Text
+                style={withFallbackFonts(
+                  { ...getValueStyle(theme, row), ...styles.cell },
+                  row.value
+                )}
+              >
                 {row.value}
               </Text>
             </View>
