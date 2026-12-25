@@ -281,3 +281,40 @@ test("the band fits every document type's title beside a second currency", async
     }
   }
 });
+
+// The band's totals sit in a tinted box, and the rate line is in it on the
+// page and in the PDF alike (issue #292).
+test("the band prints the exchange rate inside the totals box", async ({
+  page
+}) => {
+  const pdf = await openWithPdf(page, {
+    ...PARTIES,
+    ...SECOND_CURRENCY,
+    items: [{ description: "Work", quantity: 1, unitPrice: 12500 }],
+    sections: { currencyConversion: true },
+    theme: { layout: "band" }
+  });
+  const rate = pdf.texts.find(({ text }) => text.startsWith("Exchange rate"));
+  const totals = pdf.texts.filter(
+    ({ text }) => text === "€12,500.00 / $13,500.00"
+  );
+
+  // The rate ends where the rows' figures end, inside the box's padding, as
+  // it does on the page.
+  expect(rate).toBeDefined();
+  expect(totals.at(-1)?.right).toBeCloseTo(rate?.right ?? 0, 0);
+
+  await page
+    .getByRole("group", { name: "Mode" })
+    .getByRole("button", { name: "Preview" })
+    .click();
+
+  const paper = page.locator("[data-paper]");
+  const onPage = await boxOnPaper(
+    page,
+    paper.getByText("Exchange rate", { exact: false }).last()
+  );
+  const points = pdf.width / onPage.paperWidth;
+
+  expect(Math.abs(onPage.right * points - (rate?.right ?? 0))).toBeLessThan(3);
+});

@@ -1,4 +1,6 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
+import type { Style } from "@react-pdf/types";
+import type { ReactNode } from "react";
 import type { CurrencyConversion, Invoice, InvoiceSummaryRow } from "~/types";
 import { buildExchangeRateLine } from "~/utils/currency-conversion";
 import { formatPlainNumber } from "~/utils/format-number";
@@ -56,12 +58,17 @@ const styles = StyleSheet.create({
     paddingBottom: 4
   },
   // The editor's box at the PDF's 0.75 scale; the last row's own margin
-  // makes up the rest of the bottom.
+  // makes up the rest of the bottom. The rate line has no margin under it.
   box: {
+    alignItems: "flex-end",
+    maxWidth: "100%",
     borderRadius: 6,
     paddingHorizontal: 12,
     paddingTop: 9,
     paddingBottom: 4
+  },
+  boxWithRate: {
+    paddingBottom: 9
   }
 });
 
@@ -77,16 +84,17 @@ export function InvoicePdfTotals({
   invoice: Invoice;
   summaryRows: InvoiceSummaryRow[];
   conversion: CurrencyConversion | null;
-  // Given, the rows sit in a rounded box of this colour.
+  // Given, the rows and the rate line sit in a rounded box of this colour.
   boxColour?: string;
   // The foot of the items' card: the table's colours, joined to its last row.
   isCardFoot?: boolean;
 }) {
   const theme = invoice.theme;
   const rows = summaryRows.filter(row => row.isVisible);
+  const hasRate = !!conversion && invoice.currencyConversion.showRate;
 
   return (
-    <View
+    <TotalsFrame
       style={
         isCardFoot
           ? [
@@ -98,15 +106,18 @@ export function InvoicePdfTotals({
             ]
           : styles.totalSection
       }
+      boxStyle={
+        boxColour
+          ? [
+              styles.box,
+              { backgroundColor: boxColour },
+              hasRate ? styles.boxWithRate : {}
+            ]
+          : undefined
+      }
       wrap={false}
     >
-      <View
-        style={
-          boxColour
-            ? [styles.columns, styles.box, { backgroundColor: boxColour }]
-            : styles.columns
-        }
-      >
+      <View style={styles.columns}>
         <View style={styles.labels}>
           {rows.map(row => (
             <Text
@@ -143,7 +154,7 @@ export function InvoicePdfTotals({
           ))}
         </View>
       </View>
-      {conversion && invoice.currencyConversion.showRate && (
+      {hasRate && (
         <Text
           style={{
             ...pdfRoleStyle(theme, "totalsLabel"),
@@ -159,6 +170,26 @@ export function InvoicePdfTotals({
           })}
         </Text>
       )}
+    </TotalsFrame>
+  );
+}
+
+// The totals' block, which never splits across pages. Given a box, the rows
+// and the rate line sit inside it, as they do in the editor (issue #292).
+function TotalsFrame({
+  style,
+  boxStyle,
+  wrap,
+  children
+}: {
+  style: Style | Style[];
+  boxStyle?: Style[];
+  wrap: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View style={style} wrap={wrap}>
+      {boxStyle ? <View style={boxStyle}>{children}</View> : children}
     </View>
   );
 }
