@@ -1,3 +1,4 @@
+import { addDays, format } from "date-fns";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -1417,6 +1418,38 @@ describe("library actions", () => {
     expect(await page.getAllInvoices()).toMatchObject([
       { templateId: "template" }
     ]);
+  });
+
+  it("dates a template's invoice today, with its due span and nothing paid", async () => {
+    const page = await loadPage();
+    const now = new Date();
+
+    await page.applyTemplate({
+      id: "template",
+      name: "Retainer",
+      description: null,
+      isDefault: false,
+      templateData: {
+        ...structuredClone(invoiceDefault),
+        invoiceDate: "2026-01-10",
+        dueDate: "2026-01-24",
+        amountPaid: 40,
+        paidDate: "2026-01-12"
+      },
+      screenshotUrl: null,
+      createdAt: now,
+      updatedAt: now
+    });
+    await settle(3000);
+
+    const today = format(new Date(), "yyyy-MM-dd");
+
+    expect(page.invoice()).toMatchObject({
+      invoiceDate: today,
+      dueDate: format(addDays(new Date(), 14), "yyyy-MM-dd"),
+      amountPaid: 0,
+      paidDate: ""
+    });
   });
 
   it("starts a site template that joins the library on its first edit", async () => {

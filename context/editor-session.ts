@@ -65,7 +65,8 @@ import {
   isSameNumber,
   nextNumberOfType,
   numberNewDocument,
-  prepareInvoiceCopy
+  prepareInvoiceCopy,
+  prepareTemplateInvoice
 } from "~/utils/invoice-copy";
 import { deriveInvoiceName } from "~/utils/invoice-name";
 import { createSiteTemplateInvoice } from "~/utils/site-template";
@@ -750,11 +751,14 @@ function newInvoice(): Promise<void> {
   return newDocument("invoice");
 }
 
-// Starts a new invoice from a template. Like a blank, it joins the library
-// once it's edited.
+// Starts a new invoice from a template, dated today (prepareTemplateInvoice).
+// Like a blank, it joins the library once it's edited.
 function applyTemplate(template: InvoiceTemplate): Promise<void> {
   return startNew(() => ({
-    content: ensureRowIds(structuredClone(template.templateData)),
+    content: prepareTemplateInvoice(
+      ensureRowIds(structuredClone(template.templateData)),
+      new Date()
+    ),
     templateId: template.id
   }));
 }

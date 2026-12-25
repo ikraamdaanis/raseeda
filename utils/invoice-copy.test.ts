@@ -11,7 +11,8 @@ import {
   findDateMention,
   nextInvoiceNumber,
   numberNewDocument,
-  prepareInvoiceCopy
+  prepareInvoiceCopy,
+  prepareTemplateInvoice
 } from "~/utils/invoice-copy";
 
 function invoiceWith(overrides: Partial<Invoice>): Invoice {
@@ -175,6 +176,60 @@ describe("numberNewDocument", () => {
         library: [stored("ACME", "invoice")]
       }).number
     ).toBe("INV-0001");
+  });
+});
+
+describe("prepareTemplateInvoice", () => {
+  const today = new Date(2026, 10, 2);
+
+  it("dates it today and keeps the days until it's due", () => {
+    const invoice = prepareTemplateInvoice(
+      invoiceWith({ invoiceDate: "2026-01-10", dueDate: "2026-02-09" }),
+      today
+    );
+
+    expect(invoice.invoiceDate).toBe("2026-11-02");
+    expect(invoice.dueDate).toBe("2026-12-02");
+  });
+
+  it("starts with nothing paid", () => {
+    const invoice = prepareTemplateInvoice(
+      invoiceWith({ amountPaid: 120, paidDate: "2026-01-12" }),
+      today
+    );
+
+    expect(invoice.amountPaid).toBe(0);
+    expect(invoice.paidDate).toBe("");
+  });
+
+  it("keeps the number, the service period and the date of supply", () => {
+    const invoice = prepareTemplateInvoice(
+      invoiceWith({
+        number: "RET-0007",
+        servicePeriod: "January 2026",
+        supplyDate: "2026-01-09"
+      }),
+      today
+    );
+
+    expect(invoice).toMatchObject({
+      number: "RET-0007",
+      servicePeriod: "January 2026",
+      supplyDate: "2026-01-09"
+    });
+  });
+
+  it("dates a receipt's date paid today", () => {
+    const receipt = prepareTemplateInvoice(
+      {
+        ...createBlankDocument("receipt"),
+        invoiceDate: "2026-01-10",
+        dueDate: "2026-01-10"
+      },
+      today
+    );
+
+    expect(receipt.dueDate).toBe("2026-11-02");
   });
 });
 

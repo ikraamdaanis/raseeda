@@ -366,6 +366,28 @@ export function prepareInvoiceCopy({
   };
 }
 
+/**
+ * A saved template's invoice set up as a new one: dated `today` with the
+ * template's days from issue to due kept, and no payment typed, as a copy of
+ * the same type starts. Its number is left for `numberNewDocument`, and its
+ * service period and date of supply stay, as they do on a copy.
+ */
+export function prepareTemplateInvoice(invoice: Invoice, today: Date): Invoice {
+  const invoiceDate = format(today, "yyyy-MM-dd");
+
+  return {
+    ...invoice,
+    invoiceDate,
+    dueDate: copyDueDate({
+      invoice,
+      documentType: invoice.documentType,
+      invoiceDate
+    }),
+    amountPaid: 0,
+    paidDate: ""
+  };
+}
+
 // "an invoice", "a quote".
 function withArticle(name: string) {
   return `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
