@@ -1,6 +1,6 @@
 import { isNil, isPlainObject, mergeWith, omitBy, pick } from "lodash-es";
 import { APP_NAME } from "~/consts/app";
-import { resolveCurrencyCode } from "~/consts/currencies";
+import { normalizeCurrency, resolveCurrencyCode } from "~/consts/currencies";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import { documentActions } from "~/context/editor-session";
 import { createInvoice, getAllInvoices, getInvoice } from "~/db";
@@ -156,7 +156,8 @@ const api = {
   // "upi", "paymentLink") picks what the QR code encodes, and
   // `paymentDetails.upiId` is a UPI code's payee. `documentType` ("invoice",
   // "quote", "proforma-invoice", "receipt", "credit-note") is "invoice" when
-  // left out; a title, number, or number, due date or total label left out
+  // left out. A `currency` given alone takes its symbol's code, and a
+  // `currencyCode` given alone its symbol; a title, number, or number, due date or total label left out
   // takes that type's ("Quote", "QUO-0001", "Valid until" and so on). A
   // receipt with no `amountPaid` is paid in full, `paidBy` is how a receipt
   // was paid and `refersTo` the invoice a credit note refers to, both printed
@@ -195,6 +196,16 @@ const api = {
       typeof known.currency === "string" && known.currencyCode === undefined
         ? resolveCurrencyCode({ currency: known.currency, currencyCode: "" })
         : blank.currencyCode;
+    // A code given with no currency takes its symbol, rather than the
+    // blank's "$": "GBP" alone prints "£", and a code with no symbol known
+    // prints as itself ("INR 100.00"), as an invoice that stores its code as
+    // its currency does.
+    const currency =
+      typeof known.currencyCode === "string" &&
+      known.currencyCode.trim() &&
+      known.currency === undefined
+        ? normalizeCurrency(known.currencyCode.trim().toUpperCase())
+        : blank.currency;
     // Labels given are laid over the type's, so `labels: { total }` on a
     // receipt keeps its "Date paid".
     const givenLabels: unknown = Reflect.get(data, "labels");
@@ -218,6 +229,7 @@ const api = {
         {
           ...blank,
           dueDate,
+          currency,
           currencyCode,
           ...known,
           ...objectParts,

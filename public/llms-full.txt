@@ -43,7 +43,7 @@ Tips:
 
 - Dates are `yyyy-MM-dd`. Left out, the issue date is today and the due date follows from the type (30 days for an invoice).
 - `seller.content` and `client.content` are free text, one line each for the name, address, email and tax number.
-- Give `currency` as the symbol (`"€"`); its code (`EUR`) follows. Give both for a symbol shared by several currencies (`"$"` with `"CAD"`).
+- Give `currency` as the symbol (`"€"`); its code (`EUR`) follows. Give both for a symbol shared by several currencies (`"$"` with `"CAD"`). A `currencyCode` alone takes its symbol (`"GBP"` prints £), or prints as the code where it has none (`"INR"`).
 - Amounts are plain numbers in the invoice's currency. Subtotals, tax and totals are worked out; never give them.
 - An item left without a `quantity` is 0, so give one.
 - Leave `number` out to get the type's sample number, or give the person's own series.

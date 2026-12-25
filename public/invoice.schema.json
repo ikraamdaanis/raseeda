@@ -538,7 +538,7 @@
     "currency": {
       "default": "$",
       "type": "string",
-      "description": "The symbol printed, such as $ or €"
+      "description": "The symbol printed, such as $ or €. Left out with a currencyCode given, that code's symbol, or the code itself where it has none"
     },
     "currencyCode": {
       "default": "USD",

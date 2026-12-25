@@ -91,7 +91,8 @@ const DESCRIPTIONS: Record<string, string> = {
   "paymentDetails.upiId": "The payee of a UPI QR code",
   signature:
     "Printed with sections.signature on. Only the caption can be set here; the image is drawn or uploaded in the editor",
-  currency: "The symbol printed, such as $ or €",
+  currency:
+    "The symbol printed, such as $ or €. Left out with a currencyCode given, that code's symbol, or the code itself where it has none",
   currencyCode:
     "ISO 4217, such as USD. Left out with a currency given, the code of its symbol",
   theme: "The invoice's look",

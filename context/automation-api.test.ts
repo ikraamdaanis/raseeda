@@ -24,6 +24,7 @@ const { raseeda } = globalThis as unknown as {
       labels: Record<string, string>;
       seller: { label: string; content: string };
       paymentDetails: { labels: Record<string, string>; iban: string };
+      currency: string;
       currencyCode: string;
       theme: { font: string; accent: string };
       sections: Record<string, boolean>;
@@ -175,6 +176,41 @@ describe("automation API currency", () => {
     });
 
     expect((await raseeda.getInvoice(id)).currencyCode).toBe("CAD");
+  });
+
+  it("reads the symbol from a code given without one (issue #286)", async () => {
+    const id = await raseeda.createInvoice({ currencyCode: "GBP" });
+
+    expect(await raseeda.getInvoice(id)).toMatchObject({
+      currency: "£",
+      currencyCode: "GBP"
+    });
+
+    const lowerCase = await raseeda.createInvoice({ currencyCode: " jpy " });
+
+    expect((await raseeda.getInvoice(lowerCase)).currency).toBe("¥");
+  });
+
+  it("gives a code its dollar sign, or itself where it has no symbol (issue #286)", async () => {
+    const dollars = await raseeda.createInvoice({ currencyCode: "AUD" });
+
+    expect((await raseeda.getInvoice(dollars)).currency).toBe("$");
+
+    const rupees = await raseeda.createInvoice({ currencyCode: "INR" });
+
+    expect(await raseeda.getInvoice(rupees)).toMatchObject({
+      currency: "INR",
+      currencyCode: "INR"
+    });
+  });
+
+  it("keeps a symbol given with the code (issue #286)", async () => {
+    const id = await raseeda.createInvoice({
+      currency: "₹",
+      currencyCode: "INR"
+    });
+
+    expect((await raseeda.getInvoice(id)).currency).toBe("₹");
   });
 
   it("keeps USD when no currency is given", async () => {
