@@ -49,10 +49,6 @@ const COMPACT_VIEWPORT_QUERY = "(max-width: 1023px)";
 // fits between both side panels (256px and 288px).
 const BOTH_PANELS_FIT_QUERY = "(min-width: 1424px)";
 
-function isNarrowViewport() {
-  return window.matchMedia(NARROW_VIEWPORT_QUERY).matches;
-}
-
 function parsePanels(stored: unknown): PanelState | undefined {
   if (
     typeof stored !== "object" ||
@@ -80,28 +76,22 @@ function parseMode(stored: unknown): EditorMode | undefined {
 // Preview reopens in Preview, with the panels it hid ready to come back. A
 // first visit opens both where the page fits between them, and only the
 // inspector on a laptop, where the documents panel (empty then) would push
-// the page's amounts under it. Phones always start with the panels closed,
-// since each covers the page.
+// the page's amounts under it. These are the wide editor's panels: a phone's
+// screens (`phonePanels`) always start closed, since each covers the page.
 function readInitialLayout(): {
   mode: EditorMode;
   panels: PanelState;
   panelsBeforePreview: PanelState | null;
 } {
-  const storedPanels = isNarrowViewport()
-    ? ALL_CLOSED
-    : (readStoredValue(PANELS_STORAGE_KEY, parsePanels) ?? {
-        left: window.matchMedia(BOTH_PANELS_FIT_QUERY).matches,
-        right: true
-      });
+  const storedPanels = readStoredValue(PANELS_STORAGE_KEY, parsePanels) ?? {
+    left: window.matchMedia(BOTH_PANELS_FIT_QUERY).matches,
+    right: true
+  };
   const mode = readStoredValue(MODE_STORAGE_KEY, parseMode) ?? "edit";
 
   return mode === "preview"
     ? { mode, panels: ALL_CLOSED, panelsBeforePreview: storedPanels }
     : { mode, panels: storedPanels, panelsBeforePreview: null };
-}
-
-function storePanels(panels: PanelState) {
-  if (!isNarrowViewport()) writeStoredValue(PANELS_STORAGE_KEY, panels);
 }
 
 // The editor shell's own state: whether the page is being edited or previewed,
@@ -117,6 +107,9 @@ function storePanels(panels: PanelState) {
 // returns to the list; the editor's back button steps back through it when
 // it's there. Only those two slide: a back from the browser swaps the screens,
 // since Safari's swipe already plays its own animation.
+// The two are kept apart from the wide editor's panels (issue #310): a window
+// narrowed or turned upright opens on the form with both closed, whatever the
+// wide editor had open, and a wider one gets its own panels back.
 const EditorUiContext = createContext<{
   mode: EditorMode;
   setMode: (mode: EditorMode) => void;
@@ -149,7 +142,10 @@ const EditorUiContext = createContext<{
 export function EditorUiProvider({ children }: { children: ReactNode }) {
   const [initialLayout] = useState(readInitialLayout);
   const [chosenMode, setChosenMode] = useState<EditorMode>(initialLayout.mode);
-  const [panels, setPanels] = useState<PanelState>(initialLayout.panels);
+  const [widePanels, setWidePanels] = useState<PanelState>(
+    initialLayout.panels
+  );
+  const [phonePanels, setPhonePanels] = useState<PanelState>(ALL_CLOSED);
   const [panelsBeforePreview, setPanelsBeforePreview] =
     useState<PanelState | null>(initialLayout.panelsBeforePreview);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -162,16 +158,29 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
   const [phoneSlides, setPhoneSlides] = useState(false);
   const isNarrow = useMediaQuery(NARROW_VIEWPORT_QUERY);
   const isCompact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
+  const [wasNarrow, setWasNarrow] = useState(isNarrow);
   const router = useRouter();
   // Set while the back button's own step back is on its way, so the list it
   // brings back slides in.
   const backSlidesRef = useRef(false);
+  const panels = isNarrow ? phonePanels : widePanels;
   // Both panels can be remembered open from a wider window; a compact one
   // shows only the inspector, and both come back when there is room again.
   const leftPanelOpen = panels.left && !(isCompact && panels.right);
-  const rightPanelOpen = panels.right;
+  // The Style tray only shows over the Page tab.
+  const rightPanelOpen = panels.right && !(isNarrow && phoneView !== "page");
   const phoneMode = phoneView === "page" ? "preview" : "edit";
   const mode = isNarrow ? phoneMode : chosenMode;
+
+  // A window that has just become a phone's starts as a phone does.
+  if (wasNarrow !== isNarrow) {
+    setWasNarrow(isNarrow);
+
+    if (isNarrow) {
+      setPhonePanels(ALL_CLOSED);
+      setPhoneView("form");
+    }
+  }
 
   function setModeState(next: EditorMode) {
     setChosenMode(next);
@@ -179,18 +188,24 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
   }
 
   function applyPanels(next: PanelState) {
-    setPanels(next);
-    storePanels(next);
+    if (isNarrow) {
+      setPhonePanels(next);
+
+      return;
+    }
+
+    setWidePanels(next);
+    writeStoredValue(PANELS_STORAGE_KEY, next);
   }
 
   function setMode(next: EditorMode) {
     if (isNarrow || next === chosenMode) return;
 
     if (next === "preview") {
-      setPanelsBeforePreview(panels);
-      setPanels({ left: false, right: false });
+      setPanelsBeforePreview(widePanels);
+      setWidePanels(ALL_CLOSED);
     } else {
-      setPanels(panelsBeforePreview ?? panels);
+      setWidePanels(panelsBeforePreview ?? widePanels);
       setPanelsBeforePreview(null);
     }
 
@@ -200,6 +215,13 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
   // Opening a panel while previewing goes back to editing first; on a phone
   // or a compact window only one panel is open at a time.
   function setPanelOpen(side: keyof PanelState, open: boolean) {
+    // A phone's screens leave the wide editor's Preview and panels alone.
+    if (isNarrow) {
+      setPhonePanels({ ...ALL_CLOSED, [side]: open });
+
+      return;
+    }
+
     const base =
       chosenMode === "preview"
         ? (panelsBeforePreview ?? panels)
@@ -281,11 +303,14 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
     toggleAllPanels: () => {
       const anyOpen = leftPanelOpen || rightPanelOpen;
 
-      if (chosenMode === "preview") setModeState("edit");
-      setPanelsBeforePreview(null);
+      if (!isNarrow) {
+        if (chosenMode === "preview") setModeState("edit");
+        setPanelsBeforePreview(null);
+      }
+
       applyPanels({ left: !anyOpen, right: !anyOpen && !isCompact });
     },
-    closePanels: () => applyPanels({ left: false, right: false }),
+    closePanels: () => applyPanels(ALL_CLOSED),
     paletteOpen,
     setPaletteOpen,
     libraryTab,

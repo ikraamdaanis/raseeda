@@ -894,3 +894,67 @@ test("a pinch zooms the page sharp the whole way, not just once it ends", async 
   expect(sharpnessDuring / sharpnessAfter).toBeGreaterThan(0.95);
   await expect(desk).toHaveCSS("overflow", "auto");
 });
+
+// The wide editor's panels and the phone's screens are told apart: the
+// inspector a wide window leaves open isn't the Style tray (issue #310).
+test.describe("a window that crosses 768px", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test("turning a wide editor upright opens the form, the tray closed", async ({
+    page
+  }) => {
+    await page.goto("/create");
+
+    const inspector = page.getByRole("complementary", { name: "Inspector" });
+
+    await expect(inspector).not.toHaveAttribute("inert");
+    await page.getByLabel("Invoice title").fill("Rotated");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible();
+    await expect(page.locator("#phone-style-tray")).toHaveAttribute("inert");
+    await expect(page.locator("#phone-style-button")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    await expect(page.locator("#phone-tab-form")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    // Marked as the tab in use, as it isn't while the tray is open.
+    await expect(page.locator("#phone-tab-form")).toHaveClass(/text-brand-600/);
+
+    await page.setViewportSize({ width: 844, height: 390 });
+
+    await expect(inspector).not.toHaveAttribute("inert");
+    await expect(page.getByLabel("Invoice title")).toHaveValue("Rotated");
+  });
+
+  test("a phone's Style tray and Page tab don't outlast a wider window", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/create");
+    await page.locator("#phone-style-button").tap();
+    await expect(page.locator("#phone-style-tray")).not.toHaveAttribute(
+      "inert"
+    );
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator("[data-paper]")).toBeVisible();
+    // Closing the inspector there is remembered for the wide editor only.
+    await page.getByRole("button", { name: "Hide inspector" }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible();
+    await expect(page.locator("#phone-style-tray")).toHaveAttribute("inert");
+
+    await page.locator("#phone-style-button").tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+
+    await expect(
+      page.getByRole("complementary", { name: "Inspector" })
+    ).toHaveAttribute("inert");
+  });
+});
