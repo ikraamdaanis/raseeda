@@ -92,7 +92,9 @@ describe("a receipt's amount line", () => {
     );
   });
 
-  it("says a part payment, under the label its row prints", () => {
+  // The row prints "Amount paid (20 Dec 2026)"; beside "Date paid 25 Dec
+  // 2026" that would be two dates.
+  it("says a part payment under the plain label, with one date", () => {
     const model = buildInvoiceViewModel({
       ...receipt,
       amountPaid: 40,
@@ -100,10 +102,15 @@ describe("a receipt's amount line", () => {
     });
     const paid = model.summaryRows.find(row => row.id === "amountPaid");
 
-    expect(getAmountDue(model, "receipt")).toMatchObject({
-      label: paid?.label,
-      value: "$40.00 USD"
+    expect(paid?.label).toBe("Amount paid (20 Dec 2026)");
+    expect(getAmountDue(model, "receipt")).toEqual({
+      label: "Amount paid",
+      value: "$40.00 USD",
+      due: "Date paid 25 Dec 2026"
     });
+    expect(getAmountDueLine(model, "receipt")).toBe(
+      "$40.00 USD · Date paid 25 Dec 2026"
+    );
   });
 
   it("says it in both currencies beside a second one", () => {
