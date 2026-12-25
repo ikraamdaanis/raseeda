@@ -1,13 +1,32 @@
 import { getImageBlob } from "~/db";
 import type { Invoice } from "~/types";
+import { sniffImageFormat } from "~/utils/image-format";
 import { isDirectImageUrl } from "~/utils/is-direct-image-url";
 
-// react-pdf can only decode PNG and JPEG. Any other image format the uploader
-// accepts (WebP, GIF, ...) is silently dropped from the PDF, so re-encode it as
-// PNG first.
-async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
-  if (blob.type === "image/png" || blob.type === "image/jpeg") return blob;
+// Enough of a file to tell its format.
+const SIGNATURE_LENGTH = 16;
 
+// react-pdf can only decode PNG and JPEG. Any other image format the uploader
+// accepts (WebP, GIF, ...) is silently dropped from the PDF, so it's
+// re-encoded as PNG first, which keeps its transparency. The format is read
+// from the image's bytes: its type is only what its file name claimed.
+async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
+  const signature = new Uint8Array(
+    await blob.slice(0, SIGNATURE_LENGTH).arrayBuffer()
+  );
+
+  if (sniffImageFormat(signature) !== "other") return blob;
+
+  try {
+    return await encodeImage(blob, "image/png");
+  } catch {
+    // What the browser can't draw prints as no image, as it shows in the
+    // editor, rather than failing the whole PDF.
+    return blob;
+  }
+}
+
+async function encodeImage(blob: Blob, type: string): Promise<Blob> {
   const bitmap = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
@@ -16,13 +35,13 @@ async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
   bitmap.close();
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob(pngBlob => {
-      if (pngBlob) {
-        resolve(pngBlob);
+    canvas.toBlob(encoded => {
+      if (encoded) {
+        resolve(encoded);
       } else {
-        reject(new Error("Failed to convert the image to PNG"));
+        reject(new Error("Failed to convert the image"));
       }
-    }, "image/png");
+    }, type);
   });
 }
 
