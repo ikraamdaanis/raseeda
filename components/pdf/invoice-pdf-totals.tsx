@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
 import type { ReactNode } from "react";
+import { PdfColumn, PdfText } from "~/components/pdf/invoice-pdf-text";
 import type {
   CurrencyConversion,
   Invoice,
@@ -120,11 +121,12 @@ export function InvoicePdfTotals({
   // The room left of the values, which a longer label wraps in. It's given
   // to the label as a width: react-pdf doesn't set a text again once flexbox
   // has shrunk it, so a label left to shrink would print over its value.
+  const inset = isCardFoot ? CARD_FOOT_INSET : boxColour ? BOX_INSET : 0;
   const labelMaxWidth = Math.max(
     0,
     PDF_PAGE_SIZES[invoice.paperSize].width -
       PDF_PAGE_PADDING * 2 -
-      (isCardFoot ? CARD_FOOT_INSET : boxColour ? BOX_INSET : 0) -
+      inset -
       COLUMN_GAP -
       valueWidth
   );
@@ -157,7 +159,7 @@ export function InvoicePdfTotals({
       <View style={styles.rows}>
         {rows.map(row => (
           <View key={`${row.id}-${row.label}`} style={styles.row}>
-            <Text
+            <PdfText
               style={{
                 ...pdfRoleStyle(
                   theme,
@@ -170,7 +172,7 @@ export function InvoicePdfTotals({
               {row.percentage === undefined
                 ? row.label
                 : `${row.label} ${formatPlainNumber(row.percentage, invoice.numberFormat)}%`}
-            </Text>
+            </PdfText>
             <View style={[styles.value, { minWidth: valueWidth }]}>
               <Text style={{ ...getValueStyle(theme, row), ...styles.cell }}>
                 {row.value}
@@ -180,20 +182,22 @@ export function InvoicePdfTotals({
         ))}
       </View>
       {hasRate && (
-        <Text
-          style={{
-            ...pdfRoleStyle(theme, "totalsLabel"),
-            ...styles.exchangeRate
-          }}
-        >
-          {buildExchangeRateLine({
-            conversion,
-            currencyConversion: invoice.currencyConversion,
-            dateFormat: invoice.dateFormat,
-            numberFormat: invoice.numberFormat,
-            language: getPrintedLanguage(invoice)
-          })}
-        </Text>
+        <PdfColumn width={rowWidth => rowWidth - inset}>
+          <PdfText
+            style={{
+              ...pdfRoleStyle(theme, "totalsLabel"),
+              ...styles.exchangeRate
+            }}
+          >
+            {buildExchangeRateLine({
+              conversion,
+              currencyConversion: invoice.currencyConversion,
+              dateFormat: invoice.dateFormat,
+              numberFormat: invoice.numberFormat,
+              language: getPrintedLanguage(invoice)
+            })}
+          </PdfText>
+        </PdfColumn>
       )}
     </TotalsFrame>
   );

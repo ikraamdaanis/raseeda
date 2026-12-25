@@ -7,6 +7,7 @@ import { InvoicePdfPageNumber } from "~/components/pdf/invoice-pdf-page-number";
 import { InvoicePdfPaymentDetails } from "~/components/pdf/invoice-pdf-payment-details";
 import { InvoicePdfSignature } from "~/components/pdf/invoice-pdf-signature";
 import { InvoicePdfTerms } from "~/components/pdf/invoice-pdf-terms";
+import { PdfColumn } from "~/components/pdf/invoice-pdf-text";
 import { InvoicePdfTextSection } from "~/components/pdf/invoice-pdf-text-section";
 import { InvoicePdfTotals } from "~/components/pdf/invoice-pdf-totals";
 import { DEFAULT_INVOICE_SECTIONS } from "~/schema/invoice";
@@ -31,12 +32,15 @@ function printedOf(invoice: typeof invoiceDefault) {
   return pageOf(invoice).props.children.flatMap(drawBlocks);
 }
 
-// The blocks an element draws: a part's variant and a fragment are opened,
-// down to the components/pdf blocks, which all start with InvoicePdf.
+// The blocks an element draws: a part's variant, a fragment and a column
+// (which only says how wide its text may set) are opened, down to the components/pdf blocks, which all start with InvoicePdf.
 function drawBlocks(element: unknown): ReactElement[] {
   if (Array.isArray(element)) return element.flatMap(drawBlocks);
   if (!isValidElement<{ children?: unknown }>(element)) return [];
-  if (element.type === Fragment) return drawBlocks(element.props.children);
+  if (element.type === Fragment || element.type === PdfColumn) {
+    return drawBlocks(element.props.children);
+  }
+
   if (typeof element.type !== "function") return [element];
   if (element.type.name.startsWith("InvoicePdf")) return [element];
 

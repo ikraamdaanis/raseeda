@@ -1,11 +1,15 @@
 import { Image as PDFImage, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { PdfMultilineText } from "~/components/pdf/invoice-pdf-text";
+import {
+  PdfColumn,
+  PdfMultilineText,
+  PdfText
+} from "~/components/pdf/invoice-pdf-text";
 import type { Invoice } from "~/types";
 import { getRoleSettings } from "~/utils/get-role-settings";
 import { getPrintedLanguage, getPrintedWord } from "~/utils/label-preset";
 import { measurePdfText } from "~/utils/measure-pdf-text";
-import { breakWord } from "~/utils/pdf-line-breaks";
+import { breakToFit } from "~/utils/pdf-line-breaks";
 import {
   PDF_PAGE_PADDING,
   PDF_PAGE_SIZES,
@@ -123,9 +127,7 @@ export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
     <View style={styles.titleRow}>
       <Text
         style={{ ...titleStyle, ...titleFit }}
-        hyphenationCallback={word =>
-          breakWord(word, stretch => measureTitle(stretch) > titleColumnWidth)
-        }
+        hyphenationCallback={breakToFit(titleStyle, titleColumnWidth)}
       >
         {invoice.title}
       </Text>
@@ -156,14 +158,14 @@ export function InvoicePdfParty({
   return (
     <View>
       {party.label && (
-        <Text
+        <PdfText
           style={{
             ...styles.partyLabel,
             ...pdfRoleStyle(theme, "sectionLabel")
           }}
         >
           {party.label}
-        </Text>
+        </PdfText>
       )}
       <PdfMultilineText
         text={party.content}
@@ -209,18 +211,28 @@ export function InvoicePdfHeader({
   logoSide?: "left" | "right";
   children: ReactNode;
 }) {
+  const logoWidth =
+    getPrintedSections(invoice).logo && invoice.image
+      ? LOGO_SIZE + LOGO_MARGIN
+      : 0;
+  const content = (
+    <View style={styles.headerContent}>
+      <PdfColumn width={rowWidth => rowWidth - logoWidth}>{children}</PdfColumn>
+    </View>
+  );
+
   if (logoSide === "left") {
     return (
       <View style={styles.headerLogoLeft}>
         <InvoicePdfLogo invoice={invoice} side="left" />
-        <View style={styles.headerContent}>{children}</View>
+        {content}
       </View>
     );
   }
 
   return (
     <View style={styles.header}>
-      <View style={styles.headerContent}>{children}</View>
+      {content}
       <InvoicePdfLogo invoice={invoice} side="right" />
     </View>
   );

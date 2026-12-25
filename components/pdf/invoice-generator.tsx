@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import {
   InvoicePdfClient,
@@ -17,6 +17,7 @@ import { InvoicePdfPageNumber } from "~/components/pdf/invoice-pdf-page-number";
 import { InvoicePdfPaymentDetails } from "~/components/pdf/invoice-pdf-payment-details";
 import { InvoicePdfSignature } from "~/components/pdf/invoice-pdf-signature";
 import { InvoicePdfTerms } from "~/components/pdf/invoice-pdf-terms";
+import { PdfColumn, PdfText } from "~/components/pdf/invoice-pdf-text";
 import { InvoicePdfTextSection } from "~/components/pdf/invoice-pdf-text-section";
 import { InvoicePdfTotals } from "~/components/pdf/invoice-pdf-totals";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
@@ -26,6 +27,7 @@ import type { Invoice, InvoicePartVariants, InvoiceViewModel } from "~/types";
 import { getAmountDue, getAmountDueLine } from "~/utils/amount-due";
 import { buildInvoiceViewModel } from "~/utils/build-invoice-view-model";
 import { DETAILS_COLUMN_GAP } from "~/utils/detail-label-width";
+import { measurePdfText } from "~/utils/measure-pdf-text";
 import { getTintColour } from "~/utils/muted-colour";
 import {
   PDF_PAGE_PADDING,
@@ -71,11 +73,15 @@ export function InvoicePDF({ invoice }: { invoice: Invoice }) {
     <Document title={documentTitle}>
       <Page size={PDF_PAGE_SIZES[invoice.paperSize]} style={styles.page}>
         <InvoicePdfPageNumber theme={invoice.theme} />
-        <Header invoice={invoice} model={model} />
-        <Parties invoice={invoice} model={model} />
-        <Items invoice={invoice} model={model} />
-        <Totals invoice={invoice} model={model} />
-        <Foot invoice={invoice} model={model} />
+        <PdfColumn
+          width={PDF_PAGE_SIZES[invoice.paperSize].width - PDF_PAGE_PADDING * 2}
+        >
+          <Header invoice={invoice} model={model} />
+          <Parties invoice={invoice} model={model} />
+          <Items invoice={invoice} model={model} />
+          <Totals invoice={invoice} model={model} />
+          <Foot invoice={invoice} model={model} />
+        </PdfColumn>
       </Page>
     </Document>
   );
@@ -187,13 +193,13 @@ function SideBySideParties({ invoice, model }: PartProps) {
         right={<InvoicePdfClient invoice={invoice} />}
       />
       {!!amountLine && (
-        <Text
+        <PdfText
           style={pdfRoleStyle(invoice.theme, "amountDue", {
             marginBottom: 20
           })}
         >
           {amountLine}
-        </Text>
+        </PdfText>
       )}
     </View>
   );
@@ -231,41 +237,82 @@ function ThreeColumnParties({ invoice, model }: PartProps) {
 // them, each column wide enough for an everyday email address on one line: a
 // figure too long to sit in what they leave drops under them (issue #289).
 function PartiesWithAmount({ invoice, model }: PartProps) {
+  const blockWidth = getAmountBlockWidth(invoice, model);
+
+  // The room the block leaves the two parties: all of the row when there is
+  // no block or it has dropped under them. A point spare either way, so a
+  // block measured a hair narrower than it sets never leaves a party
+  // thinking it has more room than it does.
+  function getPartyWidth(rowWidth: number) {
+    const isBlockBeside =
+      blockWidth > 0 &&
+      blockWidth + DETAILS_COLUMN_GAP <=
+        rowWidth * (1 - WITH_AMOUNT_PARTIES_SHARE) + 1;
+    const partiesWidth = isBlockBeside
+      ? rowWidth - DETAILS_COLUMN_GAP - blockWidth - 1
+      : rowWidth;
+
+    return (partiesWidth - DETAILS_COLUMN_GAP) / 2;
+  }
+
   return (
     <View style={partStyles.withAmount}>
       <View style={partStyles.withAmountParties}>
-        <View style={partStyles.footColumn}>
-          <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
-        </View>
-        <View style={partStyles.footColumn}>
-          <InvoicePdfClient invoice={invoice} />
-        </View>
+        <PdfColumn width={getPartyWidth}>
+          <View style={partStyles.footColumn}>
+            <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
+          </View>
+          <View style={partStyles.footColumn}>
+            <InvoicePdfClient invoice={invoice} />
+          </View>
+        </PdfColumn>
       </View>
       <AmountBlock invoice={invoice} model={model} />
     </View>
   );
 }
 
-// What is owed as a block: the total's label, the figure, then the due date.
-function AmountBlock({ invoice, model }: PartProps) {
+// The amount block's lines, each with its style.
+function getAmountBlockLines({ invoice, model }: PartProps) {
   const theme = invoice.theme;
   const amountDue = getAmountDue(model, invoice.documentType);
 
-  if (!amountDue) return null;
+  if (!amountDue) return [];
+
+  return [
+    { text: amountDue.label, style: pdfRoleStyle(theme, "amountDueLabel") },
+    {
+      text: amountDue.value,
+      style: pdfRoleStyle(theme, "amountDue", { lineHeight: 1.25 })
+    },
+    { text: amountDue.due, style: pdfRoleStyle(theme, "amountDueLabel") }
+  ].filter(line => !!line.text);
+}
+
+// How wide the amount block sets: as wide as its widest line, and no wider
+// than the row.
+function getAmountBlockWidth(invoice: Invoice, model: InvoiceViewModel) {
+  return Math.max(
+    0,
+    ...getAmountBlockLines({ invoice, model }).map(line =>
+      measurePdfText(line.text, line.style)
+    )
+  );
+}
+
+// What is owed as a block: the total's label, the figure, then the due date.
+function AmountBlock(props: PartProps) {
+  const lines = getAmountBlockLines(props);
+
+  if (lines.length === 0) return null;
 
   return (
     <View style={partStyles.bandAmount}>
-      <Text style={pdfRoleStyle(theme, "amountDueLabel")}>
-        {amountDue.label}
-      </Text>
-      <Text style={pdfRoleStyle(theme, "amountDue", { lineHeight: 1.25 })}>
-        {amountDue.value}
-      </Text>
-      {!!amountDue.due && (
-        <Text style={pdfRoleStyle(theme, "amountDueLabel")}>
-          {amountDue.due}
-        </Text>
-      )}
+      {lines.map((line, index) => (
+        <PdfText key={index} style={line.style}>
+          {line.text}
+        </PdfText>
+      ))}
     </View>
   );
 }
@@ -386,15 +433,25 @@ function TwoColumnFoot(props: PartProps) {
 
   return (
     <View style={partStyles.twoColumnFoot}>
-      <View style={partStyles.footColumn}>
-        <PaymentDetails {...props} />
-      </View>
-      <View style={partStyles.footColumn}>
-        <ClosingSections {...props} />
-      </View>
+      <PdfColumn width={halveRow}>
+        <View style={partStyles.footColumn}>
+          <PaymentDetails {...props} />
+        </View>
+        <View style={partStyles.footColumn}>
+          <ClosingSections {...props} />
+        </View>
+      </PdfColumn>
     </View>
   );
 }
+
+// Each of two columns' share of a row, with the gap between them.
+function halveRow(rowWidth: number) {
+  return (rowWidth - DETAILS_COLUMN_GAP) / 2;
+}
+
+// The share of their row the two parties keep beside the amount block.
+const WITH_AMOUNT_PARTIES_SHARE = 0.6;
 
 // The editor's spacing at the PDF's 0.75 scale.
 const partStyles = StyleSheet.create({
@@ -451,7 +508,7 @@ const partStyles = StyleSheet.create({
   },
   withAmountParties: {
     flexGrow: 1,
-    flexBasis: "60%",
+    flexBasis: `${WITH_AMOUNT_PARTIES_SHARE * 100}%`,
     flexDirection: "row",
     gap: DETAILS_COLUMN_GAP
   }
