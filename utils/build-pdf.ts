@@ -1,24 +1,33 @@
 import { getImageBlob } from "~/db";
 import type { Invoice } from "~/types";
-import { sniffImageFormat } from "~/utils/image-format";
+import { readJpegOrientation, sniffImageFormat } from "~/utils/image-format";
 import { isDirectImageUrl } from "~/utils/is-direct-image-url";
 
-// Enough of a file to tell its format.
-const SIGNATURE_LENGTH = 16;
+// A re-encoded photo's quality: high enough that a logo's edges stay clean.
+const JPEG_QUALITY = 0.92;
+
+// Enough of a file to tell its format and, for a JPEG, read the orientation
+// in its Exif segment, which comes before the picture.
+const HEAD_LENGTH = 256 * 1024;
 
 // react-pdf can only decode PNG and JPEG. Any other image format the uploader
 // accepts (WebP, GIF, ...) is silently dropped from the PDF, so it's
 // re-encoded as PNG first, which keeps its transparency. The format is read
 // from the image's bytes: its type is only what its file name claimed.
+// react-pdf also draws a JPEG's pixels as they're stored, so a photo a phone
+// stored sideways (issue #294) is drawn again the way the browser shows it.
 async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
-  const signature = new Uint8Array(
-    await blob.slice(0, SIGNATURE_LENGTH).arrayBuffer()
-  );
+  const head = new Uint8Array(await blob.slice(0, HEAD_LENGTH).arrayBuffer());
+  const format = sniffImageFormat(head);
 
-  if (sniffImageFormat(signature) !== "other") return blob;
+  if (format === "png") return blob;
+  if (format === "jpeg" && readJpegOrientation(head) === 1) return blob;
 
   try {
-    return await encodeImage(blob, "image/png");
+    return await encodeImage(
+      blob,
+      format === "jpeg" ? "image/jpeg" : "image/png"
+    );
   } catch {
     // What the browser can't draw prints as no image, as it shows in the
     // editor, rather than failing the whole PDF.
@@ -26,6 +35,8 @@ async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
   }
 }
 
+// The image as the browser draws it, encoded again. createImageBitmap turns
+// a photo by its Exif orientation unless told otherwise, in every browser.
 async function encodeImage(blob: Blob, type: string): Promise<Blob> {
   const bitmap = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
@@ -35,13 +46,17 @@ async function encodeImage(blob: Blob, type: string): Promise<Blob> {
   bitmap.close();
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob(encoded => {
-      if (encoded) {
-        resolve(encoded);
-      } else {
-        reject(new Error("Failed to convert the image"));
-      }
-    }, type);
+    canvas.toBlob(
+      encoded => {
+        if (encoded) {
+          resolve(encoded);
+        } else {
+          reject(new Error("Failed to convert the image"));
+        }
+      },
+      type,
+      JPEG_QUALITY
+    );
   });
 }
 

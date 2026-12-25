@@ -157,3 +157,109 @@ for (const [name, mimeType] of [
     expect(imageSizesOf(await getPdf(page))).toEqual(["60 x 30"]);
   });
 }
+
+// The JPEG with an Exif segment put in after its opening marker, saying how
+// a viewer should turn it.
+function withExifOrientation(jpeg: Buffer, orientation: number) {
+  const exif = Buffer.from([
+    ...Buffer.from("Exif\0\0MM\0*", "latin1"),
+    ...[0, 0, 0, 8],
+    ...[0, 1],
+    ...[0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0],
+    ...[0, 0, 0, 0]
+  ]);
+  const segment = Buffer.from([0xff, 0xe1, 0, exif.length + 2, ...exif]);
+
+  return Buffer.concat([jpeg.subarray(0, 2), segment, jpeg.subarray(2)]);
+}
+
+// The one JPEG the PDF holds, as the browser draws its stored pixels: its
+// size, and whether each end is more red or more blue.
+async function readPrintedJpeg(page: Page, pdf: Buffer) {
+  const start = pdf.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+  const end = pdf.lastIndexOf(Buffer.from([0xff, 0xd9]));
+
+  if (start < 0 || end < start) throw new Error("The PDF holds no JPEG");
+
+  // An Exif segment the PDF's copy still has is left out, so the browser
+  // draws the pixels as react-pdf does: as they're stored.
+  const stored = pdf.subarray(start, end + 2);
+  const hasExif = stored[2] === 0xff && stored[3] === 0xe1;
+  const pixels = hasExif
+    ? Buffer.concat([
+        stored.subarray(0, 2),
+        stored.subarray(4 + stored.readUInt16BE(4))
+      ])
+    : stored;
+
+  return page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(
+      new Blob([new Uint8Array(bytes)], { type: "image/jpeg" })
+    );
+    const canvas = document.createElement("canvas");
+
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) throw new Error("The browser has no canvas");
+
+    context.drawImage(bitmap, 0, 0);
+
+    function colourAt(x: number, y: number) {
+      const [red, , blue] = context?.getImageData(x, y, 1, 1).data ?? [];
+
+      return red > blue ? "red" : "blue";
+    }
+
+    const { width, height } = bitmap;
+
+    return {
+      width,
+      height,
+      topLeft: colourAt(5, 5),
+      bottomRight: colourAt(width - 5, height - 5)
+    };
+  }, Array.from(pixels));
+}
+
+// react-pdf draws a JPEG's pixels as they're stored and reads the turn only
+// to size its box, so a photo a phone stored sideways printed squeezed, and
+// one stored upside down printed upside down (issue #294). The picture is
+// stored red then blue, left to right.
+for (const { orientation, printed } of [
+  {
+    orientation: 6,
+    printed: { width: 30, height: 60, topLeft: "red", bottomRight: "blue" }
+  },
+  {
+    orientation: 3,
+    printed: { width: 60, height: 30, topLeft: "blue", bottomRight: "red" }
+  },
+  {
+    orientation: 8,
+    printed: { width: 30, height: 60, topLeft: "blue", bottomRight: "red" }
+  },
+  {
+    orientation: 1,
+    printed: { width: 60, height: 30, topLeft: "red", bottomRight: "blue" }
+  }
+]) {
+  test(`prints a JPEG logo with Exif orientation ${orientation} upright`, async ({
+    page
+  }) => {
+    await gotoEditorReady(page);
+
+    const jpeg = await encodePicture(page, "image/jpeg");
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "photo.jpg",
+      mimeType: "image/jpeg",
+      buffer: withExifOrientation(jpeg, orientation)
+    });
+    await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
+
+    expect(await readPrintedJpeg(page, await getPdf(page))).toEqual(printed);
+  });
+}
