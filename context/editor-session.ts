@@ -1048,12 +1048,13 @@ function restoreVersion(version: InvoiceVersion): Promise<void> {
 }
 
 // Saves a file with everything in this browser plus the open invoice as it
-// is in memory, which may be ahead of storage.
+// is in memory, which may be ahead of storage. A new one nobody has edited
+// isn't in the library, so it isn't in the backup either.
 async function downloadBackup(): Promise<void> {
   const session = current;
 
   await downloadBackupFile(
-    session
+    session && !isUntouchedBlank(session)
       ? {
           id: session.id,
           name: displayName(session),

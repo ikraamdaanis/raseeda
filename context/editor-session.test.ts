@@ -1420,6 +1420,21 @@ describe("library actions", () => {
     ]);
   });
 
+  it("leaves an untouched blank out of a backup, and adds it once it's edited", async () => {
+    const page = await loadPage();
+
+    await page.downloadBackup();
+
+    expect(downloadBackupFile).toHaveBeenLastCalledWith(null);
+
+    page.edit().setTitle("Typed a moment ago");
+    await page.downloadBackup();
+
+    expect(downloadBackupFile.mock.lastCall?.[0]?.invoiceData.title).toBe(
+      "Typed a moment ago"
+    );
+  });
+
   it("dates a template's invoice today, with its due span and nothing paid", async () => {
     const page = await loadPage();
     const now = new Date();
