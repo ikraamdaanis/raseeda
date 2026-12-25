@@ -315,8 +315,9 @@ function DocumentsPanelReplica() {
 }
 
 // Mirrors components/editor/shell/inspector/*, set to the hero invoice: the
-// Classic layout in Schibsted Grotesk, the default, at Regular and Medium, an
-// invoice on A4 with quantities and prices.
+// Classic layout in Schibsted Grotesk, the default, at Regular and Medium. It
+// stops at the last row the hero's frame shows whole, an invoice in English:
+// the rest of Format and the Table section would sit below the frame's foot.
 function InspectorReplica() {
   return (
     <div className="min-h-0 flex-1 overflow-hidden">
@@ -355,18 +356,6 @@ function InspectorReplica() {
       <InspectorSectionReplica title="Format">
         <InspectorRowReplica label="Type" value="Invoice" />
         <InspectorRowReplica label="Language" value="English" />
-        <InspectorRowReplica label="Date format" value="18 Oct 2026" />
-        <InspectorRowReplica label="Number format" value="1,234,567.89" />
-        <InspectorRowReplica label="Symbol" value="Before: $1,234.50" />
-        <InspectorRowReplica label="Paper" value="A4 · 210 × 297 mm" />
-      </InspectorSectionReplica>
-      <InspectorSectionReplica title="Table">
-        <div className="flex flex-col gap-0.5">
-          <InspectorLabelReplica>Columns</InspectorLabelReplica>
-          <SwitchRowReplica label="Quantity and price" isOn />
-          <SwitchRowReplica label="Unit" isOn />
-          <SwitchRowReplica label="Tax per line" />
-        </div>
       </InspectorSectionReplica>
     </div>
   );
@@ -474,34 +463,6 @@ function ColourRowReplica({ label }: { label: string }) {
         {colour}
       </span>
     </div>
-  );
-}
-
-// Mirrors the Switch in components/ui/switch.tsx.
-function SwitchRowReplica({
-  label,
-  isOn = false
-}: {
-  label: string;
-  isOn?: boolean;
-}) {
-  return (
-    <span className="-mx-1.5 flex h-8 items-center justify-between gap-3 rounded-md px-1.5 text-[13px]">
-      <span className="text-foreground">{label}</span>
-      <span
-        className={cn(
-          "flex h-[18.4px] w-[32px] shrink-0 items-center rounded-full border border-transparent",
-          isOn ? "bg-ring" : "bg-input"
-        )}
-      >
-        <span
-          className={cn(
-            "block size-4 rounded-full bg-white shadow-xs",
-            isOn && "translate-x-[calc(100%-2px)]"
-          )}
-        />
-      </span>
-    </span>
   );
 }
 
