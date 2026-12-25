@@ -287,6 +287,48 @@ describe("automation API values of the wrong type (issue #287)", () => {
     expect(invoice.items).toHaveLength(blank.items.length);
   });
 
+  it("reads a number given for text inside a part or a line as its digits", async () => {
+    const id = await raseeda.createInvoice({
+      seller: { content: 42 },
+      paymentDetails: {
+        iban: 123,
+        labels: { iban: 7 },
+        methods: [{ id: "cheque", name: "Cheque", detail: 1001 }]
+      },
+      labels: { total: 2026 },
+      items: [{ description: 42, quantity: "2", unit: 7, unitPrice: "50" }]
+    });
+    const invoice = await raseeda.getInvoice(id);
+
+    expect(invoice.seller.content).toBe("42");
+    expect(invoice.paymentDetails).toMatchObject({
+      iban: "123",
+      labels: { iban: "7" },
+      methods: [{ id: "cheque", name: "Cheque", detail: "1001" }]
+    });
+    expect(invoice.labels.total).toBe("2026");
+    expect(invoice.items).toMatchObject([
+      { description: "42", quantity: 2, unit: "7", unitPrice: 50 }
+    ]);
+  });
+
+  it("gives text inside a part that isn't text a new invoice's", async () => {
+    const blank = await raseeda.getInvoice(
+      await raseeda.createInvoice({ language: "de" })
+    );
+    const id = await raseeda.createInvoice({
+      language: "de",
+      seller: { label: { text: "From" }, content: "Acme Ltd" },
+      labels: { total: false },
+      tax: { percentage: null, note: ["Reverse charge"] }
+    });
+    const invoice = await raseeda.getInvoice(id);
+
+    expect(invoice.seller).toEqual({ ...blank.seller, content: "Acme Ltd" });
+    expect(invoice.labels).toEqual(blank.labels);
+    expect(invoice.tax).toEqual(blank.tax);
+  });
+
   it("still reads a figure given as text", async () => {
     const id = await raseeda.createInvoice({ fees: "20" });
 
