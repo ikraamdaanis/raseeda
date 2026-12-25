@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { gotoEditorReady, isoToday, setNumber } from "./helpers";
+import {
+  createAndOpenInvoice,
+  gotoEditorReady,
+  isoToday,
+  setNumber
+} from "./helpers";
 
 // Every value and every optional part is changed on the page; the inspector
 // only holds how the invoice looks and reads.
@@ -274,4 +279,58 @@ test("the total opens the currency and the second currency", async ({
     page.getByRole("button", { name: "Change currency" })
   ).toHaveCount(0);
   await expect(page.getByTestId("total-value")).toHaveText("£100.00 GBP");
+});
+
+test("the rate is set from the total with its line left off the page", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  await setNumber(page.getByLabel("Quantity, item 1"), "1");
+  await setNumber(page.getByLabel("Unit Price, item 1"), "100");
+  await page.getByRole("button", { name: "Change currency" }).click();
+  await page
+    .getByRole("combobox", { name: "Currency", exact: true })
+    .selectOption("£");
+  await page.getByRole("button", { name: "Add second currency" }).click();
+  await page.getByRole("combobox", { name: "Also show in" }).selectOption("$");
+
+  const popover = page.getByRole("dialog", { name: "Currency" });
+  const rate = popover.getByRole("textbox", { name: "Rate, USD per 1 GBP" });
+  const line = page.locator("[data-paper]").getByText(/^Exchange rate: /);
+
+  await setNumber(rate, "1.25");
+  await expect(line).toBeVisible();
+
+  await popover
+    .getByRole("switch", { name: "Show the rate under the totals" })
+    .click();
+  await expect(line).toHaveCount(0);
+
+  await setNumber(rate, "1.5");
+  await expect(page.getByTestId("total-value")).toHaveText("£100.00 / $150.00");
+
+  await page.keyboard.press("Escape");
+  await modeButton(page, "Preview").click();
+
+  await expect(page.getByTestId("total-value")).toHaveText("£100.00 / $150.00");
+  await expect(line).toHaveCount(0);
+});
+
+test("a rate with no source or date can have its line hidden from the note", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await createAndOpenInvoice(page, {
+    currency: "£",
+    currencyCode: "GBP",
+    items: [{ description: "Work", quantity: 1, unitPrice: 100 }],
+    sections: { currencyConversion: true },
+    currencyConversion: { currency: "$", currencyCode: "USD", rate: 1.25 }
+  });
+
+  await page.getByRole("button", { name: "Hide this line" }).click();
+
+  await expect(page.getByLabel(/^Exchange rate, /)).toHaveCount(0);
+  await expect(page.getByTestId("total-value")).toHaveText("£100.00 / $125.00");
 });

@@ -126,4 +126,27 @@ describe("the PDF's totals", () => {
       1
     );
   }, 60_000);
+
+  it("prints the converted amounts with the rate line left off", async () => {
+    const { runs } = await readTotals({
+      ...invoiceDefault,
+      currency: "£",
+      currencyCode: "GBP",
+      items: [
+        { id: "a", description: "Work", quantity: 1, unit: "", unitPrice: 100 }
+      ],
+      currencyConversion: {
+        ...invoiceDefault.currencyConversion,
+        currency: "$",
+        currencyCode: "USD",
+        rate: 1.25,
+        showRate: false
+      },
+      sections: { ...DEFAULT_INVOICE_SECTIONS, currencyConversion: true }
+    });
+    const texts = runs.map(run => run.text);
+
+    expect(texts.join(" ")).toContain("$125.00");
+    expect(texts.some(text => text.startsWith("Exchange rate"))).toBe(false);
+  }, 60_000);
 });
