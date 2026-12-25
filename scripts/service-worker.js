@@ -142,10 +142,19 @@ function asNavigationResponse(response) {
   });
 }
 
+// A built file's address says all of what it holds, so a cached copy answers
+// whatever headers it's asked with. Matched by `Vary` as well, a host that
+// sends `Vary: Origin` (vite preview does) hides the precache from the page:
+// its scripts and fonts are asked for with an Origin header, and the copies
+// were fetched without one, so the editor wouldn't reload offline.
+const BUILT_FILE_MATCH = { ignoreVary: true };
+
 async function serveBuiltFile(request) {
   const cached =
-    (await caches.match(request, { cacheName: PRECACHE })) ??
-    (await caches.match(request));
+    (await caches.match(request, {
+      ...BUILT_FILE_MATCH,
+      cacheName: PRECACHE
+    })) ?? (await caches.match(request, BUILT_FILE_MATCH));
 
   if (cached) return cached;
 
