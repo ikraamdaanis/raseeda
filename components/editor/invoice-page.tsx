@@ -196,17 +196,25 @@ function ThreeColumnParties() {
 }
 
 // The seller and the client side by side, what is owed against the right
-// margin.
+// margin. The two parties keep at least half the page between them: a figure
+// too long to sit in what they leave drops under them (issue #289).
 function PartiesWithAmount() {
+  const columnGap = DETAILS_COLUMN_GAP * PX_PER_PT;
+
   return (
     <div
-      className="mt-8 grid grid-cols-[1fr_1fr_auto] items-start"
-      style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
+      className="mt-8 flex flex-wrap items-start justify-end gap-y-4"
+      style={{ columnGap }}
     >
-      <InvoiceSellerDetails />
-      <div className="flex min-w-0 flex-col gap-4">
-        <InvoiceClientDetails />
-        <InvoiceShipping />
+      <div
+        className="grid min-w-0 grow basis-1/2 grid-cols-2 items-start"
+        style={{ columnGap }}
+      >
+        <InvoiceSellerDetails />
+        <div className="flex min-w-0 flex-col gap-4">
+          <InvoiceClientDetails />
+          <InvoiceShipping />
+        </div>
       </div>
       <InvoiceAmountBlock />
     </div>

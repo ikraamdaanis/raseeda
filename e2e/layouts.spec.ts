@@ -1,8 +1,90 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures";
-import { gotoEditorReady, pressShortcut } from "./helpers";
+import { gotoEditorReady, gotoEditorSettled, pressShortcut } from "./helpers";
 
 // The layout picker in the inspector's Style section (issue #273).
+
+const SELLER_EMAIL = "accounts@marlowstudio.example.com";
+const CLIENT_EMAIL = "billing@fernhillpress.example.com";
+const PARTIES = {
+  seller: {
+    label: "From",
+    content: `Marlow Studio\n214 Wythe Avenue\nBrooklyn NY 11249\n${SELLER_EMAIL}`
+  },
+  client: {
+    label: "To",
+    content: `Fernhill Press\n88 NW Davis Street\nPortland OR 97209\n${CLIENT_EMAIL}`
+  }
+};
+const SECOND_CURRENCY = {
+  currency: "€",
+  currencyCode: "EUR",
+  currencyConversion: {
+    currency: "$",
+    currencyCode: "USD",
+    rate: 1.08,
+    date: "2026-11-26",
+    showRate: true
+  }
+};
+
+// Makes the invoice through the editor's API, leaves it open on the page and
+// returns every piece of text its PDF prints, with where it sits in points
+// from its page's left and top edges.
+async function openWithPdf(page: Page, invoice: object) {
+  await gotoEditorSettled(page);
+
+  const bytes = await page.evaluate(async data => {
+    const api = Reflect.get(window, "raseeda");
+    const id: string = await api.createInvoice(data);
+    const pdf: Blob = await api.getPdf(id);
+
+    return Array.from(new Uint8Array(await pdf.arrayBuffer()));
+  }, invoice);
+  const pdf = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  const texts: {
+    text: string;
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }[] = [];
+  const first = await pdf.getPage(1);
+  const { width, height } = first.getViewport({ scale: 1 });
+
+  for (const item of (await first.getTextContent()).items) {
+    if (!("str" in item) || !item.str.trim()) continue;
+
+    texts.push({
+      text: item.str,
+      left: item.transform[4],
+      right: item.transform[4] + item.width,
+      top: height - item.transform[5] - item.height,
+      bottom: height - item.transform[5]
+    });
+  }
+
+  return { width, texts };
+}
+
+// The page's own width and the box of something on it, in the page's pixels
+// before it's zoomed.
+async function boxOnPaper(page: Page, target: Locator) {
+  const paper = await page.locator("[data-paper]").boundingBox();
+  const box = await target.boundingBox();
+
+  if (!paper || !box) throw new Error("Not on the page");
+
+  return {
+    paperWidth: paper.width,
+    left: box.x - paper.x,
+    right: box.x + box.width - paper.x,
+    top: box.y - paper.y,
+    bottom: box.y + box.height - paper.y,
+    width: box.width
+  };
+}
 
 test("picking a layout rearranges the page, and one undo puts it back", async ({
   page
@@ -100,3 +182,50 @@ test("editing controls stay inside the box their row is in", async ({
     expect(await isInside(hide, details)).toBe(true);
   }
 });
+
+// The strip sets what is owed beside the two parties, and the parties keep
+// their columns however long the figure is (issue #289).
+for (const [name, unitPrice, figure] of [
+  ["a second currency", 12500, "€12,500.00 / $13,500.00"],
+  ["seven-figure amounts", 1234567.89, "€1,234,567.89 / $1,333,333.32"]
+] as const) {
+  test(`the strip keeps both parties readable beside ${name}`, async ({
+    page
+  }) => {
+    const pdf = await openWithPdf(page, {
+      ...PARTIES,
+      ...SECOND_CURRENCY,
+      items: [{ description: "Work", quantity: 1, unitPrice }],
+      sections: { currencyConversion: true },
+      theme: { layout: "strip" }
+    });
+    const paper = page.locator("[data-paper]");
+
+    for (const party of ["seller", "client"]) {
+      const column = await boxOnPaper(
+        page,
+        paper.locator(`[data-field='${party}.content']`)
+      );
+
+      expect(column.width / column.paperWidth).toBeGreaterThan(0.25);
+    }
+
+    const block = await boxOnPaper(
+      page,
+      paper.locator("[data-field-area='pricing']").first()
+    );
+
+    expect(block.left).toBeGreaterThanOrEqual(0);
+    expect(block.right).toBeLessThanOrEqual(block.paperWidth);
+
+    // In the PDF neither address is broken inside a word, and the figure
+    // stays on the page.
+    const printed = pdf.texts.map(({ text }) => text);
+    const amount = pdf.texts.find(({ text }) => text === figure);
+
+    expect(printed).toContain(SELLER_EMAIL);
+    expect(printed).toContain(CLIENT_EMAIL);
+    expect(amount?.left).toBeGreaterThan(40);
+    expect(amount?.right).toBeLessThan(pdf.width - 39);
+  });
+}

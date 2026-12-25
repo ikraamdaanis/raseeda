@@ -226,15 +226,18 @@ function ThreeColumnParties({ invoice, model }: PartProps) {
 }
 
 // The seller and the client side by side, what is owed against the right
-// margin.
+// margin. The two parties keep at least half the page between them: a figure
+// too long to sit in what they leave drops under them (issue #289).
 function PartiesWithAmount({ invoice, model }: PartProps) {
   return (
     <View style={partStyles.withAmount}>
-      <View style={partStyles.footColumn}>
-        <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
-      </View>
-      <View style={partStyles.footColumn}>
-        <InvoicePdfClient invoice={invoice} />
+      <View style={partStyles.withAmountParties}>
+        <View style={partStyles.footColumn}>
+          <InvoicePdfParty theme={invoice.theme} party={invoice.seller} />
+        </View>
+        <View style={partStyles.footColumn}>
+          <InvoicePdfClient invoice={invoice} />
+        </View>
       </View>
       <AmountBlock invoice={invoice} model={model} />
     </View>
@@ -415,6 +418,7 @@ const partStyles = StyleSheet.create({
     flex: 1
   },
   bandAmount: {
+    maxWidth: "100%",
     alignItems: "flex-end"
   },
   strip: {
@@ -425,7 +429,16 @@ const partStyles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 20,
     flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
     alignItems: "flex-start",
+    columnGap: DETAILS_COLUMN_GAP,
+    rowGap: 12
+  },
+  withAmountParties: {
+    flexGrow: 1,
+    flexBasis: "50%",
+    flexDirection: "row",
     gap: DETAILS_COLUMN_GAP
   }
 });

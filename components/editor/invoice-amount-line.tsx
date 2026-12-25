@@ -46,7 +46,7 @@ export function InvoiceAmountBlock() {
   if (!amountDue) return null;
 
   return (
-    <div data-field-area="pricing" className="flex shrink-0 flex-col">
+    <div data-field-area="pricing" className="flex max-w-full flex-col">
       <p style={labelStyle}>{amountDue.label}</p>
       <p
         className="leading-tight"
