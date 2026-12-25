@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  findPresetCurrency,
   formatCurrency,
   formatCurrencyWithCode,
   getCurrencyDecimals,
@@ -244,5 +245,40 @@ describe("getCurrencyDecimals", () => {
       2
     );
     expect(getCurrencyDecimals({ currency: "Rs", currencyCode: "" })).toBe(2);
+  });
+});
+
+describe("findPresetCurrency (issue #282)", () => {
+  it("finds a preset by its symbol and its own code, or no code", () => {
+    expect(
+      findPresetCurrency({ currency: "$", currencyCode: "USD" })?.code
+    ).toBe("USD");
+    expect(findPresetCurrency({ currency: "£", currencyCode: "" })?.code).toBe(
+      "GBP"
+    );
+    expect(
+      findPresetCurrency({ currency: "GBP", currencyCode: "" })?.symbol
+    ).toBe("£");
+    expect(
+      findPresetCurrency({ currency: "$", currencyCode: " usd " })?.code
+    ).toBe("USD");
+  });
+
+  it("reads a preset's symbol under another code as a custom currency", () => {
+    for (const currencyCode of ["AUD", "CAD", "MXN"]) {
+      expect(
+        findPresetCurrency({ currency: "$", currencyCode })
+      ).toBeUndefined();
+    }
+
+    expect(
+      findPresetCurrency({ currency: "¥", currencyCode: "CNY" })
+    ).toBeUndefined();
+    expect(
+      findPresetCurrency({ currency: "CNY", currencyCode: "" })
+    ).toBeUndefined();
+    expect(
+      findPresetCurrency({ currency: "₹", currencyCode: "INR" })
+    ).toBeUndefined();
   });
 });

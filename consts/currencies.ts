@@ -83,6 +83,22 @@ export function resolveCurrencyCode({
   return getCurrencyCodeForSymbol(normalizeCurrency(currency));
 }
 
+// The preset a currency is: one's symbol under that preset's own code, or
+// under none (read as the preset's, as `resolveCurrencyCode` reads it). A
+// preset's symbol under another code, as "$" is for AUD, CAD and MXN and "¥"
+// for CNY, is a custom currency, so the pickers never call it Dollar (USD).
+export function findPresetCurrency(currency: {
+  currency: string;
+  currencyCode: string;
+}) {
+  const symbol = normalizeCurrency(currency.currency);
+  const code = resolveCurrencyCode(currency);
+
+  return currencyOptions.find(
+    option => option.symbol === symbol && option.code === code
+  );
+}
+
 /**
  * The marker shown with amounts. It's the currency's symbol when the invoice's
  * font draws every character in it, and its ISO code otherwise, so a symbol

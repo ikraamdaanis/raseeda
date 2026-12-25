@@ -39,9 +39,9 @@ import {
 } from "~/components/ui/command";
 import {
   currencyOptions,
+  findPresetCurrency,
   getCurrencyCodeForSymbol,
-  getCurrencyMarker,
-  normalizeCurrency
+  getCurrencyMarker
 } from "~/consts/currencies";
 import {
   DOCUMENT_TYPE_NAMES,
@@ -129,7 +129,7 @@ function PaletteCommands() {
   const { setView } = useCanvasView();
   const { preference, setPreference } = useEditorTheme();
   const { theme, setTheme } = useThemeSlice();
-  const { currency, setCurrency } = useCurrencySlice();
+  const { currency, currencyCode, setCurrency } = useCurrencySlice();
   const { sections, setSection } = useSectionsSlice();
   // The switches the document's type settles aren't offered, as on the
   // page.
@@ -140,7 +140,7 @@ function PaletteCommands() {
   const history = useInvoiceHistory();
   const canEdit = status === "editing" || status === "unavailable";
   const [invoices, setInvoices] = useState<InvoiceDocument[]>([]);
-  const selectedCurrency = normalizeCurrency(currency);
+  const selectedCurrency = findPresetCurrency({ currency, currencyCode });
 
   useEffect(() => watchInvoices(setInvoices, () => setInvoices([])), []);
 
@@ -406,7 +406,7 @@ function PaletteCommands() {
             <PaletteItem
               key={option.symbol}
               icon={<IconCurrencyDollar />}
-              checked={selectedCurrency === option.symbol}
+              checked={selectedCurrency?.symbol === option.symbol}
               onSelect={run(() =>
                 setCurrency(
                   option.symbol,
