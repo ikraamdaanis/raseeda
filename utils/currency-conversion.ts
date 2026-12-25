@@ -267,9 +267,12 @@ export function formatExchangeRate(
   rate: number,
   numberFormat: InvoiceNumberFormat
 ): string {
-  const digits = roundExchangeRate(rate)
-    .toFixed(getRateDecimals(rate))
-    .replace(/(\.\d\d\d*?)0+$/, "$1");
+  const rounded = roundExchangeRate(rate);
+  // toFixed writes an exponent from 1e21 up, which no rate should print.
+  const digits =
+    rounded >= 1e21
+      ? `${toPlainString(rounded)}.00`
+      : rounded.toFixed(getRateDecimals(rate)).replace(/(\.\d\d\d*?)0+$/, "$1");
 
   return formatPlainNumber(digits, numberFormat);
 }

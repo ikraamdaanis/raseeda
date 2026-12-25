@@ -7,7 +7,11 @@ import {
   normalizeDecimalInput,
   parseDecimalDraft
 } from "~/utils/decimal-input";
-import { formatPlainNumber, toPlainString } from "~/utils/format-number";
+import {
+  MAX_TYPED_NUMBER,
+  formatPlainNumber,
+  toPlainString
+} from "~/utils/format-number";
 
 // A number typed into the editor. While focused it keeps the draft as typed
 // ("5," on a 1.234,56 invoice, "5." on a 1,234.56 one), read in the invoice's
@@ -19,7 +23,9 @@ import { formatPlainNumber, toPlainString } from "~/utils/format-number";
 // `value` undefined is an empty field; with `onClear`, clearing the field
 // calls it instead of storing 0 (a line's rate going back on the invoice's).
 // `showMarker` keeps the currency beside the draft as it's typed. A `min` of 0
-// or more drops a typed minus, and anything outside `min` to `max` is clamped.
+// or more drops a typed minus, and anything outside `min` to `max` is clamped;
+// with neither, a figure stops at `MAX_TYPED_NUMBER` either side of zero,
+// past which it couldn't be held to the cent.
 // `significant` lets a figure under 1 keep `decimals` digits after the zeros
 // it starts with (an exchange rate of 0.0000393).
 export function useNumberField({
@@ -28,8 +34,8 @@ export function useNumberField({
   onClear,
   money,
   decimals,
-  min,
-  max,
+  min = -MAX_TYPED_NUMBER,
+  max = MAX_TYPED_NUMBER,
   display,
   showMarker = false,
   significant = false
@@ -76,12 +82,11 @@ export function useNumberField({
     // "Rs.") would otherwise survive as a stray decimal point.
     const typed = showMarker ? text.replace(money.marker, "") : text;
     const normalized = normalizeDecimalInput(typed, format);
-    let next =
-      min !== undefined && min >= 0 ? normalized.replace("-", "") : normalized;
+    let next = min >= 0 ? normalized.replace("-", "") : normalized;
     const number = parseDecimalDraft(next);
 
-    if (max !== undefined && number > max) next = String(max);
-    if (min !== undefined && number < min) next = String(min);
+    if (number > max) next = String(max);
+    if (number < min) next = String(min);
 
     setDraft(next);
 

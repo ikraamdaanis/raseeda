@@ -411,6 +411,12 @@ describe("formatExchangeRate", () => {
     expect(formatExchangeRate(0.5, "comma-dot")).toBe("0.50");
     expect(formatExchangeRate(0.05123456789, "comma-dot")).toBe("0.0512346");
   });
+
+  it("never writes an exponent (issue #284)", () => {
+    expect(formatExchangeRate(1e22, "comma-dot")).toBe(
+      "10000000000000000000000.00"
+    );
+  });
 });
 
 describe("a weak currency's rate (issue #281)", () => {

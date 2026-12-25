@@ -149,3 +149,24 @@ test("a weak currency's rate keeps its digits and converts by them (issue #281)"
   await expect(rate).toHaveValue("0.0000004");
   await expect(page.getByTestId("total-value")).toContainText("$20.00");
 });
+
+test("a figure too long to hold exactly stops at the most a field takes (issue #284)", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const price = page.getByLabel("Unit Price, item 1");
+
+  await setNumber(page.getByLabel("Quantity, item 1"), "1");
+  await setNumber(price, "9999999999999999999999");
+  await expect(price).toHaveValue("$999,999,999,999.00");
+  await expect(page.getByTestId("total-value")).toHaveText(
+    "$999,999,999,999.00 USD"
+  );
+
+  await setNumber(price, "-9999999999999999999999");
+  await expect(price).toHaveValue("-$999,999,999,999.00");
+
+  await setNumber(page.getByLabel("Quantity, item 1"), "9999999999999999");
+  await expect(page.getByLabel("Quantity, item 1")).toHaveValue("999999999999");
+});
