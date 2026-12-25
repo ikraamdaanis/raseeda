@@ -12,10 +12,11 @@ import { readInvoiceDateRange } from "~/utils/read-invoice-date";
 
 // How each language writes a date with its month in words (issue #293): the
 // day, the day with a short and with a full month, and the year that follows
-// each, as CLDR has them. German sets a full stop after the day
-// ("25. Dez. 2026"), Spanish and Portuguese join a full month with "de"
-// ("25 de diciembre de 2026"), and date-fns gives each language's own
-// abbreviations ("déc.", "gru") and Polish its genitive ("25 grudnia 2026").
+// each. German sets a full stop after the day ("25. Dez. 2026"), Spanish and
+// Portuguese join a full month with "de" ("25 de diciembre de 2026"), and
+// the months' names are date-fns's, which differ from CLDR's in places: each
+// language's own abbreviations ("déc.", "gru") and Polish's genitive
+// ("25 grudnia 2026").
 const WORDED_DATES = {
   en: {
     locale: enUS,
@@ -141,8 +142,10 @@ function formatWordedRange({
   const end = format(to, whole, { locale });
 
   if (isSameDay(from, to)) return end;
-  if (!isSameYear(from, to))
+
+  if (!isSameYear(from, to)) {
     return `${format(from, whole, { locale })} – ${end}`;
+  }
 
   return isSameMonth(from, to)
     ? `${format(from, day, { locale })}–${end}`
@@ -154,8 +157,10 @@ function formatMonthFirstRange(from: Date, to: Date): string {
   const whole = "MMMM d, yyyy";
 
   if (isSameDay(from, to)) return format(from, whole);
-  if (!isSameYear(from, to))
+
+  if (!isSameYear(from, to)) {
     return `${format(from, whole)} – ${format(to, whole)}`;
+  }
 
   return isSameMonth(from, to)
     ? `${format(from, "MMMM d")}–${format(to, "d, yyyy")}`

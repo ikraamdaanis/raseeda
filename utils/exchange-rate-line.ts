@@ -11,7 +11,8 @@ import { getPrintedWord } from "~/utils/label-preset";
 // The line under the totals, its date in the language the document prints
 // in: "Exchange rate: 1 GBP = 1.2875 USD (Bank of England rate, 30 Oct
 // 2026)". It has a file of its own so the date formatter's locales stay out
-// of the home page's download (utils/track.ts reads currency-conversion).
+// of the home page's download: utils/track.ts reads section-visibility,
+// which reads currency-conversion.
 export function buildExchangeRateLine({
   conversion,
   currencyConversion,
