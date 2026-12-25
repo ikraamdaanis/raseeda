@@ -58,12 +58,10 @@ function measureTableText(text: string, style: Style, part: "header" | "cell") {
   return Math.max(HEADER_LINE_MAX_WIDTH, ...wordWidths);
 }
 
-// About a line of text's height as a share of its font size. The invoice
-// fonts set between 1.2 (Bricolage Grotesque) and 1.32 (JetBrains Mono), so
-// this is an estimate that can fall a little short: enough to tell a row
-// that could outgrow a page and the room a first row needs, not a row's
-// exact height.
-const LINE_HEIGHT = 1.3;
+// A line of text's height as a share of its font size, a little over what
+// any invoice font sets (from 1.2 in Bricolage Grotesque to 1.32 in
+// JetBrains Mono), so a row's height is never guessed short.
+const LINE_HEIGHT = 1.35;
 
 // A row this much of the page's height or taller may continue on the next
 // page. Any shorter row moves to the next page whole.
@@ -87,14 +85,25 @@ function estimateTextHeight(text: string, style: Style, columnWidth: number) {
 // few lines.
 const FIRST_LINES_HEIGHT = 60;
 
+// The line every frame draws under the table's last row.
+const FRAME_BORDER_WIDTH = 1;
+
+// The lines the header and first row bring with them: the frame's top
+// border, and the rule under each.
+const LEAD_RULES_HEIGHT = FRAME_BORDER_WIDTH * 3;
+
 // Boxed has a border all round; ruled only the lines between rows and one
 // under the last; a card has rounder corners and no bottom ones, since the
 // totals close it.
 const TABLE_FRAMES: Record<InvoicePartVariants["items"], Style> = {
-  boxed: { borderWidth: 1, borderRadius: 4, overflow: "hidden" },
-  ruled: { borderBottomWidth: 1 },
+  boxed: {
+    borderWidth: FRAME_BORDER_WIDTH,
+    borderRadius: 4,
+    overflow: "hidden"
+  },
+  ruled: { borderBottomWidth: FRAME_BORDER_WIDTH },
   card: {
-    borderWidth: 1,
+    borderWidth: FRAME_BORDER_WIDTH,
     borderTopLeftRadius: 9,
     borderTopRightRadius: 9,
     overflow: "hidden"
@@ -271,9 +280,16 @@ export function InvoicePdfItemsTable({
     }
   });
 
+  // The frame's bottom border comes after the last row. A last row that
+  // fitted its page with no room for the border left react-pdf carrying the
+  // table over for the border alone, its repeated header over no rows. So
+  // the last row asks for the border's room, and moves to the next page
+  // with it.
   return (
     <>
-      <View minPresenceAhead={headerHeight + firstRowHeight} />
+      <View
+        minPresenceAhead={headerHeight + firstRowHeight + LEAD_RULES_HEIGHT}
+      />
       <View style={styles.table}>
         <View
           fixed
@@ -366,6 +382,7 @@ export function InvoicePdfItemsTable({
             <View
               key={row.id}
               wrap={canSplit(row)}
+              minPresenceAhead={isLastItem ? FRAME_BORDER_WIDTH : undefined}
               style={isLastItem ? styles.tableLastRow : styles.tableRow}
             >
               <TableCell

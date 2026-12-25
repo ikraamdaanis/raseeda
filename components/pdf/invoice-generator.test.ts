@@ -146,20 +146,13 @@ describe("InvoicePdfItemsTable", () => {
     throw new Error("The items table is not an element");
   }
 
-  const [lead, table] = drawn.props.children;
+  const [, table] = drawn.props.children;
 
   if (!isValidElement<{ children: [unknown, unknown[]] }>(table)) {
     throw new Error("The items table has no rows");
   }
 
   const [header, rows] = table.props.children;
-
-  it("asks for room for its header and first row before it starts", () => {
-    expect(
-      isValidElement<{ minPresenceAhead?: number }>(lead) &&
-        lead.props.minPresenceAhead
-    ).toBeGreaterThan(40);
-  });
 
   it("repeats its header on each page it continues onto", () => {
     expect(

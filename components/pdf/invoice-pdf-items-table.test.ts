@@ -132,6 +132,85 @@ describe("the PDF's line items", () => {
     expect(alone).toEqual([]);
   }, 120_000);
 
+  // The room asked for left out the lines under the header and the first
+  // row, so where the two fitted to within a point the header still printed
+  // alone.
+  it("counts the rules under the header and the first row", async () => {
+    const { runs } = await readPdfText(
+      await renderInvoicePdf({
+        ...invoiceWithItems(
+          ["Row one", "Row two", "Row three"],
+          {
+            paperSize: "Letter",
+            seller: { ...invoiceDefault.seller, content: "Seller" },
+            client: {
+              ...invoiceDefault.client,
+              content: Array.from(
+                { length: 36 },
+                (_, index) => `Client line ${index + 1}`
+              ).join("\n")
+            }
+          },
+          "ledger"
+        ),
+        theme: { ...invoiceDefault.theme, layout: "ledger", size: "small" }
+      })
+    );
+    const pagesOf = (isMatch: (text: string) => boolean) =>
+      Array.from(
+        new Set(runs.filter(run => isMatch(run.text)).map(run => run.page))
+      );
+
+    expect(pagesOf(text => text === "Quantity")).toEqual(
+      pagesOf(text => text.startsWith("Row "))
+    );
+  }, 60_000);
+
+  // The table's bottom border comes after its last row. Where the row fitted
+  // a page and the border didn't, the table carried on to the next page with
+  // its header and no rows.
+  it("never repeats the header over a page with none of its rows", async () => {
+    const alone: number[] = [];
+    const firstRow = Array.from(
+      { length: 12 },
+      (_, index) => `Row one, line ${index + 1}`
+    ).join("\n");
+
+    for (let lineCount = 16; lineCount <= 26; lineCount++) {
+      const { runs } = await readPdfText(
+        await renderInvoicePdf(
+          invoiceWithItems(
+            [firstRow, "Row two", "Row three"],
+            {
+              paperSize: "Letter",
+              client: { ...invoiceDefault.client, content: "" },
+              seller: {
+                ...invoiceDefault.seller,
+                content: Array.from(
+                  { length: lineCount },
+                  (_, index) => `Address line ${index + 1}`
+                ).join("\n")
+              }
+            },
+            "columns"
+          )
+        )
+      );
+      const headerPages = runs
+        .filter(run => run.text === "Quantity")
+        .map(run => run.page);
+      const rowPages = runs
+        .filter(run => run.text.startsWith("Row "))
+        .map(run => run.page);
+
+      if (headerPages.some(page => !rowPages.includes(page))) {
+        alone.push(lineCount);
+      }
+    }
+
+    expect(alone).toEqual([]);
+  }, 120_000);
+
   it.each([40, 120])(
     "repeats the header on every page of %i rows",
     async rowCount => {
