@@ -11,7 +11,7 @@ import { formatPlainNumber } from "~/utils/format-number";
 
 // A number typed into the editor. While focused it keeps the draft as typed
 // ("5," on a 1.234,56 invoice, "5." on a 1,234.56 one), read in the invoice's
-// number format with `toPlainDecimal`, and stores the number it stands for
+// number format with `normalizeDecimalInput`, and stores the number it stands for
 // with every keystroke. At rest, and whenever the number changes from outside
 // (another invoice, a template, undo), it shows the stored value: `display`
 // when given, else the plain figure.

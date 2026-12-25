@@ -1,5 +1,10 @@
 import { expect, test } from "./fixtures";
-import { addLineItem, gotoEditorReady, setNumber } from "./helpers";
+import {
+  addLineItem,
+  createAndOpenInvoice,
+  gotoEditorReady,
+  setNumber
+} from "./helpers";
 
 // Group D: pricing and totals. The totals math is unit-tested in Vitest; these
 // specs verify the editor wires the inputs to the rendered summary rows.
@@ -100,4 +105,22 @@ test("money values render to two decimal places", async ({ page }) => {
 
   await expect(page.getByTestId("subtotal-value")).toHaveText("$30.00");
   await expect(page.getByTestId("total-value")).toHaveText("$30.00 USD");
+});
+
+test("decimals typed on a zero-decimal currency are dropped, not added on (issue #278)", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await createAndOpenInvoice(page, {
+    currency: "¥",
+    currencyCode: "JPY",
+    items: [{ description: "Work", quantity: 1, unitPrice: 0 }]
+  });
+
+  await setNumber(page.getByLabel("Unit Price, item 1"), "1500.00");
+  await expect(page.getByLabel("Unit Price, item 1")).toHaveValue("¥1,500");
+  await expect(page.getByTestId("total-value")).toHaveText("¥1,500 JPY");
+
+  await setNumber(page.getByLabel("Fees amount"), "250.00");
+  await expect(page.getByTestId("total-value")).toHaveText("¥1,750 JPY");
 });

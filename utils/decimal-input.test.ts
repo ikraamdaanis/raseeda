@@ -106,16 +106,56 @@ describe("normalizeDecimalInput in the invoice's number format", () => {
         numberFormat: "comma-dot",
         decimals: 0
       })
-    ).toBe("1235");
+    ).toBe("1235.");
     expect(
       normalizeDecimalInput("10,5\u00a0¥", {
         numberFormat: "dot-comma",
         decimals: 0
       })
-    ).toBe("10");
+    ).toBe("10.");
     expect(
       normalizeDecimalInput("1.235", { numberFormat: "dot-comma", decimals: 0 })
     ).toBe("1235");
+  });
+});
+
+// Types text into a field key by key, as `useNumberField` does: each key is
+// added to what the field shows, and the draft is read back from that.
+function typeInto(text: string, format: MoneyFormat) {
+  let draft = "";
+
+  for (const key of text) {
+    draft = normalizeDecimalInput(
+      `${formatDecimalDraft(draft, format).replace(format.marker, "")}${key}`,
+      format
+    );
+  }
+
+  return draft;
+}
+
+describe("a figure typed key by key (issue #278)", () => {
+  it("reads the same as the figure pasted, on a zero-decimal currency", () => {
+    const yen = money("¥", { decimals: 0 });
+    const krona = money("kr", {
+      decimals: 0,
+      numberFormat: "dot-comma",
+      position: "after"
+    });
+
+    expect(parseDecimalDraft(typeInto("1500.00", yen))).toBe(1500);
+    expect(parseDecimalDraft(typeInto("10.5", yen))).toBe(10);
+    expect(parseDecimalDraft(typeInto("-250.00", yen))).toBe(-250);
+    expect(parseDecimalDraft(typeInto("1500,00", krona))).toBe(1500);
+    expect(parseDecimalDraft(normalizeDecimalInput("1500.00", yen))).toBe(1500);
+    expect(formatDecimalDraft(typeInto("1500.", yen), yen)).toBe("¥1500.");
+    expect(formatDecimalDraft(typeInto("1500,", krona), krona)).toBe(
+      "1500,\u00a0kr"
+    );
+  });
+
+  it("still takes two decimals where the currency has them", () => {
+    expect(typeInto("1500.005", money("$"))).toBe("1500.00");
   });
 });
 

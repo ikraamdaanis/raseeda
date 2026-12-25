@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   addLineItem,
+  createAndOpenInvoice,
   gotoEditorReady,
   pressShortcut,
   savedContains,
@@ -33,30 +34,6 @@ async function gotoTwoLineInvoice(page: Page) {
   await setNumber(page.getByLabel("Quantity, item 2"), "1");
   await setNumber(page.getByLabel("Unit Price, item 2"), "50");
   await setNumber(page.getByLabel("Tax percentage"), "20");
-}
-
-// Adds an invoice through the automation API, found by what it does rather
-// than the app's name, and opens it.
-async function createAndOpenInvoice(page: Page, invoice: unknown) {
-  await page.evaluate(async data => {
-    // Typed as Window[], which the guard below can't narrow from.
-    const api = (Object.values(window) as unknown[]).find(
-      (
-        value: unknown
-      ): value is {
-        createInvoice: (data: unknown) => Promise<string>;
-        openInvoice: (id: string) => Promise<void>;
-      } =>
-        typeof value === "object" &&
-        value !== null &&
-        "createInvoice" in value &&
-        typeof value.createInvoice === "function"
-    );
-
-    if (!api) throw new Error("The automation API isn't on the page");
-
-    await api.openInvoice(await api.createInvoice(data));
-  }, invoice);
 }
 
 test("the Tax header follows the tax row until it's given a label of its own", async ({
