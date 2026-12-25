@@ -339,7 +339,7 @@
         "rate": {
           "default": 0,
           "type": "number",
-          "description": "One unit of the invoice's currency in the second"
+          "description": "One unit of the invoice's currency in the second, kept to six decimals, counted after the leading zeros of a rate under 1"
         },
         "date": {
           "default": "",

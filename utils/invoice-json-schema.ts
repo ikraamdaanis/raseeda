@@ -77,7 +77,8 @@ const DESCRIPTIONS: Record<string, string> = {
   paidDate: "The day the amount paid came in, yyyy-MM-dd",
   currencyConversion:
     "Every amount also in a second currency, printed with sections.currencyConversion on and a rate",
-  "currencyConversion.rate": "One unit of the invoice's currency in the second",
+  "currencyConversion.rate":
+    "One unit of the invoice's currency in the second, kept to six decimals, counted after the leading zeros of a rate under 1",
   paymentDetails:
     "How to pay, printed with sections.paymentDetails on: bank fields, then methods, then paymentLink",
   "paymentDetails.labels":

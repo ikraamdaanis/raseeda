@@ -47,6 +47,8 @@ Tips:
 - Amounts are plain numbers in the invoice's currency. Subtotals, tax and totals are worked out; never give them.
 - An item left without a `quantity` is 0, so give one.
 - Leave `number` out to get the type's sample number, or give the person's own series.
+- A value of the wrong kind counts as left out, in a part or an item too: `tax: "20"` is no tax, where `tax: { percentage: 20 }` is 20%. Text given as a number is read as its digits (`number: 42` is "42", `paymentDetails: { iban: 123 }` is "123"), and an amount or a quantity given as text as its figure (`"20"` is 20).
+- `currencyConversion` (`{ currency, currencyCode, rate }`, with `sections.currencyConversion: true`) prints every amount in a second currency too. `rate` is one unit of the invoice's currency in the second, and keeps six decimals, counted after the leading zeros of a rate under 1: 1.23456789 is 1.234568 and 0.00003931234 is 0.0000393123.
 
 ## Rules of the data
 
