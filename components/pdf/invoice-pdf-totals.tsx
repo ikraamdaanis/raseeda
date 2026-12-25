@@ -52,7 +52,6 @@ const styles = StyleSheet.create({
   // A figure keeps its own width against the right edge, in a column as wide
   // as the widest figure.
   value: {
-    flexShrink: 0,
     alignItems: "flex-end"
   },
   cell: {

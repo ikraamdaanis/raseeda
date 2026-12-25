@@ -21,15 +21,25 @@ function joinWithoutHyphen(parts: string[]) {
 // one, since react-pdf's own patterns are English and split links, numbers
 // and names alike. A word keeps the soft hyphens typed into it.
 export function breakWhereThePageDoes(word: string): string[] {
+  return breakWord(
+    word,
+    stretch => stretch.length > UNBREAKABLE_STRETCH_MAX_LENGTH
+  );
+}
+
+// The same for text set large, where a word of a few letters can be wider
+// than its column: `isTooWide` says which stretches may break anywhere.
+export function breakWord(
+  word: string,
+  isTooWide: (stretch: string) => boolean
+): string[] {
   if (word.includes(SOFT_HYPHEN)) return word.split(SOFT_HYPHEN);
 
   return joinWithoutHyphen(
     word
       .split(PAGE_BREAK_POINT)
       .flatMap(stretch =>
-        stretch.length > UNBREAKABLE_STRETCH_MAX_LENGTH
-          ? joinWithoutHyphen(Array.from(stretch))
-          : [stretch]
+        isTooWide(stretch) ? joinWithoutHyphen(Array.from(stretch)) : [stretch]
       )
   );
 }

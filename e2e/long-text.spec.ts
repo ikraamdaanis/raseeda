@@ -63,3 +63,65 @@ for (const layout of ["classic", "ledger", "columns", "strip"]) {
     expect(cutOff).toEqual([]);
   });
 }
+
+// A title too long for its line is cut off by an input; Preview prints it on
+// as many lines as the PDF does, clear of the PAID stamp (issue #299).
+test("Preview wraps a long title clear of the PAID stamp", async ({ page }) => {
+  const title = "Rechnung für Beratungsleistungen im vierten Quartal 2026";
+
+  await gotoEditorSettled(page);
+  await page.evaluate(
+    async data => {
+      const api = Reflect.get(window, "raseeda");
+
+      await api.createInvoice(data);
+    },
+    {
+      title,
+      seller: { content: "Marlow Studio" },
+      items: [{ description: "Advice", quantity: 1, unitPrice: 100 }],
+      amountPaid: 100,
+      sections: { amountPaid: true, paidStamp: true }
+    }
+  );
+  await expect(page.locator("[data-paper] textarea").first()).toHaveValue(
+    /Marlow Studio/
+  );
+
+  // Editing, the title is still a field to type in.
+  await expect(page.getByLabel("Invoice title")).toHaveValue(title);
+
+  await page
+    .getByRole("group", { name: "Mode" })
+    .getByRole("button", { name: "Preview" })
+    .click();
+
+  const printedTitle = page.locator('[data-paper] [data-field="title"]');
+  const stamp = page.locator("[data-paper]").getByText("PAID", { exact: true });
+
+  await expect(printedTitle).toHaveText(title);
+
+  const [titleBox, stampBox, lineCount] = await Promise.all([
+    printedTitle.boundingBox(),
+    stamp.boundingBox(),
+    printedTitle.evaluate(element => {
+      const range = document.createRange();
+
+      range.selectNodeContents(element);
+
+      return new Set(
+        Array.from(range.getClientRects()).map(rect => Math.round(rect.top))
+      ).size;
+    })
+  ]);
+
+  expect(lineCount).toBeGreaterThan(1);
+  expect(
+    await printedTitle.evaluate(
+      element => element.scrollWidth <= element.clientWidth + 1
+    )
+  ).toBe(true);
+  expect((titleBox?.x ?? 0) + (titleBox?.width ?? 0)).toBeLessThanOrEqual(
+    stampBox?.x ?? 0
+  );
+});

@@ -4,8 +4,23 @@ import { PdfMultilineText } from "~/components/pdf/invoice-pdf-text";
 import type { Invoice } from "~/types";
 import { getRoleSettings } from "~/utils/get-role-settings";
 import { getPrintedLanguage, getPrintedWord } from "~/utils/label-preset";
-import { PDF_ROW_LINE_HEIGHT, pdfRoleStyle } from "~/utils/pdf-styles";
+import { measurePdfText } from "~/utils/measure-pdf-text";
+import { breakWord } from "~/utils/pdf-line-breaks";
+import {
+  PDF_PAGE_PADDING,
+  PDF_PAGE_SIZES,
+  PDF_ROW_LINE_HEIGHT,
+  pdfRoleStyle
+} from "~/utils/pdf-styles";
 import { getPrintedSections } from "~/utils/section-visibility";
+
+const LOGO_SIZE = 96;
+const LOGO_MARGIN = 24;
+const TITLE_ROW_GAP = 12;
+const STAMP_BORDER_WIDTH = 1.5;
+const STAMP_PADDING_X = 7.5;
+// The stamp's border and padding, either side of its word.
+const STAMP_FRAME_WIDTH = (STAMP_BORDER_WIDTH + STAMP_PADDING_X) * 2;
 
 const styles = StyleSheet.create({
   header: {
@@ -22,17 +37,17 @@ const styles = StyleSheet.create({
     gap: 16
   },
   logo: {
-    width: 96,
-    height: 96,
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
     objectFit: "cover",
     borderRadius: 4,
     backgroundColor: "#FFF3E8"
   },
   logoRight: {
-    marginLeft: 24
+    marginLeft: LOGO_MARGIN
   },
   logoLeft: {
-    marginRight: 24
+    marginRight: LOGO_MARGIN
   },
   headerLogoLeft: {
     marginBottom: 7.5,
@@ -42,13 +57,13 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12
+    gap: TITLE_ROW_GAP
   },
   // The editor's stamp at the PDF's 0.75 scale.
   paidStamp: {
-    borderWidth: 1.5,
+    borderWidth: STAMP_BORDER_WIDTH,
     borderRadius: 4.5,
-    paddingHorizontal: 7.5,
+    paddingHorizontal: STAMP_PADDING_X,
     paddingVertical: 1.5,
     transform: "rotate(-6deg)"
   },
@@ -62,27 +77,67 @@ const styles = StyleSheet.create({
 // The title, with the PAID stamp beside it when that prints.
 export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
   const theme = invoice.theme;
-  // A title set against the right margin needs the row's whole width to move
-  // across; one on the left keeps its own, so the stamp stays beside it.
-  const titleFill =
-    getRoleSettings(theme, "title").align === "left" ? undefined : { flex: 1 };
+  const printed = getPrintedSections(invoice);
+  const titleStyle = pdfRoleStyle(theme, "title");
+  const stampStyle = pdfRoleStyle(theme, "title", {
+    fontSize: 13.5,
+    letterSpacing: 2.7,
+    color: theme.accent
+  });
+  const paidWord = getPrintedWord("paid", getPrintedLanguage(invoice));
+  // The stamp keeps its word's width whatever room the title leaves. It's a
+  // minimum width because react-pdf reads a flexShrink of 0 as 1.
+  const stampWidth =
+    Math.ceil(measurePdfText(paidWord, stampStyle)) + STAMP_FRAME_WIDTH;
+  // The room a title has beside the logo and the stamp. The title is set
+  // large, so one long word can be wider than that and print under them: a
+  // word that wide may break anywhere, as the editor's page breaks it.
+  const titleColumnWidth =
+    PDF_PAGE_SIZES[invoice.paperSize].width -
+    PDF_PAGE_PADDING * 2 -
+    (printed.logo && invoice.image ? LOGO_SIZE + LOGO_MARGIN : 0) -
+    (printed.paidStamp ? TITLE_ROW_GAP + stampWidth : 0);
+
+  function measureTitle(text: string) {
+    return measurePdfText(
+      titleStyle.textTransform === "uppercase" ? text.toUpperCase() : text,
+      titleStyle
+    );
+  }
+
+  // A title set against the right margin takes the row's whole width to move
+  // across. One on the left starts as wide as its text, so the stamp stays
+  // beside it, and gives way when the row is narrower: a longer title wraps
+  // clear of the stamp (issue #299). The width is given as its flex basis
+  // because react-pdf doesn't set a text again once flexbox has shrunk it.
+  const titleFit =
+    getRoleSettings(theme, "title").align === "left"
+      ? {
+          flexGrow: 0,
+          flexShrink: 1,
+          flexBasis: Math.ceil(measureTitle(invoice.title)) + 1
+        }
+      : { flex: 1 };
 
   return (
     <View style={styles.titleRow}>
-      <Text style={pdfRoleStyle(theme, "title", titleFill)}>
+      <Text
+        style={{ ...titleStyle, ...titleFit }}
+        hyphenationCallback={word =>
+          breakWord(word, stretch => measureTitle(stretch) > titleColumnWidth)
+        }
+      >
         {invoice.title}
       </Text>
-      {getPrintedSections(invoice).paidStamp && (
-        <View style={{ ...styles.paidStamp, borderColor: theme.accent }}>
-          <Text
-            style={pdfRoleStyle(theme, "title", {
-              fontSize: 13.5,
-              letterSpacing: 2.7,
-              color: theme.accent
-            })}
-          >
-            {getPrintedWord("paid", getPrintedLanguage(invoice))}
-          </Text>
+      {printed.paidStamp && (
+        <View
+          style={{
+            ...styles.paidStamp,
+            borderColor: theme.accent,
+            minWidth: stampWidth
+          }}
+        >
+          <Text style={stampStyle}>{paidWord}</Text>
         </View>
       )}
     </View>

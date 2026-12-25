@@ -1,6 +1,7 @@
 import { InvoiceInput } from "~/components/editor/invoice-input";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import { useIsPreview } from "~/hooks/use-shown-sections";
+import { cn } from "~/lib/utils";
 import {
   useDocumentType,
   usePrintedLanguage,
@@ -18,8 +19,8 @@ export function InvoiceTitle() {
   const { title, setTitle } = useTitleSlice();
   const theme = useTheme();
   const documentType = useDocumentType();
-  const language = usePrintedLanguage();
   const isPreview = useIsPreview();
+  const language = usePrintedLanguage();
   // As the PDF reads the switch: a quote or a proforma invoice never shows it.
   const showsPaidStamp = useInvoiceStore(
     state =>
@@ -40,7 +41,7 @@ export function InvoiceTitle() {
     <div data-field-area="title" className="flex items-center gap-4">
       <div
         data-sizer={title || (isPreview ? "" : placeholder)}
-        className="grid min-w-0 flex-auto text-5xl font-semibold after:invisible after:col-start-1 after:row-start-1 after:h-0 after:overflow-hidden after:border after:border-transparent after:whitespace-pre after:content-[attr(data-sizer)]"
+        className="grid min-w-0 flex-auto grid-cols-[minmax(0,auto)] text-5xl font-semibold after:invisible after:col-start-1 after:row-start-1 after:h-0 after:overflow-hidden after:border after:border-transparent after:whitespace-pre after:content-[attr(data-sizer)]"
         style={titleStyle}
       >
         <InvoiceInput
@@ -49,7 +50,12 @@ export function InvoiceTitle() {
           data-field="title"
           value={title}
           onChange={setTitle}
-          className="col-start-1 row-start-1 w-0 min-w-full text-5xl font-semibold"
+          wrapsInPreview
+          className={cn(
+            "col-start-1 row-start-1 w-0 min-w-full text-5xl font-semibold",
+            // Wrapped in Preview, its lines are spaced as the PDF spaces them.
+            isPreview && "leading-[1.2]"
+          )}
           style={titleStyle}
           placeholder={placeholder}
         />
