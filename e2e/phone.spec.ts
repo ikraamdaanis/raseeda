@@ -486,11 +486,99 @@ async function scrollToFoot(button: Locator) {
   });
 }
 
+// The frame after a tap, in which `addAndReveal` moves the form: under reduced
+// motion it jumps there and then, so what's in view once that frame has passed
+// is where the form ends up, with no slide to wait out.
+async function afterReveal(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      })
+  );
+}
+
+// Every part `utils/page-parts.ts` offers to add, by the name on its button.
+const ADDABLE_PARTS = [
+  { id: "logo", label: "Logo" },
+  { id: "poNumber", label: "PO number" },
+  { id: "supplyDate", label: "Date of supply" },
+  { id: "servicePeriod", label: "Service period" },
+  { id: "shipping", label: "Shipping" },
+  { id: "discounts", label: "Discounts" },
+  { id: "tax", label: "Tax" },
+  { id: "fees", label: "Fees" },
+  { id: "amountPaid", label: "Amount paid" },
+  { id: "paymentDetails", label: "Payment details" },
+  { id: "notes", label: "Notes" },
+  { id: "terms", label: "Terms" },
+  { id: "latePayment", label: "Late payment fee" },
+  { id: "signature", label: "Signature" }
+];
+
+// Each is found by its id, so one the form forgot to mark would be added out
+// of sight (issue #309).
+test("every part that can be added comes into view when it is", async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/create");
+
+  const form = page.getByRole("form", { name: "Invoice" });
+
+  await expect(form).toBeVisible({ timeout: 30_000 });
+
+  for (const part of ADDABLE_PARTS) {
+    // Everything on but the part, so the form is as long as it gets.
+    await page.evaluate(
+      async sections => {
+        await Reflect.get(window, "raseeda").createInvoice({
+          items: [
+            { description: "Design work", quantity: 10, unitPrice: 80 },
+            { description: "Printing", quantity: 2, unitPrice: 40 }
+          ],
+          sections
+        });
+      },
+      Object.fromEntries(
+        ADDABLE_PARTS.map(other => [other.id, other.id !== part.id])
+      )
+    );
+
+    const added = form.locator(`[data-form-part="${part.id}"]`);
+    const add = form.getByRole("button", { name: part.label, exact: true });
+
+    await expect(added, `${part.id} is off`).toHaveCount(0);
+    await scrollToFoot(add);
+    await add.tap();
+    await afterReveal(page);
+
+    await expect(added, `the ${part.id} part is marked`).toHaveCount(1);
+    expect(
+      await added.evaluate(element => {
+        const view = element
+          .closest("[data-phone-form]")
+          ?.getBoundingClientRect();
+        const rect = element.getBoundingClientRect();
+
+        // A part taller than the screen starts at its top.
+        return (
+          view !== undefined &&
+          rect.top >= view.top - 1 &&
+          Math.min(rect.bottom, rect.top + view.height / 2) <= view.bottom + 1
+        );
+      }),
+      `the ${part.id} part is in view`
+    ).toBe(true);
+  }
+});
+
 // A second currency also adds a converted amount to every line, far above the
 // totals (issue #309).
 test("adding a second currency keeps the form on its picker", async ({
   page
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/create");
 
   const totals = page.getByRole("region", { name: "Totals" });
@@ -504,17 +592,18 @@ test("adding a second currency keeps the form on its picker", async ({
 
   const picker = totals.locator("#total-second-currency");
 
+  // Had the form gone to the first line, it would be there by now.
+  await afterReveal(page);
+
   await expect(picker).toBeFocused();
-  await expect.poll(() => isInFormView(picker)).toBe(true);
-  // The slide, had it gone to the first line, would still be on its way.
-  await page.waitForTimeout(600);
   expect(await isInFormView(picker)).toBe(true);
 });
 
 // With a rate per line, tax also adds a rate to every line (issue #309).
-test("adding tax with a rate per line slides the form to the tax row", async ({
+test("adding tax with a rate per line takes the form to the tax row", async ({
   page
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/create");
 
   const totals = page.getByRole("region", { name: "Totals" });
@@ -529,8 +618,8 @@ test("adding tax with a rate per line slides the form to the tax row", async ({
 
   const taxRate = totals.getByRole("textbox", { name: /tax rate$/i });
 
-  await expect.poll(() => isInFormView(taxRate)).toBe(true);
-  await page.waitForTimeout(600);
+  await afterReveal(page);
+
   expect(await isInFormView(taxRate)).toBe(true);
 });
 

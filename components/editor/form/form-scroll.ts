@@ -33,17 +33,26 @@ function scrollFormTo(
  * already in full view: a detail row appears above the buttons that add it,
  * where it's easy to miss. The part is the element that carries its id as
  * `data-form-part`, since adding one can also add fields elsewhere (a second
- * currency's amount on every line). Reduced motion jumps instead.
+ * currency's amount on every line); a part the form hasn't marked is the first
+ * element that wasn't there before. Reduced motion jumps instead.
  */
 export function addAndReveal(partId: string, add: () => void) {
+  const form = getForm();
+  const before = new Set(form?.querySelectorAll("*") ?? []);
+
   flushSync(add);
 
-  const form = getForm();
-  const added = form?.querySelector<HTMLElement>(
-    `[data-form-part="${CSS.escape(partId)}"]`
-  );
+  if (!form) return;
 
-  if (!form || !added) return;
+  const added =
+    form.querySelector<HTMLElement>(
+      `[data-form-part="${CSS.escape(partId)}"]`
+    ) ??
+    Array.from(form.querySelectorAll<HTMLElement>("*")).find(
+      element => !before.has(element)
+    );
+
+  if (!added) return;
 
   // A frame later, once the browser's scroll anchoring has moved the form to
   // keep what was on screen in place, or it would cut the slide short.
