@@ -26,6 +26,7 @@ import {
 // Cells sit 10pt apart, and the row's own padding keeps the outer ones 8pt in
 // from the border.
 const CELL_PADDING_X = 5;
+const CELL_PADDING_Y = 8;
 const ROW_PADDING_X = 3;
 
 // A header line wider than this wraps between its words rather than widening
@@ -76,6 +77,10 @@ function estimateTextHeight(text: string, style: Style, columnWidth: number) {
 
   return lineCount * Number(style.fontSize ?? 12) * LINE_HEIGHT;
 }
+
+// The room a row that can split needs to start on a page: its padding and a
+// few lines.
+const FIRST_LINES_HEIGHT = 60;
 
 // Boxed has a border all round; ruled only the lines between rows and one
 // under the last; a card has rounder corners and no bottom ones, since the
@@ -159,6 +164,36 @@ export function InvoicePdfItemsTable({
     );
   }
 
+  // The header repeats on every page (`fixed`), which leaves react-pdf
+  // nothing to keep it with the first row: where only the header fitted, it
+  // printed alone at the page's foot (issue #298). So an empty block ahead
+  // of the table asks for the room the header and the first row need, and
+  // takes the table to the next page with it when there's less. A first row
+  // that can split only needs room to start.
+  const firstRow = lineItems.at(0);
+  const headerHeight =
+    Math.max(
+      ...[
+        labels.description,
+        labels.quantity,
+        labels.unitPrice,
+        amountLabel
+      ].map(label =>
+        estimateTextHeight(label, headerStyle, HEADER_LINE_MAX_WIDTH)
+      )
+    ) +
+    (conversion ? Number(headerStyle.fontSize ?? 12) * LINE_HEIGHT : 0) +
+    CELL_PADDING_Y * 2;
+  const firstRowHeight =
+    firstRow && !canSplit(firstRow)
+      ? estimateTextHeight(
+          firstRow.description,
+          descriptionStyle,
+          descriptionTextWidth
+        ) +
+        CELL_PADDING_Y * 2
+      : FIRST_LINES_HEIGHT;
+
   // A row whose figures don't fit squeezes its columns, wrapping a figure
   // rather than clipping it at the table's edge.
   function getColumnWidth(id: (typeof layout.columns)[number]["id"]) {
@@ -192,145 +227,148 @@ export function InvoicePdfItemsTable({
       paddingHorizontal: ROW_PADDING_X
     },
     tableCell: {
-      paddingVertical: 8,
+      paddingVertical: CELL_PADDING_Y,
       paddingHorizontal: CELL_PADDING_X
     }
   });
 
   return (
-    <View style={styles.table}>
-      <View
-        fixed
-        style={[
-          styles.tableHeader,
-          { borderTopLeftRadius: 4, borderTopRightRadius: 4 }
-        ]}
-      >
-        <View style={[styles.tableCell, descriptionWidth]}>
-          <Text style={pdfRoleStyle(theme, "tableHeaderLeft")}>
-            {labels.description}
-          </Text>
-        </View>
-        {columns.quantityAndPrice && (
-          <View style={[styles.tableCell, getColumnWidth("quantity")]}>
-            <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
-              {labels.quantity}
+    <>
+      <View minPresenceAhead={headerHeight + firstRowHeight} />
+      <View style={styles.table}>
+        <View
+          fixed
+          style={[
+            styles.tableHeader,
+            { borderTopLeftRadius: 4, borderTopRightRadius: 4 }
+          ]}
+        >
+          <View style={[styles.tableCell, descriptionWidth]}>
+            <Text style={pdfRoleStyle(theme, "tableHeaderLeft")}>
+              {labels.description}
             </Text>
           </View>
-        )}
-        {columns.unit && (
-          <View style={[styles.tableCell, getColumnWidth("unit")]}>
-            <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
-              {labels.unit}
-            </Text>
-          </View>
-        )}
-        {columns.quantityAndPrice && (
-          <View style={[styles.tableCell, getColumnWidth("unitPrice")]}>
-            <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
-              {labels.unitPrice}
+          {columns.quantityAndPrice && (
+            <View style={[styles.tableCell, getColumnWidth("quantity")]}>
+              <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
+                {labels.quantity}
+              </Text>
+            </View>
+          )}
+          {columns.unit && (
+            <View style={[styles.tableCell, getColumnWidth("unit")]}>
+              <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
+                {labels.unit}
+              </Text>
+            </View>
+          )}
+          {columns.quantityAndPrice && (
+            <View style={[styles.tableCell, getColumnWidth("unitPrice")]}>
+              <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
+                {labels.unitPrice}
+              </Text>
+              {conversion && (
+                <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
+                  {conversion.fromCode}
+                </Text>
+              )}
+            </View>
+          )}
+          {hasTaxColumn && (
+            <View style={[styles.tableCell, getColumnWidth("tax")]}>
+              <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
+                {getTaxColumnLabel(labels, invoice.labels)}
+              </Text>
+            </View>
+          )}
+          <View style={[styles.tableCell, getColumnWidth("amount")]}>
+            <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
+              {amountLabel}
             </Text>
             {conversion && (
-              <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
+              <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
                 {conversion.fromCode}
               </Text>
             )}
           </View>
-        )}
-        {hasTaxColumn && (
-          <View style={[styles.tableCell, getColumnWidth("tax")]}>
-            <Text style={pdfRoleStyle(theme, "tableHeaderCenter")}>
-              {getTaxColumnLabel(labels, invoice.labels)}
-            </Text>
-          </View>
-        )}
-        <View style={[styles.tableCell, getColumnWidth("amount")]}>
-          <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
-            {amountLabel}
-          </Text>
           {conversion && (
-            <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
-              {conversion.fromCode}
-            </Text>
-          )}
-        </View>
-        {conversion && (
-          <View style={[styles.tableCell, getColumnWidth("convertedAmount")]}>
-            <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
-              {amountLabel}
-            </Text>
-            <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
-              {conversion.toCode}
-            </Text>
-          </View>
-        )}
-      </View>
-      {lineItems.map((row, index) => {
-        const isLastItem = index === lineItems.length - 1;
-
-        return (
-          <View
-            key={row.id}
-            wrap={canSplit(row)}
-            style={isLastItem ? styles.tableLastRow : styles.tableRow}
-          >
-            <View style={[styles.tableCell, descriptionWidth]}>
-              <Text style={descriptionStyle}>{row.description}</Text>
-            </View>
-            {columns.quantityAndPrice && (
-              <View style={[styles.tableCell, getColumnWidth("quantity")]}>
-                <Text style={pdfRoleStyle(theme, "tableRowCenter")}>
-                  {row.quantity}
-                </Text>
-              </View>
-            )}
-            {columns.unit && (
-              <View style={[styles.tableCell, getColumnWidth("unit")]}>
-                <Text style={pdfRoleStyle(theme, "tableRowCenter")}>
-                  {row.unit}
-                </Text>
-              </View>
-            )}
-            {columns.quantityAndPrice && (
-              <View style={[styles.tableCell, getColumnWidth("unitPrice")]}>
-                <Text
-                  style={pdfRoleStyle(theme, "tableRowCenter")}
-                  hyphenationCallback={breakBeforeCurrency}
-                >
-                  {row.unitPrice}
-                </Text>
-              </View>
-            )}
-            {hasTaxColumn && (
-              <View style={[styles.tableCell, getColumnWidth("tax")]}>
-                <Text style={pdfRoleStyle(theme, "tableRowCenter")}>
-                  {row.tax}
-                </Text>
-              </View>
-            )}
-            <View style={[styles.tableCell, getColumnWidth("amount")]}>
-              <Text
-                style={pdfRoleStyle(theme, "tableRowRight")}
-                hyphenationCallback={breakBeforeCurrency}
-              >
-                {row.amount}
+            <View style={[styles.tableCell, getColumnWidth("convertedAmount")]}>
+              <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
+                {amountLabel}
+              </Text>
+              <Text style={pdfRoleStyle(theme, "tableHeaderRight")}>
+                {conversion.toCode}
               </Text>
             </View>
-            {conversion && (
-              <View
-                style={[styles.tableCell, getColumnWidth("convertedAmount")]}
-              >
+          )}
+        </View>
+        {lineItems.map((row, index) => {
+          const isLastItem = index === lineItems.length - 1;
+
+          return (
+            <View
+              key={row.id}
+              wrap={canSplit(row)}
+              style={isLastItem ? styles.tableLastRow : styles.tableRow}
+            >
+              <View style={[styles.tableCell, descriptionWidth]}>
+                <Text style={descriptionStyle}>{row.description}</Text>
+              </View>
+              {columns.quantityAndPrice && (
+                <View style={[styles.tableCell, getColumnWidth("quantity")]}>
+                  <Text style={pdfRoleStyle(theme, "tableRowCenter")}>
+                    {row.quantity}
+                  </Text>
+                </View>
+              )}
+              {columns.unit && (
+                <View style={[styles.tableCell, getColumnWidth("unit")]}>
+                  <Text style={pdfRoleStyle(theme, "tableRowCenter")}>
+                    {row.unit}
+                  </Text>
+                </View>
+              )}
+              {columns.quantityAndPrice && (
+                <View style={[styles.tableCell, getColumnWidth("unitPrice")]}>
+                  <Text
+                    style={pdfRoleStyle(theme, "tableRowCenter")}
+                    hyphenationCallback={breakBeforeCurrency}
+                  >
+                    {row.unitPrice}
+                  </Text>
+                </View>
+              )}
+              {hasTaxColumn && (
+                <View style={[styles.tableCell, getColumnWidth("tax")]}>
+                  <Text style={pdfRoleStyle(theme, "tableRowCenter")}>
+                    {row.tax}
+                  </Text>
+                </View>
+              )}
+              <View style={[styles.tableCell, getColumnWidth("amount")]}>
                 <Text
                   style={pdfRoleStyle(theme, "tableRowRight")}
                   hyphenationCallback={breakBeforeCurrency}
                 >
-                  {row.convertedAmount}
+                  {row.amount}
                 </Text>
               </View>
-            )}
-          </View>
-        );
-      })}
-    </View>
+              {conversion && (
+                <View
+                  style={[styles.tableCell, getColumnWidth("convertedAmount")]}
+                >
+                  <Text
+                    style={pdfRoleStyle(theme, "tableRowRight")}
+                    hyphenationCallback={breakBeforeCurrency}
+                  >
+                    {row.convertedAmount}
+                  </Text>
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </>
   );
 }

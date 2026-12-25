@@ -129,18 +129,33 @@ describe("InvoicePdfItemsTable", () => {
       convertedAmount: ""
     }
   ];
-  const table: unknown = InvoicePdfItemsTable({
+  // What the table draws: the block that keeps its header with its first
+  // row, then the table itself.
+  const drawn: unknown = InvoicePdfItemsTable({
     invoice: invoiceDefault,
     lineItems,
     conversion: null,
     hasTaxColumn: false
   });
 
-  if (!isValidElement<{ children: [unknown, unknown[]] }>(table)) {
+  if (!isValidElement<{ children: [unknown, unknown] }>(drawn)) {
     throw new Error("The items table is not an element");
   }
 
+  const [lead, table] = drawn.props.children;
+
+  if (!isValidElement<{ children: [unknown, unknown[]] }>(table)) {
+    throw new Error("The items table has no rows");
+  }
+
   const [header, rows] = table.props.children;
+
+  it("asks for room for its header and first row before it starts", () => {
+    expect(
+      isValidElement<{ minPresenceAhead?: number }>(lead) &&
+        lead.props.minPresenceAhead
+    ).toBeGreaterThan(40);
+  });
 
   it("repeats its header on each page it continues onto", () => {
     expect(

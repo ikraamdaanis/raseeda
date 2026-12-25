@@ -94,4 +94,67 @@ describe("the PDF's line items", () => {
     expect(pages).toBeGreaterThan(2);
     expect(split).toEqual([]);
   }, 60_000);
+
+  // The header repeats on every page, so nothing kept it with the first
+  // row: it printed alone at the foot of a page with room for it and no
+  // more (issue #298).
+  it("never leaves the header alone at the foot of a page", async () => {
+    const alone: number[] = [];
+
+    for (let lineCount = 28; lineCount <= 38; lineCount++) {
+      const { runs } = await readPdfText(
+        await renderInvoicePdf(
+          invoiceWithItems(["Row one", "Row two", "Row three"], {
+            paperSize: "Letter",
+            client: { ...invoiceDefault.client, content: "" },
+            seller: {
+              ...invoiceDefault.seller,
+              content: Array.from(
+                { length: lineCount },
+                (_, index) => `Address line ${index + 1}`
+              ).join("\n")
+            }
+          })
+        )
+      );
+      const headerPages = runs
+        .filter(run => run.text === "Quantity")
+        .map(run => run.page);
+      const rowPages = runs
+        .filter(run => run.text.startsWith("Row "))
+        .map(run => run.page);
+
+      if (headerPages.some(page => !rowPages.includes(page))) {
+        alone.push(lineCount);
+      }
+    }
+
+    expect(alone).toEqual([]);
+  }, 120_000);
+
+  it.each([40, 120])(
+    "repeats the header on every page of %i rows",
+    async rowCount => {
+      const { pages, runs } = await readPdfText(
+        await renderInvoicePdf(
+          invoiceWithItems(
+            Array.from({ length: rowCount }, (_, index) => `Row ${index + 1}.`)
+          )
+        )
+      );
+      const rowPages = new Set(
+        runs.filter(run => /^Row \d+\.$/.test(run.text)).map(run => run.page)
+      );
+      const headerPages = new Set(
+        runs.filter(run => run.text === "Quantity").map(run => run.page)
+      );
+
+      expect(pages).toBeGreaterThan(1);
+      expect(runs.filter(run => /^Row \d+\.$/.test(run.text))).toHaveLength(
+        rowCount
+      );
+      expect([...headerPages]).toEqual([...rowPages]);
+    },
+    60_000
+  );
 });
