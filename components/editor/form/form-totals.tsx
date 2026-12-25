@@ -370,7 +370,7 @@ function RowNote({
   );
 }
 
-function FeesControl({ name }: { row: InvoiceSummaryRow; name: string }) {
+function FeesControl({ name }: { name: string }) {
   const { fees, setFees } = usePricingSlice();
   const money = useMoneyFormat();
 
@@ -395,7 +395,7 @@ function FeesBelow({ row }: { row: InvoiceSummaryRow }) {
 
 // At rest the box reads what the row prints, which on a receipt with no
 // amount typed is the total; focused, it holds the amount typed.
-function PaidControl({ name }: { row: InvoiceSummaryRow; name: string }) {
+function PaidControl({ name }: { name: string }) {
   const { amountPaid, setAmountPaid } = usePricingSlice();
   const printedAmount = useAmountPaid();
   const money = useMoneyFormat();
