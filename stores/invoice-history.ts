@@ -243,7 +243,10 @@ function readFocus(element: HTMLElement): FieldFocus {
   return { field, selectionStart: null, selectionEnd: null };
 }
 
-function fieldLabel(element: HTMLElement): string {
+// What the field is called: its own label, or null for a control that has
+// none (a switch labelled by the text beside it), which is named by what it
+// changed instead (describeAction).
+function fieldLabel(element: HTMLElement): string | null {
   const label =
     element.getAttribute("aria-label") ??
     (element instanceof HTMLInputElement ||
@@ -251,7 +254,7 @@ function fieldLabel(element: HTMLElement): string {
       ? element.labels?.[0]?.textContent
       : null);
 
-  return label?.trim() || "Invoice";
+  return label?.trim() || null;
 }
 
 function fieldArea(element: HTMLElement): string {
@@ -282,9 +285,10 @@ function record(state: InvoiceStore, previous: InvoiceStore) {
   const now = Date.now();
   const before = selectInvoiceData(previous);
   const field = namedAction ? null : focusedField();
+  const fieldName = field ? fieldLabel(field) : null;
   const action =
     namedAction ??
-    (field ? null : describeAction(before, selectInvoiceData(state)));
+    (fieldName ? null : describeAction(before, selectInvoiceData(state)));
   const groupKey = namedAction
     ? namedAction.key
     : field
@@ -310,7 +314,7 @@ function record(state: InvoiceStore, previous: InvoiceStore) {
       snapshot: before,
       groupKey,
       at: now,
-      label: field ? fieldLabel(field) : (action?.label ?? "Invoice"),
+      label: fieldName ?? action?.label ?? "Invoice",
       area: field ? fieldArea(field) : (action?.area ?? "page"),
       before: field
         ? (selectionBefore ?? {

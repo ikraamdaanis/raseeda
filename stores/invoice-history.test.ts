@@ -234,6 +234,20 @@ describe("invoice history", () => {
     expect(data().paidBy).toBe("");
   });
 
+  it("names a switch that has no label of its own by what it changed", () => {
+    const control = document.createElement("button");
+
+    control.dataset.field = "sections.paymentQrCode";
+    document.body.append(control);
+    control.focus();
+    noteFocusChange();
+    store().setSection("paymentQrCode", true);
+
+    expect(useInvoiceHistory.getState().undoLabel).toBe("Payment QR code");
+
+    control.remove();
+  });
+
   it("makes a type change one step that puts the labels back", () => {
     blurAll();
     store().setDocumentType("quote");
