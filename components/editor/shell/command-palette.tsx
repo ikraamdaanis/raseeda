@@ -20,6 +20,7 @@ import {
   IconUpload,
   IconZoomScan
 } from "@tabler/icons-react";
+import { defaultFilter } from "cmdk";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { DocumentTypePill } from "~/components/editor/shell/document-type-pill";
@@ -112,7 +113,7 @@ export function CommandPalette() {
       description="Search for an action to run"
       className="max-w-[min(36rem,calc(100vw-2rem))] sm:max-w-xl"
     >
-      <Command loop className="rounded-xl! p-0">
+      <Command loop filter={filterByText} className="rounded-xl! p-0">
         <CommandInput placeholder="Type a command or search" />
         {paletteOpen && <PaletteCommands />}
       </Command>
@@ -426,6 +427,7 @@ function PaletteCommands() {
             .map(document => (
               <PaletteItem
                 key={document.id}
+                id={document.id}
                 icon={<IconFolderOpen />}
                 onSelect={run(() => actions.openInvoice(document.id))}
                 keywords={
@@ -450,9 +452,20 @@ function PaletteCommands() {
   );
 }
 
+// Scores a row by its text and keywords (see PaletteItem), never by the value
+// cmdk tells rows apart by.
+function filterByText(_value: string, search: string, keywords?: string[]) {
+  const [text = "", ...rest] = keywords ?? [];
+
+  return defaultFilter(text, search, rest);
+}
+
 // A palette row, matched on its text (`children`) and `keywords`, with
-// `badge` after the text.
+// `badge` after the text. cmdk tells rows apart by their value, so rows that
+// can read the same (two documents of one name) take an `id` to go by; the
+// text is passed as the first keyword, for `filterByText`.
 function PaletteItem({
+  id,
   icon,
   shortcut,
   checked = false,
@@ -461,6 +474,7 @@ function PaletteItem({
   onSelect,
   children
 }: {
+  id?: string;
   icon?: ReactNode;
   shortcut?: string;
   checked?: boolean;
@@ -471,8 +485,8 @@ function PaletteItem({
 }) {
   return (
     <CommandItem
-      value={children}
-      keywords={keywords}
+      value={id ?? children}
+      keywords={[children, ...(keywords ?? [])]}
       onSelect={onSelect}
       data-checked={checked}
       className="h-9 gap-2.5 px-2.5 text-[13px]"

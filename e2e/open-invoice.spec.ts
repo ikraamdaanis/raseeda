@@ -169,6 +169,69 @@ test("the command palette finds a saved document by its type", async ({
   await expect(beta.getByText("Receipt", { exact: true })).toBeVisible();
 });
 
+test("the command palette's arrows step through documents of the same name", async ({
+  page
+}) => {
+  await gotoEditorSettled(page);
+  await page.evaluate(async () => {
+    const api: unknown = Reflect.get(window, "raseeda");
+    const createInvoice: unknown = api && Reflect.get(api, "createInvoice");
+
+    if (typeof createInvoice !== "function") throw new Error("No API");
+
+    for (const [seller, documentType] of [
+      ["First", "invoice"],
+      ["Second", "quote"],
+      ["Third", "invoice"],
+      ["Left open", "invoice"]
+    ]) {
+      await createInvoice({
+        documentType,
+        number: "INV-0001",
+        client: { content: "Acme" },
+        seller: { content: seller }
+      });
+    }
+  });
+  await expect(page.getByLabel("From details")).toHaveValue("Left open");
+  await pressShortcut(page, "Mod+k");
+
+  const palette = page.getByRole("dialog", { name: "Quick actions" });
+  const rows = palette.getByRole("option", { name: /^Open INV-0001 · Acme/ });
+  const selected = palette.getByRole("option", { selected: true });
+
+  await palette.getByRole("combobox").fill("Acme");
+  await expect(rows).toHaveCount(3);
+
+  // Other commands that match come first: down to the first document.
+  await expect(async () => {
+    await page.keyboard.press("ArrowDown");
+    await expect(rows.nth(0)).toHaveAttribute("aria-selected", "true", {
+      timeout: 250
+    });
+  }).toPass({ timeout: 10_000 });
+
+  await expect(selected).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(selected).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(2)).toHaveAttribute("aria-selected", "true");
+  await expect(selected).toHaveCount(1);
+
+  // Back up to the quote, the one row that can be told from the others.
+  for (let presses = 0; presses < 2; presses++) {
+    if ((await selected.textContent())?.includes("Quote")) break;
+
+    await page.keyboard.press("ArrowUp");
+  }
+
+  await expect(selected).toContainText("Quote");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByLabel("From details")).toHaveValue("Second");
+});
+
 test("an all-invoice library shows no document types", async ({ page }) => {
   await gotoEditorReady(page, "Alpha title");
   await nameInvoice(page, "Alpha");
