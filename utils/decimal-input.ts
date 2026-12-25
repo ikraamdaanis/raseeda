@@ -40,6 +40,23 @@ export function readKeypadDecimal(
   return text.includes(".") ? text : text.replace(",", ".");
 }
 
+// The most decimal places a figure is given, however small it is.
+const MAX_DECIMALS = 18;
+
+// The decimal places a figure keeps when the zeros that lead a figure under 1
+// don't count towards them, so a small one keeps as many digits that say
+// something as a large one: with six, "0.0000393" may have ten.
+export function getSignificantDecimals(plain: string, decimals: number) {
+  const [whole, fraction = ""] = plain.replace("-", "").split(".");
+
+  if (Number(whole) !== 0) return decimals;
+
+  return Math.min(
+    decimals + (fraction.length - fraction.replace(/^0+/, "").length),
+    MAX_DECIMALS
+  );
+}
+
 // Coerce raw input into a decimal draft string: read it in the invoice's
 // number format, drop everything that is not a digit or a dot (this also
 // strips any currency symbol), keep only the first dot, cap at the currency's
@@ -47,10 +64,16 @@ export function readKeypadDecimal(
 // stays, so a credit keeps its sign while it's edited. A currency with no
 // decimals ends the figure at its decimal separator and keeps the separator,
 // so "10.5" on a yen invoice reads 10, never 105, typed key by key or pasted:
-// the draft stays "10." and each digit typed after it is dropped again.
+// the draft stays "10." and each digit typed after it is dropped again. With
+// `significant`, the decimal places are counted as `getSignificantDecimals`
+// counts them.
 export function normalizeDecimalInput(
   value: string,
-  format: { numberFormat: InvoiceNumberFormat; decimals: number }
+  format: {
+    numberFormat: InvoiceNumberFormat;
+    decimals: number;
+    significant?: boolean;
+  }
 ): string {
   const plain = toPlainDecimal(value, format.numberFormat);
   const firstDigit = plain.search(/[0-9.]/);
@@ -62,10 +85,13 @@ export function normalizeDecimalInput(
 
   if (firstDot !== -1) {
     const wholePart = numericValue.slice(0, firstDot);
-    const decimalPart = numericValue
-      .slice(firstDot + 1)
-      .replace(/\./g, "")
-      .slice(0, format.decimals);
+    const fraction = numericValue.slice(firstDot + 1).replace(/\./g, "");
+    const decimalPart = fraction.slice(
+      0,
+      format.significant
+        ? getSignificantDecimals(`${wholePart}.${fraction}`, format.decimals)
+        : format.decimals
+    );
 
     numericValue = `${wholePart}.${decimalPart}`;
   }

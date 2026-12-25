@@ -3,7 +3,8 @@ import type { InvoiceNumberFormat } from "~/types";
 import {
   formatNumber,
   formatPlainNumber,
-  roundToDecimals
+  roundToDecimals,
+  toPlainString
 } from "~/utils/format-number";
 
 describe("formatNumber", () => {
@@ -57,5 +58,20 @@ describe("roundToDecimals", () => {
     expect(roundToDecimals(2.5, 0)).toBe(3);
     expect(roundToDecimals(-2.5, 0)).toBe(-3);
     expect(roundToDecimals(0.1 + 0.2, 2)).toBe(0.3);
+  });
+});
+
+describe("toPlainString", () => {
+  it("writes a very small or very large number without an exponent", () => {
+    expect(toPlainString(0.0000004)).toBe("0.0000004");
+    expect(toPlainString(-3.93e-8)).toBe("-0.0000000393");
+    expect(toPlainString(1e21)).toBe("1000000000000000000000");
+    expect(toPlainString(-1.5e22)).toBe("-15000000000000000000000");
+  });
+
+  it("writes any other number as String does", () => {
+    expect(toPlainString(0)).toBe("0");
+    expect(toPlainString(12.5)).toBe("12.5");
+    expect(toPlainString(-0.001)).toBe("-0.001");
   });
 });

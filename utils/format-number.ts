@@ -62,6 +62,20 @@ export function formatNumber(
     : grouped;
 }
 
+// A number in plain digits, where String() would write an exponent: 4e-7 is
+// "0.0000004" and 1e21 "1000000000000000000000".
+export function toPlainString(value: number): string {
+  const text = String(Math.abs(value));
+  const sign = value < 0 ? "-" : "";
+
+  if (!text.includes("e")) return `${sign}${text}`;
+  if (!text.includes("e-")) return `${sign}${BigInt(Math.abs(value))}`;
+
+  const [mantissa, exponent] = text.split("e-");
+
+  return `${sign}0.${"0".repeat(Number(exponent) - 1)}${mantissa.replace(".", "")}`;
+}
+
 // A number as it was entered, with the format's decimal separator and no
 // grouping: a quantity ("1,5"), a tax rate ("7,5") or an exchange rate.
 export function formatPlainNumber(

@@ -7,7 +7,7 @@ import {
   normalizeDecimalInput,
   parseDecimalDraft
 } from "~/utils/decimal-input";
-import { formatPlainNumber } from "~/utils/format-number";
+import { formatPlainNumber, toPlainString } from "~/utils/format-number";
 
 // A number typed into the editor. While focused it keeps the draft as typed
 // ("5," on a 1.234,56 invoice, "5." on a 1,234.56 one), read in the invoice's
@@ -20,6 +20,8 @@ import { formatPlainNumber } from "~/utils/format-number";
 // calls it instead of storing 0 (a line's rate going back on the invoice's).
 // `showMarker` keeps the currency beside the draft as it's typed. A `min` of 0
 // or more drops a typed minus, and anything outside `min` to `max` is clamped.
+// `significant` lets a figure under 1 keep `decimals` digits after the zeros
+// it starts with (an exchange rate of 0.0000393).
 export function useNumberField({
   value,
   onChange,
@@ -29,7 +31,8 @@ export function useNumberField({
   min,
   max,
   display,
-  showMarker = false
+  showMarker = false,
+  significant = false
 }: {
   value: number | undefined;
   onChange: (value: number) => void;
@@ -40,12 +43,13 @@ export function useNumberField({
   max?: number;
   display?: string;
   showMarker?: boolean;
+  significant?: boolean;
 }) {
   // Null while the field isn't focused, when it shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
   // The field just focused, whose figure is selected once the draft shows.
   const toSelect = useRef<HTMLInputElement | null>(null);
-  const format = { numberFormat: money.numberFormat, decimals };
+  const format = { numberFormat: money.numberFormat, decimals, significant };
 
   // The draft takes the shown value's place as the field is focused, which
   // drops any selection, so the figure is selected after that render, before
@@ -116,7 +120,7 @@ export function useNumberField({
 }
 
 function toDraft(value: number | undefined) {
-  return value === undefined ? "" : String(value);
+  return value === undefined ? "" : toPlainString(value);
 }
 
 function selectAll(input: HTMLInputElement) {
@@ -154,6 +158,7 @@ export function NumberField({
   max,
   display,
   showMarker,
+  significant,
   ...props
 }: Omit<
   ComponentProps<typeof InvoiceInput>,
@@ -169,7 +174,8 @@ export function NumberField({
     min,
     max,
     display,
-    showMarker
+    showMarker,
+    significant
   });
 
   return <InvoiceInput {...props} {...field} />;

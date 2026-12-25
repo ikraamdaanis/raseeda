@@ -12,6 +12,7 @@ import {
 } from "~/stores/invoice-selectors";
 import { useInvoiceStore } from "~/stores/invoice-store";
 import {
+  RATE_DECIMALS,
   buildExchangeRateLine,
   formatExchangeRate
 } from "~/utils/currency-conversion";
@@ -22,7 +23,8 @@ import { getPrintedWord } from "~/utils/label-preset";
 import { readInvoiceDate } from "~/utils/read-invoice-date";
 
 // The exchange rate's field: up to six decimal places, as central banks quote
-// rates, and empty while there's no rate. At rest it reads as it prints.
+// rates, counted after the zeros a rate under 1 starts with (`RATE_DECIMALS`),
+// and empty while there's no rate. At rest it reads as it prints.
 export function useExchangeRateField() {
   const { currencyConversion, numberFormat, setCurrencyConversion } =
     useCurrencyConversionSlice();
@@ -51,7 +53,8 @@ export function useExchangeRateField() {
     onChange: setRate,
     onClear: () => setRate(0),
     money,
-    decimals: 6,
+    decimals: RATE_DECIMALS,
+    significant: true,
     min: 0,
     display: rate ? formatExchangeRate(rate, numberFormat) : ""
   });

@@ -124,3 +124,28 @@ test("decimals typed on a zero-decimal currency are dropped, not added on (issue
   await setNumber(page.getByLabel("Fees amount"), "250.00");
   await expect(page.getByTestId("total-value")).toHaveText("¥1,750 JPY");
 });
+
+test("a weak currency's rate keeps its digits and converts by them (issue #281)", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await createAndOpenInvoice(page, {
+    currency: "₫",
+    currencyCode: "VND",
+    items: [{ description: "Work", quantity: 1, unitPrice: 50_000_000 }],
+    sections: { currencyConversion: true },
+    currencyConversion: { currency: "$", currencyCode: "USD", showRate: true }
+  });
+
+  const rate = page.getByLabel("Exchange rate, USD per VND");
+
+  await setNumber(rate, "0.0000393");
+  await expect(rate).toHaveValue("0.0000393");
+  await expect(page.getByTestId("total-value")).toContainText("$1,965.00");
+
+  await setNumber(rate, "0.0000004");
+  await expect(rate).toHaveValue("0.0000004");
+  await rate.focus();
+  await expect(rate).toHaveValue("0.0000004");
+  await expect(page.getByTestId("total-value")).toContainText("$20.00");
+});

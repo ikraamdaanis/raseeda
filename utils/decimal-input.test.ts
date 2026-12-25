@@ -159,6 +159,35 @@ describe("a figure typed key by key (issue #278)", () => {
   });
 });
 
+describe("a figure whose leading zeros don't count (issue #281)", () => {
+  const RATE = {
+    numberFormat: "comma-dot",
+    decimals: 6,
+    significant: true
+  } as const;
+
+  it("keeps six digits after the zeros a figure under 1 starts with", () => {
+    expect(normalizeDecimalInput("0.0000393", RATE)).toBe("0.0000393");
+    expect(normalizeDecimalInput("0.0000004", RATE)).toBe("0.0000004");
+    expect(normalizeDecimalInput(".000039312345", RATE)).toBe(".0000393123");
+    expect(normalizeDecimalInput("0.0000", RATE)).toBe("0.0000");
+    expect(
+      normalizeDecimalInput("0,0000393", { ...RATE, numberFormat: "dot-comma" })
+    ).toBe("0.0000393");
+  });
+
+  it("keeps six decimals from 1 up", () => {
+    expect(normalizeDecimalInput("1.28751234", RATE)).toBe("1.287512");
+    expect(normalizeDecimalInput("191.0000393", RATE)).toBe("191.000039");
+  });
+
+  it("stops somewhere", () => {
+    expect(normalizeDecimalInput(`0.${"0".repeat(30)}1`, RATE)).toBe(
+      `0.${"0".repeat(18)}`
+    );
+  });
+});
+
 describe("formatDecimalDraft in the invoice's format", () => {
   it("shows a zero-decimal draft as the whole figure it prints as", () => {
     const yen = money("¥", { decimals: 0 });
