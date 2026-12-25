@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
+import { sum } from "lodash-es";
 import type {
   CurrencyConversion,
   Invoice,
@@ -52,6 +53,28 @@ function measureTableText(text: string, style: Style, part: "header" | "cell") {
   const wordWidths = text.split(/\s+/).map(word => measurePdfText(word, style));
 
   return Math.max(HEADER_LINE_MAX_WIDTH, ...wordWidths);
+}
+
+// A line of text's height as a share of its font size, a little over what
+// the invoice fonts set, so a row's height is never guessed short.
+const LINE_HEIGHT = 1.3;
+
+// A row this much of the page's height or taller may continue on the next
+// page. Any shorter row moves to the next page whole.
+const SPLITTABLE_ROW_SHARE = 0.5;
+
+// About how tall a text sets in a column: its lines, each as many as its
+// width needs.
+function estimateTextHeight(text: string, style: Style, columnWidth: number) {
+  const lineCount = sum(
+    text
+      .split("\n")
+      .map(line =>
+        Math.max(1, Math.ceil(measurePdfText(line, style) / columnWidth))
+      )
+  );
+
+  return lineCount * Number(style.fontSize ?? 12) * LINE_HEIGHT;
 }
 
 // Boxed has a border all round; ruled only the lines between rows and one
@@ -111,6 +134,30 @@ export function InvoicePdfItemsTable({
     flexBasis: 0,
     minWidth: `${layout.descriptionMinShare * 100}%`
   };
+
+  // The room a description's text has: what the other columns leave.
+  const descriptionTextWidth =
+    getTableInnerWidth(invoice.paperSize) -
+    sum(layout.columns.map(column => column.width)) -
+    CELL_PADDING_X * 2;
+  const descriptionStyle = pdfRoleStyle(theme, "tableRowLeft");
+  const pageContentHeight =
+    PDF_PAGE_SIZES[invoice.paperSize].height - PDF_PAGE_PADDING * 2;
+
+  // react-pdf can't continue a row it's told not to split: one taller than
+  // the page lost every line past the page's foot (issue #296). So a row
+  // that could be taller than the page is left free to split, its lines
+  // carrying on under the repeated header.
+  function canSplit(row: InvoiceLineItemRow) {
+    return (
+      estimateTextHeight(
+        row.description,
+        descriptionStyle,
+        descriptionTextWidth
+      ) >
+      pageContentHeight * SPLITTABLE_ROW_SHARE
+    );
+  }
 
   // A row whose figures don't fit squeezes its columns, wrapping a figure
   // rather than clipping it at the table's edge.
@@ -224,13 +271,11 @@ export function InvoicePdfItemsTable({
         return (
           <View
             key={row.id}
-            wrap={false}
+            wrap={canSplit(row)}
             style={isLastItem ? styles.tableLastRow : styles.tableRow}
           >
             <View style={[styles.tableCell, descriptionWidth]}>
-              <Text style={pdfRoleStyle(theme, "tableRowLeft")}>
-                {row.description}
-              </Text>
+              <Text style={descriptionStyle}>{row.description}</Text>
             </View>
             {columns.quantityAndPrice && (
               <View style={[styles.tableCell, getColumnWidth("quantity")]}>
