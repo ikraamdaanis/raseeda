@@ -90,6 +90,17 @@ describe("nextInvoiceNumber", () => {
     expect(nextInvoiceNumber("3/2026", ["40/2025", "4/2026"])).toBe("5/2026");
   });
 
+  it("counts on a counter that reads as a year after a year (issue #280)", () => {
+    expect(nextInvoiceNumber("2026-1999", [])).toBe("2026-2000");
+    expect(nextInvoiceNumber("RE-2026-1999", [])).toBe("RE-2026-2000");
+    expect(nextInvoiceNumber("INV-2026-2000", [])).toBe("INV-2026-2001");
+    expect(nextInvoiceNumber("2025/2026", [])).toBe("2025/2027");
+    expect(nextInvoiceNumber("2026-2026", [])).toBe("2026-2027");
+    expect(nextInvoiceNumber("INV-2026-1899", ["INV-2026-2098"])).toBe(
+      "INV-2026-2099"
+    );
+  });
+
   it("still counts on a last run that isn't a year, or is the only run", () => {
     expect(nextInvoiceNumber("RE-2026-012", [])).toBe("RE-2026-013");
     expect(nextInvoiceNumber("2024/007", [])).toBe("2024/008");

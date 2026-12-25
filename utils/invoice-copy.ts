@@ -31,6 +31,11 @@ const ENDS_IN_SEPARATOR = /[^\p{L}\d]$/u;
 // Germany and Italy: "12/2026" is "", "12" and "/2026", and a month between
 // the two is passed over as well, so "12/03/2026" counts on its "12". The
 // year stays in the suffix, so each year's numbers are a series of their own.
+// When the run before is itself a year, the year comes first and the last
+// run is the counter, however much it looks like a year: "2026-1999" is
+// followed by "2026-2000". The month is a guess: "FV/7/12/2026" counts on
+// its "7" even where the "12" was the counter and the "7" a branch, and
+// "5/3/2026" on its "3", since a month is read only from two digits.
 function getNumberParts(number: string) {
   const last = LAST_DIGITS.exec(number.trim());
 
@@ -42,7 +47,9 @@ function getNumberParts(number: string) {
       ? LAST_DIGITS.exec(prefix)
       : null;
 
-  if (!beforeYear) return { prefix, digits, suffix };
+  if (!beforeYear || YEAR.test(beforeYear[2])) {
+    return { prefix, digits, suffix };
+  }
 
   const [, earlierPrefix, earlierDigits, separator] = beforeYear;
   const tail = `${separator}${digits}${suffix}`;
