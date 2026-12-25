@@ -130,7 +130,8 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
     deleteFromLibrary,
     deleteEverything,
     renameCurrent,
-    flushNow
+    flushNow,
+    dismissBackupReminder
   } = useInvoiceDocument();
   const { open: openRequest } = useSearch({ from: "/create" });
   const navigate = useNavigate();
@@ -262,9 +263,11 @@ export function FileActionsProvider({ children }: { children: ReactNode }) {
     }, "Failed to duplicate invoice");
   }
 
+  // An export is a backup, so the banner suggesting one has been answered.
   function handleExport() {
     run(async () => {
       await exportAllData();
+      dismissBackupReminder();
       track("data_exported");
       toast.success("Data exported successfully");
     }, "Failed to export data");

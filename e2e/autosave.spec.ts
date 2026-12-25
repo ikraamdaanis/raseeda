@@ -590,4 +590,21 @@ test.describe("in Safari, when the browser won't keep storage", () => {
     );
     await expect(reminder).toHaveCount(0);
   });
+
+  test("Export Data puts the suggestion away too", async ({ page }) => {
+    await gotoEditorReady(page, "Exported");
+
+    const reminder = page
+      .getByRole("status")
+      .filter({ hasText: "to keep a copy somewhere safe" });
+
+    await expect(reminder).toBeVisible();
+
+    const downloadPromise = page.waitForEvent("download");
+
+    await clickFileMenuItem(page, "Export Data");
+    await downloadPromise;
+
+    await expect(reminder).toHaveCount(0);
+  });
 });
