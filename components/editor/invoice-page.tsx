@@ -93,7 +93,8 @@ function LogoLeftHeader() {
 }
 
 // A wash of the accent colour from the page's top and side edges, holding the
-// logo, then the title with what is owed beside it.
+// logo, then the title with what is owed beside it, or under it when the two
+// don't fit on a line (issue #291).
 function BandHeader() {
   const { accent } = useTheme();
 
@@ -105,8 +106,8 @@ function BandHeader() {
       <div className="self-start empty:hidden">
         <InvoiceImage />
       </div>
-      <div className="flex items-end justify-between gap-6">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-end justify-end gap-x-6 gap-y-4">
+        <div className="max-w-full min-w-0 flex-auto">
           <InvoiceTitle />
         </div>
         <InvoiceAmountBlock />

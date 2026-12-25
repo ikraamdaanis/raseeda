@@ -113,7 +113,8 @@ function LogoLeftHeader({ invoice }: PartProps) {
 }
 
 // A wash of the accent colour from the page's top and side edges, holding the
-// logo, then the title with what is owed beside it.
+// logo, then the title with what is owed beside it, or under it when the two
+// don't fit on a line (issue #291).
 function BandHeader({ invoice, model }: PartProps) {
   const theme = invoice.theme;
 
@@ -410,12 +411,17 @@ const partStyles = StyleSheet.create({
   },
   bandRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: 18
+    justifyContent: "flex-end",
+    columnGap: 18,
+    rowGap: 12
   },
   bandTitle: {
-    flex: 1
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
+    maxWidth: "100%"
   },
   bandAmount: {
     maxWidth: "100%",

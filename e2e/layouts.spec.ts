@@ -32,9 +32,7 @@ const SECOND_CURRENCY = {
 // Makes the invoice through the editor's API, leaves it open on the page and
 // returns every piece of text its PDF prints, with where it sits in points
 // from its page's left and top edges.
-async function openWithPdf(page: Page, invoice: object) {
-  await gotoEditorSettled(page);
-
+async function printWithPdf(page: Page, invoice: object) {
   const bytes = await page.evaluate(async data => {
     const api = Reflect.get(window, "raseeda");
     const id: string = await api.createInvoice(data);
@@ -66,6 +64,12 @@ async function openWithPdf(page: Page, invoice: object) {
   }
 
   return { width, texts };
+}
+
+async function openWithPdf(page: Page, invoice: object) {
+  await gotoEditorSettled(page);
+
+  return printWithPdf(page, invoice);
 }
 
 // The page's own width and the box of something on it, in the page's pixels
@@ -229,3 +233,51 @@ for (const [name, unitPrice, figure] of [
     expect(amount?.right).toBeLessThan(pdf.width - 39);
   });
 }
+
+// The band sets what is owed beside the title, and a document type's own
+// title fits whatever the language, the figure dropping under it when the two
+// don't fit side by side (issue #291).
+test("the band fits every document type's title beside a second currency", async ({
+  page
+}) => {
+  test.slow();
+  await gotoEditorSettled(page);
+
+  const title = page.getByLabel("Invoice title");
+
+  for (const documentType of [
+    "invoice",
+    "quote",
+    "proforma-invoice",
+    "receipt",
+    "credit-note"
+  ]) {
+    for (const language of ["en", "de", "fr", "es", "it", "nl", "pt", "pl"]) {
+      const pdf = await printWithPdf(page, {
+        ...PARTIES,
+        ...SECOND_CURRENCY,
+        documentType,
+        language,
+        number: `${documentType}-${language}`,
+        items: [{ description: "Work", quantity: 1, unitPrice: 12500 }],
+        sections: { currencyConversion: true },
+        theme: { layout: "band" }
+      });
+
+      await expect(
+        page.locator("[data-paper] [data-field='number']")
+      ).toHaveValue(`${documentType}-${language}`);
+
+      const printed = await title.inputValue();
+      const isClipped = await title.evaluate(
+        field => field.scrollWidth > field.clientWidth
+      );
+
+      expect(isClipped, `"${printed}" on the page`).toBe(false);
+      expect(
+        pdf.texts.map(({ text }) => text),
+        `"${printed}" in the PDF`
+      ).toContain(printed);
+    }
+  }
+});
