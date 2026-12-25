@@ -123,12 +123,7 @@ export function parseExportText(text: string): ExportFile {
     throw new Error(`This is not a valid ${APP_NAME} export: ${firstError}`);
   }
 
-  const exportFile = result.data as unknown as ExportFile;
-
-  // Said here, when the file is chosen, rather than once Import is pressed.
-  for (const image of exportFile.images) base64ToArrayBuffer(image.data);
-
-  return exportFile;
+  return result.data as unknown as ExportFile;
 }
 
 export async function analyzeImport(
@@ -156,6 +151,13 @@ export async function analyzeImport(
   const imageDuplicates = parsed.images.filter(image =>
     existingImageIds.has(image.id)
   ).length;
+
+  // A damaged image is said here, when the file is chosen, rather than once
+  // Import is pressed. One the library already has is never read, so it
+  // can't turn the file away.
+  for (const image of parsed.images) {
+    if (!existingImageIds.has(image.id)) readImageBytes(image);
+  }
 
   return {
     templates: {
@@ -207,6 +209,18 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
+// The bytes of each image read so far, kept for as long as its file is, so
+// the preview and the import that follows read it once between them.
+const imageBytes = new WeakMap<ExportFile["images"][number], ArrayBuffer>();
+
+function readImageBytes(image: ExportFile["images"][number]): ArrayBuffer {
+  const bytes = imageBytes.get(image) ?? base64ToArrayBuffer(image.data);
+
+  imageBytes.set(image, bytes);
+
+  return bytes;
+}
+
 // Gives each imported record a name nothing else has, in the library or
 // earlier in the same file: "Name", then "Name (imported)", "Name (imported 2)"
 // and so on.
@@ -251,7 +265,7 @@ export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
 
     imagesToStore.push({
       id: imageExport.id,
-      data: base64ToArrayBuffer(imageExport.data),
+      data: readImageBytes(imageExport),
       type: imageExport.type,
       createdAt: toValidDate(imageExport.createdAt)
     });
