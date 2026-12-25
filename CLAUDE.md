@@ -108,7 +108,7 @@ lib/                 # Helper utilities (cn() classname merger)
 ### Context (UI state)
 
 - `InvoiceDocumentProvider`: hydrates the editor session (`context/editor-session.ts`), takes the editor lock while the editor is on screen and shows the "open in another tab" notice when another tab has it; `useInvoiceDocument` exposes the open invoice's identity, status and actions
-- `EditorUiProvider`: edit/preview mode (on a phone, read from `phoneView`: the form or the page), which side panels are open (on a phone, the left one is the document list screen and the right one the Style tray, kept apart from the wide editor's panels: a window that becomes a phone's opens on the form with both closed), the documents panel's tab (`documents` or `templates`) (`showLibrary` opens it with focus in its search), the command palette
+- `EditorUiProvider`: edit/preview mode (on a phone, read from `phoneView`: the form or the page), which side panels are open (on a phone, the left one is the document list screen and the right one the Style tray, kept apart from the wide editor's panels: a wide window made a phone's opens on the form with both closed, and a phone turned on its side and back is where it was), the documents panel's tab (`documents` or `templates`) (`showLibrary` opens it with focus in its search), the command palette
 - `FileActionsProvider`: new/open/duplicate/version history/templates/import/export and their dialogs, shared by the project menu, documents panel and command palette
 - `CanvasViewProvider`: zoom (a level or fit)
 

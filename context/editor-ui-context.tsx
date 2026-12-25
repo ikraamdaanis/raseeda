@@ -107,9 +107,11 @@ function readInitialLayout(): {
 // returns to the list; the editor's back button steps back through it when
 // it's there. Only those two slide: a back from the browser swaps the screens,
 // since Safari's swipe already plays its own animation.
-// The two are kept apart from the wide editor's panels (issue #310): a window
-// narrowed or turned upright opens on the form with both closed, whatever the
-// wide editor had open, and a wider one gets its own panels back.
+// The two are kept apart from the wide editor's panels (issue #310): a wide
+// window narrowed or turned upright opens on the form with both closed,
+// whatever the wide editor had open, and a wider one gets its own panels back.
+// A phone's own place outlasts a trip through the wide editor, since a phone
+// turned on its side is wider than 768px: turned back, it is where it was.
 const EditorUiContext = createContext<{
   mode: EditorMode;
   setMode: (mode: EditorMode) => void;
@@ -158,7 +160,6 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
   const [phoneSlides, setPhoneSlides] = useState(false);
   const isNarrow = useMediaQuery(NARROW_VIEWPORT_QUERY);
   const isCompact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
-  const [wasNarrow, setWasNarrow] = useState(isNarrow);
   const router = useRouter();
   // Set while the back button's own step back is on its way, so the list it
   // brings back slides in.
@@ -171,16 +172,6 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
   const rightPanelOpen = panels.right && !(isNarrow && phoneView !== "page");
   const phoneMode = phoneView === "page" ? "preview" : "edit";
   const mode = isNarrow ? phoneMode : chosenMode;
-
-  // A window that has just become a phone's starts as a phone does.
-  if (wasNarrow !== isNarrow) {
-    setWasNarrow(isNarrow);
-
-    if (isNarrow) {
-      setPhonePanels(ALL_CLOSED);
-      setPhoneView("form");
-    }
-  }
 
   function setModeState(next: EditorMode) {
     setChosenMode(next);
@@ -215,8 +206,11 @@ export function EditorUiProvider({ children }: { children: ReactNode }) {
   // Opening a panel while previewing goes back to editing first; on a phone
   // or a compact window only one panel is open at a time.
   function setPanelOpen(side: keyof PanelState, open: boolean) {
-    // A phone's screens leave the wide editor's Preview and panels alone.
+    // A phone's screens leave the wide editor's Preview and panels alone. The
+    // Style tray sits over the Page tab, so opening it shows that tab too.
     if (isNarrow) {
+      if (side === "right" && open) setPhoneView("page");
+
       setPhonePanels({ ...ALL_CLOSED, [side]: open });
 
       return;

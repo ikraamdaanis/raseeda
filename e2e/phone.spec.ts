@@ -1024,6 +1024,32 @@ test("a pinch zooms the page sharp the whole way, not just once it ends", async 
   await expect(desk).toHaveCSS("overflow", "auto");
 });
 
+// The tray only shows over the Page tab, so opening it from the form goes
+// there, as the bar's Style button does (issue #310).
+test("quick actions' Show inspector opens the Style tray from the form", async ({
+  page
+}) => {
+  await page.goto("/create");
+  await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible({
+    timeout: 30_000
+  });
+  await page.keyboard.press("ControlOrMeta+k");
+
+  const palette = page.getByRole("dialog", { name: "Quick actions" });
+
+  await palette.getByRole("option", { name: "Show inspector" }).tap();
+
+  await expect(page.locator("#phone-style-tray")).not.toHaveAttribute("inert");
+  await expect(page.locator("#phone-tab-page")).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await expect(page.locator("#phone-style-button")).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+});
+
 // The wide editor's panels and the phone's screens are told apart: the
 // inspector a wide window leaves open isn't the Style tray (issue #310).
 test.describe("a window that crosses 768px", () => {
@@ -1060,7 +1086,9 @@ test.describe("a window that crosses 768px", () => {
     await expect(page.getByLabel("Invoice title")).toHaveValue("Rotated");
   });
 
-  test("a phone's Style tray and Page tab don't outlast a wider window", async ({
+  // An iPhone 12 or later is 844px wide on its side, so turning it crosses
+  // 768px and back.
+  test("a phone turned on its side and back keeps its Page tab and Style tray", async ({
     page
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1076,14 +1104,34 @@ test.describe("a window that crosses 768px", () => {
     await page.getByRole("button", { name: "Hide inspector" }).click();
     await page.setViewportSize({ width: 390, height: 844 });
 
-    await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible();
-    await expect(page.locator("#phone-style-tray")).toHaveAttribute("inert");
+    await expect(page.locator("#phone-tab-page")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.locator("#phone-style-tray")).not.toHaveAttribute(
+      "inert"
+    );
+    await expect(page.getByRole("form", { name: "Invoice" })).toHaveCount(0);
 
-    await page.locator("#phone-style-button").tap();
     await page.setViewportSize({ width: 844, height: 390 });
 
     await expect(
       page.getByRole("complementary", { name: "Inspector" })
     ).toHaveAttribute("inert");
+  });
+
+  test("a phone turned on its side and back is still on its document list", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/create");
+    await showPhoneLibrary(page);
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator("[data-paper]")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect(phoneLibrary(page)).toBeVisible();
+    await expect(phoneLibrary(page)).not.toHaveAttribute("inert");
   });
 });
