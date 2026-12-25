@@ -199,8 +199,9 @@ function ThreeColumnParties() {
 }
 
 // The seller and the client side by side, what is owed against the right
-// margin. The two parties keep at least half the page between them: a figure
-// too long to sit in what they leave drops under them (issue #289).
+// margin. The two parties keep at least three fifths of the row between
+// them, each column wide enough for an everyday email address on one line: a
+// figure too long to sit in what they leave drops under them (issue #289).
 function PartiesWithAmount() {
   const columnGap = DETAILS_COLUMN_GAP * PX_PER_PT;
 
@@ -210,7 +211,7 @@ function PartiesWithAmount() {
       style={{ columnGap }}
     >
       <div
-        className="grid min-w-0 grow basis-1/2 grid-cols-2 items-start"
+        className="grid min-w-0 grow basis-3/5 grid-cols-2 items-start"
         style={{ columnGap }}
       >
         <InvoiceSellerDetails />

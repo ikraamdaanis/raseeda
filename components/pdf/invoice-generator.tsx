@@ -227,8 +227,9 @@ function ThreeColumnParties({ invoice, model }: PartProps) {
 }
 
 // The seller and the client side by side, what is owed against the right
-// margin. The two parties keep at least half the page between them: a figure
-// too long to sit in what they leave drops under them (issue #289).
+// margin. The two parties keep at least three fifths of the row between
+// them, each column wide enough for an everyday email address on one line: a
+// figure too long to sit in what they leave drops under them (issue #289).
 function PartiesWithAmount({ invoice, model }: PartProps) {
   return (
     <View style={partStyles.withAmount}>
@@ -450,7 +451,7 @@ const partStyles = StyleSheet.create({
   },
   withAmountParties: {
     flexGrow: 1,
-    flexBasis: "50%",
+    flexBasis: "60%",
     flexDirection: "row",
     gap: DETAILS_COLUMN_GAP
   }

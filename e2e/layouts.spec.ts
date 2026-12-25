@@ -187,32 +187,99 @@ test("editing controls stay inside the box their row is in", async ({
   }
 });
 
-// The strip sets what is owed beside the two parties, and the parties keep
-// their columns however long the figure is (issue #289).
-for (const [name, unitPrice, figure] of [
-  ["a second currency", 12500, "€12,500.00 / $13,500.00"],
-  ["seven-figure amounts", 1234567.89, "€1,234,567.89 / $1,333,333.32"]
+// The strip sets what is owed beside the two parties. The parties keep three
+// fifths of the row between them, so each column is over a fifth of the
+// page's width and holds an everyday email address on one line; a figure too
+// long for what they leave drops under them, on the page and in the PDF
+// alike (issue #289).
+const EVERYDAY_PARTIES = {
+  seller: {
+    label: "From",
+    content: "Marlow Studio\n214 Wythe Avenue\nhello@marlowstudio.com"
+  },
+  client: {
+    label: "To",
+    content: "Fernhill Press\n88 NW Davis Street\nbilling@fernhillpress.com"
+  }
+};
+
+for (const { name, invoice, figure, sits } of [
+  {
+    name: "a second currency",
+    invoice: {
+      ...PARTIES,
+      ...SECOND_CURRENCY,
+      items: [{ description: "Work", quantity: 1, unitPrice: 12500 }],
+      sections: { currencyConversion: true }
+    },
+    figure: "€12,500.00 / $13,500.00",
+    sits: "under"
+  },
+  {
+    name: "seven-figure amounts",
+    invoice: {
+      ...PARTIES,
+      ...SECOND_CURRENCY,
+      items: [{ description: "Work", quantity: 1, unitPrice: 1234567.89 }],
+      sections: { currencyConversion: true }
+    },
+    figure: "€1,234,567.89 / $1,333,333.32",
+    sits: "under"
+  },
+  {
+    name: "the longest figure that fits",
+    invoice: {
+      ...EVERYDAY_PARTIES,
+      items: [{ description: "Work", quantity: 1, unitPrice: 2111 }]
+    },
+    figure: "$2,111.00 USD",
+    sits: "beside"
+  },
+  {
+    name: "a figure just too long to fit",
+    invoice: {
+      ...EVERYDAY_PARTIES,
+      items: [{ description: "Work", quantity: 1, unitPrice: 21111 }]
+    },
+    figure: "$21,111.00 USD",
+    sits: "under"
+  },
+  {
+    name: "a nine-figure amount",
+    invoice: {
+      ...EVERYDAY_PARTIES,
+      items: [{ description: "Work", quantity: 1, unitPrice: 111111111 }]
+    },
+    figure: "$111,111,111.00 USD",
+    sits: "under"
+  }
 ] as const) {
   test(`the strip keeps both parties readable beside ${name}`, async ({
     page
   }) => {
     const pdf = await openWithPdf(page, {
-      ...PARTIES,
-      ...SECOND_CURRENCY,
-      items: [{ description: "Work", quantity: 1, unitPrice }],
-      sections: { currencyConversion: true },
+      ...invoice,
       theme: { layout: "strip" }
     });
     const paper = page.locator("[data-paper]");
+    const seller = await boxOnPaper(
+      page,
+      paper.locator("[data-field='seller.content']")
+    );
+    const client = await boxOnPaper(
+      page,
+      paper.locator("[data-field='client.content']")
+    );
 
-    for (const party of ["seller", "client"]) {
-      const column = await boxOnPaper(
-        page,
-        paper.locator(`[data-field='${party}.content']`)
-      );
-
-      expect(column.width / column.paperWidth).toBeGreaterThan(0.25);
+    // Each column is over a fifth of the page, and the two with the gap
+    // between them over half of it.
+    for (const column of [seller, client]) {
+      expect(column.width / column.paperWidth).toBeGreaterThan(0.22);
     }
+
+    expect((client.right - seller.left) / seller.paperWidth).toBeGreaterThan(
+      0.5
+    );
 
     const block = await boxOnPaper(
       page,
@@ -221,16 +288,23 @@ for (const [name, unitPrice, figure] of [
 
     expect(block.left).toBeGreaterThanOrEqual(0);
     expect(block.right).toBeLessThanOrEqual(block.paperWidth);
+    expect(block.top < seller.bottom ? "beside" : "under").toBe(sits);
 
     // In the PDF neither address is broken inside a word, and the figure
-    // stays on the page.
+    // stays on the page, on the same side of the parties as in the editor.
+    const emails = [invoice.seller, invoice.client].map(
+      party => party.content.split("\n").at(-1) ?? ""
+    );
     const printed = pdf.texts.map(({ text }) => text);
     const amount = pdf.texts.find(({ text }) => text === figure);
+    const lastLine = pdf.texts.find(({ text }) => text === emails[0]);
 
-    expect(printed).toContain(SELLER_EMAIL);
-    expect(printed).toContain(CLIENT_EMAIL);
+    expect(printed).toEqual(expect.arrayContaining(emails));
     expect(amount?.left).toBeGreaterThan(40);
     expect(amount?.right).toBeLessThan(pdf.width - 39);
+    expect(
+      (amount?.top ?? 0) < (lastLine?.bottom ?? 0) ? "beside" : "under"
+    ).toBe(sits);
   });
 }
 
