@@ -14,8 +14,10 @@ import {
 } from "@tabler/icons-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { LayoutPicture } from "~/components/editor/shell/inspector/layout-picture";
 import { buttonVariants } from "~/components/ui/button";
 import { FONT_WEIGHT_OPTIONS } from "~/consts/invoice-fonts";
+import { PRESETS } from "~/consts/invoice-presets";
 import { cn } from "~/lib/utils";
 import { DEFAULT_INVOICE_THEME } from "~/schema/invoice";
 
@@ -312,13 +314,14 @@ function DocumentsPanelReplica() {
   );
 }
 
-// Mirrors components/editor/shell/inspector/*, set to the hero invoice:
-// Schibsted Grotesk, the default, at Regular and Medium, an invoice on A4 with
-// quantities and prices.
+// Mirrors components/editor/shell/inspector/*, set to the hero invoice: the
+// Classic layout in Schibsted Grotesk, the default, at Regular and Medium, an
+// invoice on A4 with quantities and prices.
 function InspectorReplica() {
   return (
     <div className="min-h-0 flex-1 overflow-hidden">
       <InspectorSectionReplica title="Style">
+        <LayoutPickerReplica />
         <div className="flex flex-col gap-1.5">
           <InspectorLabelReplica>Font</InspectorLabelReplica>
           <InspectorFieldReplica>Schibsted Grotesk</InspectorFieldReplica>
@@ -365,6 +368,39 @@ function InspectorReplica() {
           <SwitchRowReplica label="Tax per line" />
         </div>
       </InspectorSectionReplica>
+    </div>
+  );
+}
+
+// Mirrors LayoutPicker in components/editor/shell/inspector/layout-picker.tsx,
+// with the picker's own pictures, on the look a new invoice starts with.
+function LayoutPickerReplica() {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <InspectorLabelReplica>Layout</InspectorLabelReplica>
+      <div className="grid grid-cols-3 gap-1.5">
+        {PRESETS.map(preset => {
+          const isSelected =
+            preset.theme.layout === DEFAULT_INVOICE_THEME.layout;
+
+          return (
+            <span
+              key={preset.id}
+              className={cn(
+                "text-muted-foreground flex flex-col items-center gap-1 rounded-md p-1 text-xs",
+                isSelected && "text-foreground"
+              )}
+            >
+              <LayoutPicture
+                layout={preset.theme.layout}
+                accent={preset.theme.accent}
+                isSelected={isSelected}
+              />
+              {preset.name}
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }

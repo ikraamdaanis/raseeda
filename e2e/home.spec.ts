@@ -224,6 +224,13 @@ test("the hero's picture shows the inspector as the editor has it", async ({
   await gotoEditorSettled(page);
 
   const rows = [
+    "Layout",
+    "Classic",
+    "Ledger",
+    "Columns",
+    "Band",
+    "Strip",
+    "Card",
     "Font",
     "Weight",
     "Text size",
