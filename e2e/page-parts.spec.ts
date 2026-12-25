@@ -95,6 +95,40 @@ test("a part that's off is added from its slot and hidden with its ×", async ({
   await expect(page.getByLabel("Discounts label")).toBeVisible();
 });
 
+// The agent guide's click path names the controls an agent finds its way by
+// (issue #313): a slot is named for its one part, or for its area once more
+// than one of the area's parts is off.
+test("the agent guide names every slot a part is added from", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const paper = page.locator("[data-paper]");
+
+  for (const name of [
+    "Hide tax",
+    "Hide discounts",
+    "Hide PO number",
+    "Hide service period",
+    "Hide logo"
+  ]) {
+    await paper.getByRole("button", { name }).click({ force: true });
+  }
+
+  const guide = await (await page.request.get("/llms-full.txt")).text();
+
+  for (const slot of [
+    "Add logo",
+    "Add shipping",
+    "Add to the details",
+    "Add to the totals",
+    "Add to the footer"
+  ]) {
+    await expect(paper.getByRole("button", { name: slot })).toBeVisible();
+    expect(guide, `the guide names "${slot}"`).toContain(`"${slot}"`);
+  }
+});
+
 test("the logo hides with its × and comes back from its slot", async ({
   page
 }) => {

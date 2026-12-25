@@ -114,7 +114,7 @@ Without JavaScript in the page, drive the editor by its controls. Every control 
    - "From details" for who it's from, "To details" for who it's to (one line each for name, address and so on)
    - each line item's "Item, item 1", "Quantity, item 1", "Unit, item 1" and "Unit Price, item 1"; "Add item" adds a line
    - the currency button beside the total (its name ends in "change currency")
-3. A part that's off is added from the "Add …" buttons in its area ("Add tax", "Add discounts", "Add shipping", "Add to the details", "Add to the footer").
+3. A part that's off is added from the "Add …" button where it would print. With one part off there, the button names it ("Add logo", "Add shipping", "Add tax", "Add discounts"); with more than one off, it names the area ("Add to the details", "Add to the totals", "Add to the footer") and opens a menu of the parts to pick from. A part that's on has a "Hide …" button ("Hide tax") that turns it off.
 4. To save the PDF: "Download", then "Download PDF".
 
-The Documents button lists the documents saved in this browser.
+The documents saved in this browser are listed in the Documents panel on the left, which "Show documents panel" opens when it's closed.
