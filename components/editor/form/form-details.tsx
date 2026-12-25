@@ -96,7 +96,10 @@ function FormDetailRow({
   const title = row.label.trim() || placeholders.label;
 
   return (
-    <div className={cn("flex flex-col gap-1", formEnterClassName)}>
+    <div
+      data-form-part={section?.key}
+      className={cn("flex flex-col gap-1", formEnterClassName)}
+    >
       <FormField id={id} title={title} labelField={`labels.${row.labelKey}`}>
         {dateValue !== null ? (
           <InvoiceDateField

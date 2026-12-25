@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { newInvoiceOnPhone, phoneLibrary, showPhoneLibrary } from "./helpers";
 
@@ -328,6 +328,81 @@ test("adding a part slides the form to it", async ({ page }) => {
   await expect(
     details.getByRole("textbox", { name: "PO number", exact: true })
   ).toBeInViewport();
+});
+
+// Whether the element is in the form's view in full, above the tab bar.
+function isInFormView(target: Locator) {
+  return target.evaluate(element => {
+    const form = element.closest("[data-phone-form]");
+
+    if (!form) return false;
+
+    const rect = element.getBoundingClientRect();
+    const view = form.getBoundingClientRect();
+
+    return rect.top >= view.top - 1 && rect.bottom <= view.bottom + 1;
+  });
+}
+
+// The form with the button at the foot of the screen.
+async function scrollToFoot(button: Locator) {
+  await button.evaluate(element => {
+    const form = element.closest("[data-phone-form]");
+
+    if (!form) return;
+
+    form.scrollTop +=
+      element.getBoundingClientRect().bottom -
+      form.getBoundingClientRect().bottom;
+  });
+}
+
+// A second currency also adds a converted amount to every line, far above the
+// totals (issue #309).
+test("adding a second currency keeps the form on its picker", async ({
+  page
+}) => {
+  await page.goto("/create");
+
+  const totals = page.getByRole("region", { name: "Totals" });
+  const add = totals.getByRole("button", {
+    name: "Second currency",
+    exact: true
+  });
+
+  await scrollToFoot(add);
+  await add.tap();
+
+  const picker = totals.locator("#total-second-currency");
+
+  await expect(picker).toBeFocused();
+  await expect.poll(() => isInFormView(picker)).toBe(true);
+  // The slide, had it gone to the first line, would still be on its way.
+  await page.waitForTimeout(600);
+  expect(await isInFormView(picker)).toBe(true);
+});
+
+// With a rate per line, tax also adds a rate to every line (issue #309).
+test("adding tax with a rate per line slides the form to the tax row", async ({
+  page
+}) => {
+  await page.goto("/create");
+
+  const totals = page.getByRole("region", { name: "Totals" });
+
+  await totals.getByRole("switch", { name: "Rate per line" }).tap();
+  await totals.getByRole("button", { name: "Remove tax" }).tap();
+
+  const add = totals.getByRole("button", { name: "Tax", exact: true });
+
+  await scrollToFoot(add);
+  await add.tap();
+
+  const taxRate = totals.getByRole("textbox", { name: /tax rate$/i });
+
+  await expect.poll(() => isInFormView(taxRate)).toBe(true);
+  await page.waitForTimeout(600);
+  expect(await isInFormView(taxRate)).toBe(true);
 });
 
 test("ways to pay are added, named, moved and removed in the form", async ({

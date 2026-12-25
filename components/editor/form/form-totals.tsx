@@ -116,7 +116,9 @@ export function FormTotals() {
           label: "Second currency",
           onAdd: () => {
             flushSync(secondCurrency.add);
-            document.getElementById(SECOND_CURRENCY_ID)?.focus();
+            document
+              .getElementById(SECOND_CURRENCY_ID)
+              ?.focus({ preventScroll: true });
           }
         }
       ];
@@ -161,7 +163,10 @@ export function FormTotals() {
         </div>
       </RowFigureContext.Provider>
       {secondCurrency.isOn && (
-        <div className="border-border flex flex-col gap-4 border-t pt-5">
+        <div
+          data-form-part="secondCurrency"
+          className="border-border flex flex-col gap-4 border-t pt-5"
+        >
           <CurrencyControls
             part="second"
             classNames={{
@@ -259,6 +264,7 @@ function RowGroup({
 
   return (
     <div
+      data-form-part={section}
       className={cn(
         "flex flex-col gap-3",
         formEnterClassName,
@@ -655,6 +661,7 @@ function ExchangeRate() {
 
   return (
     <section
+      data-form-part="exchangeRate"
       aria-labelledby={`${rateId}-heading`}
       className="border-border flex flex-col gap-4 border-t pt-5"
     >
