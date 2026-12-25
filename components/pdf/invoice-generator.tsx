@@ -375,7 +375,14 @@ function StackedFoot(props: PartProps) {
 }
 
 // Payment details on the left, the notes and what follows them on the right.
+// A payment QR code sits beside the bank rows, which half the page can't
+// hold in full (an IBAN is cut short), so with one the foot is stacked
+// (issue #290).
 function TwoColumnFoot(props: PartProps) {
+  if (getPrintedSections(props.invoice).paymentQrCode) {
+    return <StackedFoot {...props} />;
+  }
+
   return (
     <View style={partStyles.twoColumnFoot}>
       <View style={partStyles.footColumn}>

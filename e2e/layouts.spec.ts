@@ -318,3 +318,73 @@ test("the band prints the exchange rate inside the totals box", async ({
 
   expect(Math.abs(onPage.right * points - (rate?.right ?? 0))).toBeLessThan(3);
 });
+
+// Beside a payment QR code the bank rows have the page's whole width, as in
+// Classic, so an IBAN is never cut short (issue #290).
+const BANK = {
+  bankName: "Commerzbank",
+  accountName: "Marlow Studio Ltd",
+  iban: "DE89370400440532013000",
+  bic: "COBADEFFXXX"
+};
+
+for (const layout of ["ledger", "columns", "band", "strip", "card"]) {
+  test(`the ${layout} layout prints the bank rows in full beside a payment QR code`, async ({
+    page
+  }) => {
+    const invoice = {
+      ...PARTIES,
+      currency: "€",
+      currencyCode: "EUR",
+      items: [{ description: "Work", quantity: 1, unitPrice: 1000 }],
+      paymentDetails: BANK,
+      notes: { label: "Notes", content: "Thank you for the commission." },
+      theme: { layout }
+    };
+    const pdf = await openWithPdf(page, {
+      ...invoice,
+      sections: { paymentDetails: true, paymentQrCode: true, notes: true }
+    });
+    const paper = page.locator("[data-paper]");
+    const printed = pdf.texts.map(({ text }) => text);
+
+    for (const [field, value] of Object.entries(BANK)) {
+      const input = paper.locator(`[data-field='paymentDetails.${field}']`);
+
+      await expect(input).toHaveValue(value);
+      expect(
+        await input.evaluate(row => row.scrollWidth > row.clientWidth),
+        `${field} is cut short on the page`
+      ).toBe(false);
+      expect(printed).toContain(value);
+    }
+
+    // The code keeps its size: 2.5cm of an A4 page's 21cm, quiet zone aside.
+    const code = await boxOnPaper(
+      page,
+      page.getByRole("img", { name: "Payment QR code" })
+    );
+
+    expect(code.width / code.paperWidth).toBeGreaterThan(25 / 210);
+    expect(code.width / code.paperWidth).toBeLessThan(33 / 210);
+
+    // With no code the foot is back in two columns: the notes beside the
+    // payment details.
+    const plain = await printWithPdf(page, {
+      ...invoice,
+      sections: { paymentDetails: true, notes: true }
+    });
+    const place = (text: string) =>
+      plain.texts.find(found => found.text === text);
+
+    await expect(
+      page.getByRole("img", { name: "Payment QR code" })
+    ).toHaveCount(0);
+    expect(place("Thank you for the commission.")?.left).toBeGreaterThan(
+      plain.width / 2
+    );
+    expect(place("Thank you for the commission.")?.top).toBeLessThan(
+      place(BANK.bic)?.top ?? 0
+    );
+  });
+}

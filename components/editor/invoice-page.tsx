@@ -24,10 +24,12 @@ import {
   useTableColours,
   useTheme
 } from "~/stores/invoice-selectors";
+import { useInvoiceStore } from "~/stores/invoice-store";
 import type { InvoicePartVariants } from "~/types";
 import { DETAILS_COLUMN_GAP } from "~/utils/detail-label-width";
 import { getTintColour } from "~/utils/muted-colour";
 import { PX_PER_PT } from "~/utils/pdf-styles";
+import { getPrintedSections } from "~/utils/section-visibility";
 
 // The editor's page, arranged as the invoice's layout says (issue #272): each
 // part is drawn in the variant the layout picks. The PDF's twin is
@@ -289,7 +291,16 @@ function StackedFoot() {
 }
 
 // Payment details on the left, the notes and what follows them on the right.
+// A payment QR code sits beside the bank rows, which half the page can't
+// hold in full (an IBAN is cut short), so with one the foot is stacked
+// (issue #290).
 function TwoColumnFoot() {
+  const hasQrCode = useInvoiceStore(
+    state => getPrintedSections(state).paymentQrCode
+  );
+
+  if (hasQrCode) return <StackedFoot />;
+
   return (
     <div
       className="grid grid-cols-2 items-start"
