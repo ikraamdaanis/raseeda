@@ -9,6 +9,7 @@ import { DOCUMENT_TYPES } from "~/schema/invoice";
 import type { DocumentType, Invoice } from "~/types";
 import { applyDocumentType } from "~/utils/document-type";
 import { formatInvoiceDate } from "~/utils/format-invoice-date";
+import { getPrintedLanguage } from "~/utils/label-preset";
 import { addDaysToIsoDate } from "~/utils/payment-terms";
 import { readInvoiceDate } from "~/utils/read-invoice-date";
 
@@ -290,7 +291,11 @@ function copyDueDate({
 function describeInvoiceReference(invoice: Invoice) {
   const number = invoice.number.trim();
   const date = invoice.invoiceDate.trim()
-    ? formatInvoiceDate(invoice.invoiceDate, invoice.dateFormat)
+    ? formatInvoiceDate(
+        invoice.invoiceDate,
+        invoice.dateFormat,
+        getPrintedLanguage(invoice)
+      )
     : "";
 
   if (!number) return "";

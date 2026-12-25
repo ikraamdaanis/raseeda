@@ -16,6 +16,7 @@ import {
   useDetailsSlice,
   useDocumentType,
   usePaperSize,
+  usePrintedLanguage,
   useSectionsSlice,
   useTheme
 } from "~/stores/invoice-selectors";
@@ -91,6 +92,7 @@ export function useDetailRows() {
   const sections = useShownSections();
   const isPreview = useIsPreview();
   const documentType = useDocumentType();
+  const language = usePrintedLanguage();
 
   return buildDetailRows({
     documentType,
@@ -104,7 +106,8 @@ export function useDetailRows() {
     paidBy,
     servicePeriod,
     sections,
-    dateFormat
+    dateFormat,
+    language
   }).filter(
     row =>
       (row.id !== "refersTo" && row.id !== "paidBy") ||

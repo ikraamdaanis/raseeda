@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
 import type { ReactNode } from "react";
 import type { CurrencyConversion, Invoice, InvoiceSummaryRow } from "~/types";
-import { buildExchangeRateLine } from "~/utils/currency-conversion";
+import { buildExchangeRateLine } from "~/utils/exchange-rate-line";
 import { formatPlainNumber } from "~/utils/format-number";
 import { getPrintedLanguage } from "~/utils/label-preset";
 import { pdfRoleStyle } from "~/utils/pdf-styles";

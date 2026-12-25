@@ -10,11 +10,9 @@ import {
   buildEditorSummaryRows,
   buildInvoiceViewModel
 } from "~/utils/build-invoice-view-model";
-import {
-  buildExchangeRateLine,
-  getCurrencyConversion
-} from "~/utils/currency-conversion";
+import { getCurrencyConversion } from "~/utils/currency-conversion";
 import { getTypeSections } from "~/utils/document-type";
+import { buildExchangeRateLine } from "~/utils/exchange-rate-line";
 import { applyLabelPreset } from "~/utils/label-preset";
 
 function makeInvoice(overrides: Partial<Invoice> = {}): Invoice {
@@ -680,7 +678,7 @@ describe("buildInvoiceViewModel with a second currency", () => {
           language: "de"
         })
     ).toBe(
-      "Wechselkurs: 1 GBP = 1.2875 USD (Bank of England rate, 30 Oct 2026)"
+      "Wechselkurs: 1 GBP = 1.2875 USD (Bank of England rate, 30. Okt. 2026)"
     );
   });
 

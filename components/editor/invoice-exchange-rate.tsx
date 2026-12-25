@@ -11,11 +11,8 @@ import {
   useTheme
 } from "~/stores/invoice-selectors";
 import { useInvoiceStore } from "~/stores/invoice-store";
-import {
-  RATE_DECIMALS,
-  buildExchangeRateLine,
-  formatExchangeRate
-} from "~/utils/currency-conversion";
+import { RATE_DECIMALS, formatExchangeRate } from "~/utils/currency-conversion";
+import { buildExchangeRateLine } from "~/utils/exchange-rate-line";
 import { formatPlainNumber } from "~/utils/format-number";
 import { getRoleSettings } from "~/utils/get-role-settings";
 import { getTextStyles } from "~/utils/get-text-styles";

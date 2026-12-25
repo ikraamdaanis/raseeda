@@ -13,17 +13,14 @@ import type {
   Invoice,
   InvoiceNumberFormat,
   InvoiceTotals,
-  LabelLanguage,
   MoneyFormat
 } from "~/types";
 import { getSignificantDecimals } from "~/utils/decimal-input";
-import { formatInvoiceDate } from "~/utils/format-invoice-date";
 import {
   formatPlainNumber,
   roundToDecimals,
   toPlainString
 } from "~/utils/format-number";
-import { getPrintedWord } from "~/utils/label-preset";
 
 type CurrencyPair = { currency: string; currencyCode: string };
 
@@ -275,29 +272,4 @@ export function formatExchangeRate(
       : rounded.toFixed(getRateDecimals(rate)).replace(/(\.\d\d\d*?)0+$/, "$1");
 
   return formatPlainNumber(digits, numberFormat);
-}
-
-// The line under the totals: "Exchange rate: 1 GBP = 1.2875 USD (Bank of
-// England rate, 30 Oct 2026)".
-export function buildExchangeRateLine({
-  conversion,
-  currencyConversion,
-  dateFormat,
-  numberFormat,
-  language
-}: {
-  conversion: CurrencyConversion;
-  currencyConversion: Invoice["currencyConversion"];
-  dateFormat: Invoice["dateFormat"];
-  numberFormat: InvoiceNumberFormat;
-  language: LabelLanguage;
-}): string {
-  const source = currencyConversion.source.trim();
-  const date = currencyConversion.date
-    ? formatInvoiceDate(currencyConversion.date, dateFormat)
-    : "";
-  const details = [source, date].filter(Boolean);
-  const rate = `${getPrintedWord("exchangeRate", language)}: 1 ${conversion.fromCode} = ${formatExchangeRate(conversion.rate, numberFormat)} ${conversion.toCode}`;
-
-  return details.length > 0 ? `${rate} (${details.join(", ")})` : rate;
 }

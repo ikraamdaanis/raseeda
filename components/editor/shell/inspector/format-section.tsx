@@ -24,8 +24,11 @@ import {
   useDocumentTypeSlice,
   useLabelLanguageSlice,
   useMoneyFormat,
-  usePaperSizeSlice
+  usePaperSizeSlice,
+  usePrintedLanguage
 } from "~/stores/invoice-selectors";
+import type { LabelLanguage } from "~/types";
+import { formatInvoiceDate } from "~/utils/format-invoice-date";
 import { formatNumber } from "~/utils/format-number";
 
 // How the invoice reads: its type, the language of its labels, how its dates
@@ -45,13 +48,14 @@ export function FormatSection() {
   );
 }
 
-// Each format is shown as today's date written that way, so the choice is
-// obvious without reading a pattern.
+// Each format is shown as today's date written that way, in the language the
+// document prints in, so the choice is obvious without reading a pattern.
 export function dateFormatOption(
   option: (typeof INVOICE_DATE_FORMATS)[number],
-  today: Date
+  today: Date,
+  language: LabelLanguage
 ) {
-  return format(today, option);
+  return formatInvoiceDate(format(today, "yyyy-MM-dd"), option, language);
 }
 
 // Each format is shown as a sample amount written that way.
@@ -72,6 +76,7 @@ export function currencyPositionOption(
 
 function DateFormatRow() {
   const { dateFormat, setDateFormat } = useDetailsSlice();
+  const language = usePrintedLanguage();
   const today = new Date();
 
   return (
@@ -90,7 +95,7 @@ function DateFormatRow() {
       >
         {INVOICE_DATE_FORMATS.map(option => (
           <option key={option} value={option}>
-            {dateFormatOption(option, today)}
+            {dateFormatOption(option, today, language)}
           </option>
         ))}
       </NativeSelect>
