@@ -12,17 +12,18 @@ import {
 // brings the old ones back in one step.
 
 // Every value typed on the page, labels included, since the page shows them
-// in fields even in Preview.
+// in fields even in Preview, but for the few (the title, a long reference)
+// that Preview prints as text so they can wrap.
 async function pageValues(page: Page) {
   return await page
     .locator("[data-paper]")
-    .locator("input, textarea")
+    .locator("input, textarea, p[data-field]")
     .evaluateAll(fields =>
       fields.map(field =>
         field instanceof HTMLInputElement ||
         field instanceof HTMLTextAreaElement
           ? field.value
-          : ""
+          : field.textContent
       )
     );
 }
