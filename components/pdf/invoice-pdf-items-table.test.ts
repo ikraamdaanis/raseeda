@@ -277,4 +277,47 @@ describe("a long unit", () => {
       }
     }
   );
+
+  it("breaks a unit with no spaces rather than squeezing the figures", async () => {
+    const { runs } = await readPdfText(
+      await renderInvoicePdf({
+        ...invoiceWithItems([]),
+        items: [
+          {
+            id: "a",
+            description: "Site survey and report",
+            quantity: 12,
+            unit: "per-calendar-month/billed-in-advance/at-the-start-of-each-quarter-thereafter",
+            unitPrice: 1250000.5
+          }
+        ]
+      })
+    );
+    const price = runs.find(run => run.text.trim() === "$1,250,000.50");
+    const amount = runs.find(run => run.text.trim() === "$15,000,006.00");
+
+    expect(price?.right).toBeLessThan(amount?.left ?? 0);
+    expect(amount?.right).toBeLessThanOrEqual(595.28 - 40);
+  });
+
+  it("prints every word of a unit taller than the page", async () => {
+    const words = Array.from({ length: 400 }, (_, index) => `word${index}`);
+    const { runs } = await readPdfText(
+      await renderInvoicePdf({
+        ...invoiceWithItems([]),
+        items: [
+          {
+            id: "a",
+            description: "Survey",
+            quantity: 1,
+            unit: words.join(" "),
+            unitPrice: 10
+          }
+        ]
+      })
+    );
+    const printed = new Set(runs.flatMap(run => run.text.trim().split(/\s+/)));
+
+    expect(words.filter(word => !printed.has(word))).toEqual([]);
+  });
 });

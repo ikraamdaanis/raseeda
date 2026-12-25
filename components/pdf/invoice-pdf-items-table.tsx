@@ -197,19 +197,33 @@ export function InvoicePdfItemsTable({
   const pageContentHeight =
     PDF_PAGE_SIZES[invoice.paperSize].height - PDF_PAGE_PADDING * 2;
 
+  const unitStyle = pdfRoleStyle(theme, "tableRowCenter");
+
   // react-pdf can't continue a row it's told not to split: one taller than
   // the page lost every line past the page's foot (issue #296). So a row
   // that could be taller than the page is left free to split, its lines
   // carrying on under the repeated header.
-  function canSplit(row: InvoiceLineItemRow) {
-    return (
+  // A row is as tall as the taller of its description and its unit, the two
+  // cells that wrap.
+  function getRowTextHeight(row: InvoiceLineItemRow) {
+    return Math.max(
       estimateTextHeight(
         row.description,
         descriptionStyle,
         descriptionTextWidth
-      ) >
-      pageContentHeight * SPLITTABLE_ROW_SHARE
+      ),
+      columns.unit
+        ? estimateTextHeight(
+            row.unit,
+            unitStyle,
+            Math.max(1, getColumnTextWidth("unit"))
+          )
+        : 0
     );
+  }
+
+  function canSplit(row: InvoiceLineItemRow) {
+    return getRowTextHeight(row) > pageContentHeight * SPLITTABLE_ROW_SHARE;
   }
 
   // The header repeats on every page (`fixed`), which leaves react-pdf
@@ -234,12 +248,7 @@ export function InvoicePdfItemsTable({
     CELL_PADDING_Y * 2;
   const firstRowHeight =
     firstRow && !canSplit(firstRow)
-      ? estimateTextHeight(
-          firstRow.description,
-          descriptionStyle,
-          descriptionTextWidth
-        ) +
-        CELL_PADDING_Y * 2
+      ? getRowTextHeight(firstRow) + CELL_PADDING_Y * 2
       : FIRST_LINES_HEIGHT;
 
   // A row whose figures don't fit squeezes its columns, wrapping a figure

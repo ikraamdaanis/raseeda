@@ -68,6 +68,19 @@ describe("text the invoice's font has no glyphs for (issue #318)", () => {
     }
   });
 
+  it("prints a payment link in Cyrillic", async () => {
+    const text = await printText({
+      ...invoiceIn("schibsted-grotesk"),
+      paymentDetails: {
+        ...invoiceDefault.paymentDetails,
+        paymentLink: "https://оплата.рф/pay"
+      },
+      sections: { ...invoiceDefault.sections, paymentDetails: true }
+    });
+
+    expect(text.replaceAll(" ", "")).toContain("https://оплата.рф/pay");
+  });
+
   it("measures the text in the font that prints it", async () => {
     const theme = invoiceDefault.theme;
 

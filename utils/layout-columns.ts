@@ -17,7 +17,11 @@ const COLUMN_SPARE_WIDTH = 12;
 // The unit is the one column of words rather than figures. Where the columns
 // leave the description less than its share, it gives up room before any
 // figure does, wrapping between its words (issue #317): never narrower than
-// its header or its longest word.
+// its header or its longest word, but for a word longer than
+// `UNIT_WORD_MAX_SHARE` of the table (a string with no spaces), which is
+// broken to fit.
+const UNIT_WORD_MAX_SHARE = 0.15;
+
 function narrowUnitColumn<TColumn extends { id: string; width: number }>(
   columns: TColumn[],
   overflow: number,
@@ -132,7 +136,7 @@ export function layoutColumns({
     };
   });
   const gapsWidth = columnGap * natural.length;
-  const unitWords = rows.flatMap(row => row.unit.split(/\s+/));
+  const unitWords = rows.flatMap(row => row.unit.split(/[ \n\t]+/));
   const measured = narrowUnitColumn(
     natural,
     sum(natural.map(column => column.width)) +
@@ -141,7 +145,9 @@ export function layoutColumns({
     Math.ceil(
       Math.max(
         measure(labels.unit, "header"),
-        ...unitWords.map(word => measure(word, "cell"))
+        ...unitWords.map(word =>
+          Math.min(measure(word, "cell"), tableWidth * UNIT_WORD_MAX_SHARE)
+        )
       )
     ) +
       1 +

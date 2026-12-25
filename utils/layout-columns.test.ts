@@ -236,6 +236,19 @@ describe("a long unit", () => {
     expect(getWidths(layOut(40)).unit).toBe(bare("calendar".length));
   });
 
+  it("breaks a word longer than its share of the table", () => {
+    const layout = layoutColumns({
+      columns: { quantityAndPrice: true, unit: true, tax: false },
+      rows: [{ ...ROWS[0], unit: "per-calendar-month/billed-in-advance" }],
+      labels: LABELS,
+      conversion: null,
+      tableWidth: 100,
+      measure
+    });
+
+    expect(getWidths(layout).unit).toBe(bare(15));
+  });
+
   it("keeps its line where the table has the room", () => {
     expect(getWidths(layOut(400)).unit).toBeGreaterThanOrEqual(
       bare(LONG_UNIT.length)

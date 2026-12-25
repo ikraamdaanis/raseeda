@@ -9,6 +9,7 @@ import type { Invoice } from "~/types";
 import { getPrintedLanguage, getPrintedWord } from "~/utils/label-preset";
 import { getPaymentRows } from "~/utils/payment-details";
 import { getPaymentQrCode } from "~/utils/payment-qr-code";
+import { withFallbackFonts } from "~/utils/pdf-fallback-fonts";
 import { PDF_HEADING_PRESENCE_AHEAD, pdfRoleStyle } from "~/utils/pdf-styles";
 import { getPrintedSections } from "~/utils/section-visibility";
 
@@ -103,9 +104,12 @@ export function InvoicePdfPaymentDetails({ invoice }: { invoice: Invoice }) {
                 <View key={row.id} style={styles.field}>
                   <PdfText style={labelStyle}>{row.label}</PdfText>
                   <PdfColumn width={rowWidth => rowWidth - besideValueWidth}>
-                    <PdfText style={valueStyle}>
+                    <PdfText style={withFallbackFonts(valueStyle, row.value)}>
                       {row.href ? (
-                        <Link src={row.href} style={linkStyle}>
+                        <Link
+                          src={row.href}
+                          style={withFallbackFonts(linkStyle, row.value)}
+                        >
                           {row.value}
                         </Link>
                       ) : (
