@@ -81,18 +81,24 @@ export function EditorTopBar({
 // isn't saved. Naming a new invoice that isn't in the library yet adds it under
 // that name.
 function InvoiceName() {
-  const { renameCurrent } = useInvoiceDocument();
+  const { renameCurrent, currentDocumentId: documentId } = useInvoiceDocument();
   const displayName = useDocumentName();
-  // The text being typed; null while the name isn't being edited, so a rename
-  // from elsewhere shows straight away.
-  const [draft, setDraft] = useState<string | null>(null);
+  // The text being typed, with the document it's typed for; null while the
+  // name isn't being edited, so a rename from elsewhere shows straight away.
+  const [draft, setDraft] = useState<{
+    documentId: string | null;
+    text: string;
+  } | null>(null);
+  // Text typed for one document is never another's name: once a different one
+  // opens (Duplicate, with the field still focused), the field shows its name.
+  const typed = draft?.documentId === documentId ? draft.text : null;
   // The name being saved, shown until the save lands so the old name doesn't
   // flash back in between.
   const [savingName, setSavingName] = useState<string | null>(null);
   const isCancellingRef = useRef(false);
 
   async function handleBlur() {
-    const newName = draft?.trim() ?? "";
+    const newName = typed?.trim() ?? "";
     const isCancelled = isCancellingRef.current;
 
     isCancellingRef.current = false;
@@ -117,14 +123,14 @@ function InvoiceName() {
         name="invoiceName"
         aria-label="Invoice name"
         title="Rename"
-        value={draft ?? savingName ?? displayName}
+        value={typed ?? savingName ?? displayName}
         maxLength={100}
         spellCheck={false}
         onFocus={event => {
-          setDraft(savingName ?? displayName);
+          setDraft({ documentId, text: savingName ?? displayName });
           event.currentTarget.select();
         }}
-        onChange={event => setDraft(event.target.value)}
+        onChange={event => setDraft({ documentId, text: event.target.value })}
         onKeyDown={event => {
           if (event.key === "Enter") event.currentTarget.blur();
 

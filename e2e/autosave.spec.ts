@@ -274,6 +274,28 @@ test("⇧⌘S duplicates the open invoice and opens the copy", async ({ page }) 
   await expect.poll(() => countSavedInvoices(page)).toBe(2);
 });
 
+test("duplicating with the name focused leaves the copy's name automatic", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Original content");
+  await page.getByLabel("To details").fill("Acme");
+
+  const field = invoiceNameField(page);
+
+  await expect(field).toHaveValue("INV-0001 · Acme");
+  await expect.poll(() => savedContains(page, "Acme")).toBe(true);
+  await field.click();
+  await pressShortcut(page, "Mod+Shift+s");
+  await expect.poll(() => countSavedInvoices(page)).toBe(2);
+  await page.getByLabel("Invoice title").click();
+
+  await expect(field).toHaveValue("INV-0002 · Acme");
+
+  await page.getByLabel("To details").fill("Globex");
+
+  await expect(field).toHaveValue("INV-0002 · Globex");
+});
+
 test("Duplicate As makes a quote into an invoice and leaves the quote", async ({
   page
 }) => {
