@@ -75,7 +75,7 @@ export function nextInvoiceNumber(
 }
 
 // Whether two numbers are the same, ignoring case and the spaces around.
-function isSameNumber(number: string, other: string) {
+export function isSameNumber(number: string, other: string) {
   return number.trim().toLowerCase() === other.trim().toLowerCase();
 }
 

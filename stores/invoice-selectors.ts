@@ -346,7 +346,7 @@ export function useCurrencySlice() {
 }
 
 // The document's type, for the Type rows, which change it through the
-// session (`changeDocumentType`) so a swapped number follows the library.
+// session (`changeDocumentType`), which says what becomes of the number.
 export function useDocumentTypeSlice() {
   return useInvoiceStore(
     useShallow(state => ({ documentType: state.documentType }))

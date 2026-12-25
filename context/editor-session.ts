@@ -1,7 +1,6 @@
 import { isEqual } from "lodash-es";
 import { toast } from "sonner";
 import { APP_NAME } from "~/consts/app";
-import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import { claimEditor, holdsEditor, releaseEditor } from "~/context/editor-lock";
 import { createSaveController } from "~/context/save-controller";
 import {
@@ -62,6 +61,7 @@ import { downloadBackupFile } from "~/utils/export-data";
 import { isBlankInvoice, isLargeRemoval } from "~/utils/invoice-content";
 import {
   describeCopy,
+  isSameNumber,
   nextNumberOfType,
   numberNewDocument,
   prepareInvoiceCopy
@@ -109,6 +109,14 @@ type Session = {
   // For a new invoice, what it started as (a blank, or a template). Until the
   // content differs from it, nothing has been edited.
   pristine: Invoice | null;
+  // The number the editor itself gave the document under each type it has
+  // been while open, never one that was typed or came with a stored document.
+  // While the document is still on it, a type change moves it to the new
+  // type's series (`changeDocumentType`).
+  assignedNumbers: Partial<Record<DocumentType, string>>;
+  // The number the document had under each type it was changed from while
+  // open, which it gets back when it's changed to that type again.
+  leftNumbers: Partial<Record<DocumentType, string>>;
   status: DocumentStatus;
   controller: ReturnType<typeof createSaveController<Invoice>>;
   failure: unknown;
@@ -376,7 +384,8 @@ function createSession({
   name,
   nameSource,
   templateId,
-  pristine
+  pristine,
+  assignedNumbers = {}
 }: {
   id: string;
   isRecord: boolean;
@@ -384,6 +393,7 @@ function createSession({
   nameSource: InvoiceNameSource;
   templateId: string | null;
   pristine: Invoice | null;
+  assignedNumbers?: Session["assignedNumbers"];
 }): Session {
   const session: Session = {
     id,
@@ -392,6 +402,8 @@ function createSession({
     nameSource,
     templateId,
     pristine,
+    assignedNumbers,
+    leftNumbers: {},
     status: storageUnavailable ? "unavailable" : "editing",
     failure: null,
     failureEpisode: 0,
@@ -439,7 +451,10 @@ function newSession(
     name: "",
     nameSource: "auto",
     templateId,
-    pristine: pristine ? content : null
+    pristine: pristine ? content : null,
+    // A new document's number is one it was given; what a deleted document
+    // showed keeps the number it had.
+    assignedNumbers: pristine ? { [content.documentType]: content.number } : {}
   });
 }
 
@@ -614,16 +629,32 @@ async function withNewNumber(
   }
 }
 
-// Changes the open document's type. A number still on the old type's sample
-// would become the new type's sample, which the library may already have, so
-// it takes the next number of that type instead, as a new one would.
+// Changes the open document's type, and its number only where the editor knows
+// how it came by it. A number the editor gave the document (a new one's, not
+// typed over since) moves to the next of the new type, as a new document of
+// that type would take; changed back, the document has the number it had
+// under that type before. Any other number stays: one that was typed, and a
+// stored document's, since nothing says whether that was typed, and a number
+// that has been saved is never changed unasked.
 async function changeDocumentType(documentType: DocumentType): Promise<void> {
   const session = current;
   const before = useInvoiceStore.getState();
-  const isSampleNumber =
-    before.number === DOCUMENT_TYPE_DEFAULTS[before.documentType].number;
+
+  if (!session || before.documentType === documentType) {
+    before.setDocumentType(documentType, before.number);
+
+    return;
+  }
+
+  const earlier = session.leftNumbers[documentType];
+  const isAssigned =
+    earlier === undefined
+      ? session.assignedNumbers[before.documentType] === before.number
+      : session.assignedNumbers[documentType] === earlier;
+  // Only a number the editor gave out is checked against the library: the
+  // one to take next, or the earlier one, which may have been taken since.
   const library =
-    isSampleNumber && !storageUnavailable
+    isAssigned && !storageUnavailable
       ? await getAllInvoices().catch(() => null)
       : null;
 
@@ -631,19 +662,39 @@ async function changeDocumentType(documentType: DocumentType): Promise<void> {
   if (current !== session) return;
 
   const state = useInvoiceStore.getState();
-  const isUnchanged =
-    state.number === before.number &&
-    state.documentType === before.documentType;
+
+  // Changed while the library was read: the type still changes, and the
+  // number stays as it is now, since what was worked out was for the old one.
+  if (
+    state.number !== before.number ||
+    state.documentType !== before.documentType
+  ) {
+    state.setDocumentType(documentType, state.number);
+
+    return;
+  }
+
+  const others = numberedLibrary(
+    (library ?? []).filter(document => document.id !== session.id),
+    { withOpen: false }
+  );
+  const isEarlierFree =
+    earlier !== undefined &&
+    !others.some(
+      other =>
+        other.documentType === documentType &&
+        isSameNumber(other.number, earlier)
+    );
   const number =
-    library && isUnchanged
-      ? nextNumberOfType({
-          documentType,
-          library: numberedLibrary(
-            library.filter(document => document.id !== session?.id),
-            { withOpen: false }
-          )
-        })
-      : undefined;
+    earlier !== undefined && isEarlierFree
+      ? earlier
+      : isAssigned
+        ? nextNumberOfType({ documentType, library: others })
+        : state.number;
+
+  session.leftNumbers[state.documentType] = state.number;
+
+  if (isAssigned) session.assignedNumbers[documentType] = number;
 
   state.setDocumentType(documentType, number);
 }
@@ -1220,6 +1271,7 @@ async function renumberUntouched(session: Session) {
     if (renumbered.number === content.number) return;
 
     setContent(renumbered);
+    session.assignedNumbers[renumbered.documentType] = renumbered.number;
 
     if (session.pristine) session.pristine = liveContent();
   } catch (error) {
