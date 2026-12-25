@@ -4,6 +4,7 @@ import {
   registerPdfFontsFromDisk,
   renderInvoicePdf
 } from "~/components/pdf/pdf-test-kit";
+import { INVOICE_LAYOUTS } from "~/schema/invoice";
 import { invoiceDefault } from "~/stores/invoice-store";
 import type { Invoice, InvoiceLayout } from "~/types";
 
@@ -235,5 +236,45 @@ describe("the PDF's line items", () => {
       expect([...headerPages]).toEqual([...rowPages]);
     },
     60_000
+  );
+});
+
+// A unit is words, and one as long as a line took the room the figures
+// needed: the unit price and amount overlapped and ran off the table
+// (issue #317).
+describe("a long unit", () => {
+  it.each(INVOICE_LAYOUTS)(
+    "wraps and leaves every figure whole (%s)",
+    async layout => {
+      const { runs } = await readPdfText(
+        await renderInvoicePdf({
+          ...invoiceWithItems([], {}, layout),
+          items: [
+            {
+              id: "a",
+              description: "Site survey and report",
+              quantity: 12,
+              unit: "per calendar month, billed in advance at the start of each quarter",
+              unitPrice: 1250000.5
+            }
+          ]
+        })
+      );
+      const price = runs.find(run => run.text.trim() === "$1,250,000.50");
+      const amount = runs.find(run => run.text.trim() === "$15,000,006.00");
+      const unitLines = runs.filter(run =>
+        /calendar|quarter|advance/.test(run.text)
+      );
+
+      expect(unitLines.length).toBeGreaterThan(1);
+      expect(price).toBeDefined();
+      expect(amount).toBeDefined();
+      expect(price?.right).toBeLessThan(amount?.left ?? 0);
+      expect(amount?.right).toBeLessThanOrEqual(595.28 - 40);
+
+      for (const line of unitLines) {
+        expect(line.right).toBeLessThan(price?.left ?? 0);
+      }
+    }
   );
 });

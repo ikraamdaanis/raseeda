@@ -184,3 +184,59 @@ test("a wrapped field is as tall in Preview as its input", async ({ page }) => {
 
   expect(await heights()).toEqual(editing);
 });
+
+// A unit as long as a line took the room the unit price and amount needed
+// (issue #317). It wraps instead, in Preview as in the PDF.
+test("Preview wraps a long unit and keeps every figure whole", async ({
+  page
+}) => {
+  const unit =
+    "per calendar month, billed in advance at the start of each quarter";
+
+  await gotoEditorSettled(page);
+  await page.evaluate(
+    async data => {
+      const api = Reflect.get(window, "raseeda");
+
+      await api.createInvoice(data);
+    },
+    {
+      seller: { content: "Marlow Studio" },
+      items: [
+        { description: "Survey", quantity: 12, unit, unitPrice: 1250000.5 }
+      ]
+    }
+  );
+  await expect(page.locator("[data-paper] textarea").first()).toHaveValue(
+    /Marlow Studio/
+  );
+  await page
+    .getByRole("group", { name: "Mode" })
+    .getByRole("button", { name: "Preview" })
+    .click();
+
+  const paper = page.locator("[data-paper]");
+  const unitCell = paper.getByText(unit);
+
+  await expect(unitCell).toBeVisible();
+
+  const { lines, cutOff } = await unitCell.evaluate(element => {
+    const table = element.closest('[role="table"]') ?? document.body;
+    const cells = table.querySelectorAll<HTMLElement>(
+      '[role="cell"] input, [role="cell"] p'
+    );
+
+    return {
+      lines: Math.round(
+        element.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(element).lineHeight)
+      ),
+      cutOff: Array.from(cells).filter(
+        cell => cell.scrollWidth > cell.clientWidth + 1
+      ).length
+    };
+  });
+
+  expect(lines).toBeGreaterThan(1);
+  expect(cutOff).toBe(0);
+});
