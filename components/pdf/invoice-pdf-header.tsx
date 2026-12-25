@@ -79,7 +79,15 @@ const styles = StyleSheet.create({
 });
 
 // The title, with the PAID stamp beside it when that prints.
-export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
+export function InvoicePdfTitle({
+  invoice,
+  isBesideLogo = true
+}: {
+  invoice: Invoice;
+  // Whether the logo shares the title's line, taking from its room. The
+  // band's logo sits above it.
+  isBesideLogo?: boolean;
+}) {
   const theme = invoice.theme;
   const printed = getPrintedSections(invoice);
   const titleStyle = pdfRoleStyle(theme, "title");
@@ -99,7 +107,9 @@ export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
   const titleColumnWidth =
     PDF_PAGE_SIZES[invoice.paperSize].width -
     PDF_PAGE_PADDING * 2 -
-    (printed.logo && invoice.image ? LOGO_SIZE + LOGO_MARGIN : 0) -
+    (isBesideLogo && printed.logo && invoice.image
+      ? LOGO_SIZE + LOGO_MARGIN
+      : 0) -
     (printed.paidStamp ? TITLE_ROW_GAP + stampWidth : 0);
 
   function measureTitle(text: string) {
@@ -113,13 +123,17 @@ export function InvoicePdfTitle({ invoice }: { invoice: Invoice }) {
   // across. One on the left starts as wide as its text, so the stamp stays
   // beside it, and gives way when the row is narrower: a longer title wraps
   // clear of the stamp (issue #299). The width is given as its flex basis
-  // because react-pdf doesn't set a text again once flexbox has shrunk it.
+  // because react-pdf doesn't set a text again once flexbox has shrunk it,
+  // and for the same reason it's never more than the room the title has.
   const titleFit =
     getRoleSettings(theme, "title").align === "left"
       ? {
           flexGrow: 0,
           flexShrink: 1,
-          flexBasis: Math.ceil(measureTitle(invoice.title)) + 1
+          flexBasis: Math.min(
+            Math.ceil(measureTitle(invoice.title)) + 1,
+            titleColumnWidth
+          )
         }
       : { flex: 1 };
 

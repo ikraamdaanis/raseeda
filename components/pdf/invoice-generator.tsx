@@ -134,7 +134,7 @@ function BandHeader({ invoice, model }: PartProps) {
       <InvoicePdfLogo invoice={invoice} />
       <View style={partStyles.bandRow}>
         <View style={partStyles.bandTitle}>
-          <InvoicePdfTitle invoice={invoice} />
+          <InvoicePdfTitle invoice={invoice} isBesideLogo={false} />
         </View>
         <AmountBlock invoice={invoice} model={model} />
       </View>
