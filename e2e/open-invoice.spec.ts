@@ -422,6 +422,31 @@ test("one row's menu after another acts on the row it's on", async ({
   await expect(rename.getByRole("textbox")).toHaveValue("Charlie");
 });
 
+test("confirming Rename without a change leaves an automatic name automatic", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Kept automatic");
+  await page.getByLabel("To details").fill("Acme");
+  await expect(invoiceNameField(page)).toHaveValue("INV-0001 · Acme");
+
+  const panel = await openLibrary(page);
+  const rename = page.getByRole("dialog", { name: "Rename Invoice" });
+
+  await panel
+    .getByRole("button", { name: "Actions for INV-0001 · Acme" })
+    .click();
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await expect(rename.getByRole("textbox")).toHaveValue("INV-0001 · Acme");
+  await rename.getByRole("textbox").press("Enter");
+
+  await expect(rename).toBeHidden();
+  await expect(page.getByText("Invoice renamed")).toHaveCount(0);
+
+  await page.getByLabel("To details").fill("Globex");
+
+  await expect(invoiceNameField(page)).toHaveValue("INV-0001 · Globex");
+});
+
 test("Cmd/Ctrl+O opens the panel on its documents with focus in its search", async ({
   page
 }) => {

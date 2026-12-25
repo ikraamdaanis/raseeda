@@ -34,7 +34,8 @@ function renameSchema(subject: string) {
 
 type RenameInvoiceFormData = z.infer<ReturnType<typeof renameSchema>>;
 
-// Renames a saved invoice, or a template when `subject` says so.
+// Renames a saved invoice, or a template when `subject` says so. Confirming
+// the name as it was only closes the dialog.
 export function RenameInvoiceDialog({
   open,
   onOpenChange,
@@ -72,7 +73,15 @@ export function RenameInvoiceDialog({
     return () => cancelAnimationFrame(frame);
   }, [open, currentName, form]);
 
+  // An unchanged name isn't saved, as in the top bar: saving it would make an
+  // automatic name the invoice's own, and it would stop following the content.
   async function handleSubmit(data: RenameInvoiceFormData) {
+    if (data.name.trim() === currentName.trim()) {
+      onOpenChange(false);
+
+      return;
+    }
+
     setPending(true);
 
     try {
