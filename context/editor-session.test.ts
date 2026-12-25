@@ -277,6 +277,53 @@ describe("one editor tab", () => {
     );
   });
 
+  it("stops writing at once when the editor is taken without asking", async () => {
+    const browser = stubBrowser();
+    const first = await loadPage();
+    const firstEvents = browser.takePageEvents();
+
+    first.edit().setTitle("Written");
+    await settle();
+
+    const id = first.documentState().documentId ?? "";
+    let letGo = () => {};
+
+    // Another tab takes the lock outright while an edit waits to be written.
+    first.edit().setTitle("Not written yet");
+
+    const taken = navigator.locks.request(
+      "editor",
+      { steal: true },
+      () =>
+        new Promise<void>(resolve => {
+          letGo = resolve;
+        })
+    );
+
+    await vi.waitFor(() =>
+      expect(first.documentState().status).toBe("elsewhere")
+    );
+    await settle(5000);
+
+    expect((await first.getInvoice(id))?.invoiceData.title).toBe("Written");
+    expect(first.invoice().title).toBe("Not written yet");
+    expect(first.documentState().saveFailure).not.toBeNull();
+    expect(firstEvents.asksBeforeClosing()).toBe(true);
+
+    // Back with the editor, it writes the edits it kept.
+    letGo();
+    await taken;
+    await vi.waitFor(() =>
+      expect(first.documentState().status).toBe("editing")
+    );
+    await settle();
+
+    expect((await first.getInvoice(id))?.invoiceData.title).toBe(
+      "Not written yet"
+    );
+    expect(first.documentState().saveFailure).toBeNull();
+  });
+
   it("hands over while writes fail, keeping the edits in the first tab", async () => {
     const browser = stubBrowser();
     const failWrites: FailWrites = { current: null };

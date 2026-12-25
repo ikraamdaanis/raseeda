@@ -152,7 +152,8 @@ function enqueue<TResult>(operation: () => Promise<TResult>): Promise<TResult> {
 
 const lockCallbacks = {
   onGranted: () => void enqueue(editorGranted),
-  onLetGo: () => enqueue(letEditorGo)
+  onLetGo: () => enqueue(letEditorGo),
+  onTaken: editorTaken
 };
 
 function isActive(session: Session) {
@@ -1236,6 +1237,20 @@ async function letEditorGo() {
   if (current?.status === "editing") await current.controller.flush();
 
   goElsewhere();
+}
+
+// Another tab took the editor without asking, so it may already be writing:
+// this tab stops writing at once, without the write letEditorGo makes, which
+// would land over the other tab's. Its unwritten edits stay in memory, as a
+// failed write's do. An operation under way may have opened another invoice
+// by the time it ends, so the queue's next step checks again.
+function editorTaken() {
+  goElsewhere();
+  void enqueue(() => {
+    if (!holdsEditor()) goElsewhere();
+
+    return Promise.resolve();
+  });
 }
 
 // This tab has the editor (again). It writes the edits it couldn't, or
