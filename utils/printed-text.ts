@@ -2,7 +2,7 @@ import { resolveCurrencyCode } from "~/consts/currencies";
 import { PRINTED_WORDS } from "~/consts/label-presets";
 import type { Invoice } from "~/types";
 import { buildInvoiceViewModel } from "~/utils/build-invoice-view-model";
-import { buildExchangeRateLine } from "~/utils/currency-conversion";
+import { buildExchangeRateLine } from "~/utils/exchange-rate-line";
 import { getPrintedLanguage } from "~/utils/label-preset";
 import { getPaymentRows } from "~/utils/payment-details";
 import { getPrintedSections } from "~/utils/section-visibility";

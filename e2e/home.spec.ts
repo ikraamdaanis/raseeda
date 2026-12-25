@@ -223,7 +223,15 @@ test("the hero's picture shows the inspector as the editor has it", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await gotoEditorSettled(page);
 
-  const rows = [
+  // The rows the hero's frame has room for, then the ones under its foot.
+  const shownRows = [
+    "Layout",
+    "Classic",
+    "Ledger",
+    "Columns",
+    "Band",
+    "Strip",
+    "Card",
     "Font",
     "Weight",
     "Text size",
@@ -231,7 +239,10 @@ test("the hero's picture shows the inspector as the editor has it", async ({
     "Accent",
     "Text",
     "Type",
-    "Language",
+    "Language"
+  ];
+  const rows = [
+    ...shownRows,
     "Date format",
     "Number format",
     "Symbol",
@@ -249,9 +260,43 @@ test("the hero's picture shows the inspector as the editor has it", async ({
 
   const picture = page.locator("[data-editor-chrome]").first();
 
-  for (const row of rows) {
-    await expect(picture.getByText(row, { exact: true }).first()).toBeVisible();
+  // Inside everything that crops the picture, not just in the document: the
+  // frame cuts the window off at its foot.
+  for (const row of shownRows) {
+    const text = picture.getByText(row, { exact: true }).first();
+
+    await expect(text).toBeVisible();
+    expect(
+      await text.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+
+        for (
+          let parent = element.parentElement;
+          parent;
+          parent = parent.parentElement
+        ) {
+          const style = getComputedStyle(parent);
+          const crop = parent.getBoundingClientRect();
+
+          if (style.overflowY !== "visible" && rect.bottom > crop.bottom) {
+            return false;
+          }
+
+          if (style.overflowX !== "visible" && rect.right > crop.right) {
+            return false;
+          }
+        }
+
+        return true;
+      }),
+      `"${row}" is inside the hero's frame`
+    ).toBe(true);
   }
+
+  // Nothing is drawn that the frame would cut through.
+  await expect(picture.getByText("Date format", { exact: true })).toHaveCount(
+    0
+  );
 
   // The chosen font alone, on its dropdown, not every font in a grid.
   await expect(

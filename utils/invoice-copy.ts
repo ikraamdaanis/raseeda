@@ -9,12 +9,69 @@ import { DOCUMENT_TYPES } from "~/schema/invoice";
 import type { DocumentType, Invoice } from "~/types";
 import { applyDocumentType } from "~/utils/document-type";
 import { formatInvoiceDate } from "~/utils/format-invoice-date";
+import { getPrintedLanguage } from "~/utils/label-preset";
 import { addDaysToIsoDate } from "~/utils/payment-terms";
 import { readInvoiceDate } from "~/utils/read-invoice-date";
 
-// The last run of digits in a number, with what comes before and after it:
+// The last run of digits in a text, with what comes before and after it:
 // "FRL-0014" is "FRL-", "0014" and "".
-const NUMBER_PARTS = /^(.*?)(\d+)(\D*)$/;
+const LAST_DIGITS = /^(.*?)(\d+)(\D*)$/;
+
+// A year as a number ends in one: four digits, 19xx or 20xx.
+const YEAR = /^(?:19|20)\d{2}$/;
+
+const MONTH = /^(?:0[1-9]|1[0-2])$/;
+
+// Text that ends in a separator: anything but a letter or a digit.
+const ENDS_IN_SEPARATOR = /[^\p{L}\d]$/u;
+
+// The run of digits a number counts on, with what comes before and after it,
+// or null when it has none. That's the last run ("FRL-0014" is "FRL-",
+// "0014" and ""; "RE-2026-012" counts on "012"), unless the number ends in a
+// year after a separator with a run before it, as numbers do in Poland,
+// Germany and Italy: "12/2026" is "", "12" and "/2026", and a month between
+// the two is passed over as well, so "12/03/2026" counts on its "12". The
+// year stays in the suffix, so each year's numbers are a series of their own.
+// When the run before is itself a year, the year comes first and the last
+// run is the counter, however much it looks like a year: "2026-1999" is
+// followed by "2026-2000". The month is a guess: "FV/7/12/2026" counts on
+// its "7" even where the "12" was the counter and the "7" a branch, and
+// "5/3/2026" on its "3", since a month is read only from two digits.
+function getNumberParts(number: string) {
+  const last = LAST_DIGITS.exec(number.trim());
+
+  if (!last) return null;
+
+  const [, prefix, digits, suffix] = last;
+  const beforeYear =
+    YEAR.test(digits) && ENDS_IN_SEPARATOR.test(prefix)
+      ? LAST_DIGITS.exec(prefix)
+      : null;
+
+  if (!beforeYear || YEAR.test(beforeYear[2])) {
+    return { prefix, digits, suffix };
+  }
+
+  const [, earlierPrefix, earlierDigits, separator] = beforeYear;
+  const tail = `${separator}${digits}${suffix}`;
+  // A month sits between the same separator on both sides: "/03/".
+  const beforeMonth =
+    MONTH.test(earlierDigits) &&
+    separator.length === 1 &&
+    earlierPrefix.endsWith(separator)
+      ? LAST_DIGITS.exec(earlierPrefix)
+      : null;
+
+  if (!beforeMonth) {
+    return { prefix: earlierPrefix, digits: earlierDigits, suffix: tail };
+  }
+
+  return {
+    prefix: beforeMonth[1],
+    digits: beforeMonth[2],
+    suffix: `${beforeMonth[3]}${earlierDigits}${tail}`
+  };
+}
 
 // May is left out of the patterns without a year, where "item 3 may vary"
 // would read as a date.
@@ -40,33 +97,31 @@ const DATE_MENTION = new RegExp(
 
 // The number after the highest one in the copy's series: the numbers in
 // `takenNumbers` sharing its prefix and suffix (ignoring case), plus one,
-// keeping its zero padding. A number with no digits is left as it is. The
+// keeping its zero padding. A number with no digits is left as it is, and
+// one that ends in a year counts on the run before it (`getNumberParts`). The
 // digits are counted as a BigInt, so a run too long for a Number still moves
 // on by one.
 export function nextInvoiceNumber(
   number: string,
   takenNumbers: string[]
 ): string {
-  const parts = NUMBER_PARTS.exec(number.trim());
+  const parts = getNumberParts(number);
 
   if (!parts) return number;
 
-  const [, prefix, digits, suffix] = parts;
+  const { prefix, digits, suffix } = parts;
   const highest = [number, ...takenNumbers].reduce((max, taken) => {
-    const takenParts = NUMBER_PARTS.exec(taken.trim());
-
-    if (!takenParts) return max;
-
-    const [, takenPrefix, takenDigits, takenSuffix] = takenParts;
+    const takenParts = getNumberParts(taken);
 
     if (
-      takenPrefix.toLowerCase() !== prefix.toLowerCase() ||
-      takenSuffix.toLowerCase() !== suffix.toLowerCase()
+      !takenParts ||
+      takenParts.prefix.toLowerCase() !== prefix.toLowerCase() ||
+      takenParts.suffix.toLowerCase() !== suffix.toLowerCase()
     ) {
       return max;
     }
 
-    const takenValue = BigInt(takenDigits);
+    const takenValue = BigInt(takenParts.digits);
 
     return takenValue > max ? takenValue : max;
   }, 0n);
@@ -75,22 +130,29 @@ export function nextInvoiceNumber(
 }
 
 // Whether two numbers are the same, ignoring case and the spaces around.
-function isSameNumber(number: string, other: string) {
+export function isSameNumber(number: string, other: string) {
   return number.trim().toLowerCase() === other.trim().toLowerCase();
 }
 
-// Whether two numbers are in the same series: the same text around their
-// last run of digits, ignoring case ("FRL-0014" and "frl-0002").
+// Whether two numbers are in the same series: the same text around the
+// digits they count on, ignoring case ("FRL-0014" and "frl-0002").
 function isSameSeries(number: string, other: string) {
-  const parts = NUMBER_PARTS.exec(number.trim());
-  const otherParts = NUMBER_PARTS.exec(other.trim());
+  const parts = getNumberParts(number);
+  const otherParts = getNumberParts(other);
 
   if (!parts || !otherParts) return false;
 
   return (
-    parts[1].toLowerCase() === otherParts[1].toLowerCase() &&
-    parts[3].toLowerCase() === otherParts[3].toLowerCase()
+    parts.prefix.toLowerCase() === otherParts.prefix.toLowerCase() &&
+    parts.suffix.toLowerCase() === otherParts.suffix.toLowerCase()
   );
+}
+
+// Whether a number is still in its type's sample series: the sample's
+// prefix and then digits, as "INV-0007" is on an invoice and "QUO-0003" on a
+// quote. A number given another shape ("ACME-0007", "12/2026") isn't.
+export function isInSampleSeries(number: string, documentType: DocumentType) {
+  return isSameSeries(number, DOCUMENT_TYPE_DEFAULTS[documentType].number);
 }
 
 // The number a copy of another type starts with: the next one in the series
@@ -116,7 +178,7 @@ export function nextNumberOfType({
   const ofType = library.filter(
     document =>
       document.documentType === documentType &&
-      NUMBER_PARTS.test(document.number.trim())
+      getNumberParts(document.number) !== null
   );
   // The original's series, and every other type's sample series.
   const otherSeries = [
@@ -190,7 +252,8 @@ export function numberNewDocument({
 // invoice's and a proforma's "Due date") it keeps the original's span from
 // today; otherwise it starts as a new blank of the type would, since a
 // quote's "Valid until" isn't a receipt's "Date paid" or an invoice's terms,
-// and a credit note prints no due date to keep.
+// and a credit note prints no due date to keep. With no span to read, it
+// keeps the due date unless that's a date before the copy's own.
 function copyDueDate({
   invoice,
   documentType,
@@ -215,10 +278,20 @@ function copyDueDate({
   const start = readInvoiceDate(invoice.invoiceDate);
   const end = readInvoiceDate(invoice.dueDate);
 
-  if (!start || !end) return invoice.dueDate;
+  if (start && end) {
+    return (
+      addDaysToIsoDate(invoiceDate, differenceInCalendarDays(end, start)) ??
+      invoice.dueDate
+    );
+  }
+
+  // No span to keep (an issue date that's empty or in words). A due date in
+  // words ("On receipt") or still to come stays, but one already past on the
+  // day the copy is dated restarts as a new blank's would.
+  const isPast = end !== null && format(end, "yyyy-MM-dd") < invoiceDate;
 
   return (
-    addDaysToIsoDate(invoiceDate, differenceInCalendarDays(end, start)) ??
+    (isPast ? addDaysToIsoDate(invoiceDate, after.dueDays) : null) ??
     invoice.dueDate
   );
 }
@@ -229,7 +302,11 @@ function copyDueDate({
 function describeInvoiceReference(invoice: Invoice) {
   const number = invoice.number.trim();
   const date = invoice.invoiceDate.trim()
-    ? formatInvoiceDate(invoice.invoiceDate, invoice.dateFormat)
+    ? formatInvoiceDate(
+        invoice.invoiceDate,
+        invoice.dateFormat,
+        getPrintedLanguage(invoice)
+      )
     : "";
 
   if (!number) return "";
@@ -295,6 +372,28 @@ export function prepareInvoiceCopy({
     dueDate: copyDueDate({ invoice, documentType, invoiceDate }),
     refersTo,
     paidBy,
+    amountPaid: 0,
+    paidDate: ""
+  };
+}
+
+/**
+ * A saved template's invoice set up as a new one: dated `today` with the
+ * template's days from issue to due kept, and no payment typed, as a copy of
+ * the same type starts. Its number is left for `numberNewDocument`, and its
+ * service period and date of supply stay, as they do on a copy.
+ */
+export function prepareTemplateInvoice(invoice: Invoice, today: Date): Invoice {
+  const invoiceDate = format(today, "yyyy-MM-dd");
+
+  return {
+    ...invoice,
+    invoiceDate,
+    dueDate: copyDueDate({
+      invoice,
+      documentType: invoice.documentType,
+      invoiceDate
+    }),
     amountPaid: 0,
     paidDate: ""
   };

@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import {
   addLineItem,
+  createAndOpenInvoice,
   documentsPanel,
   gotoEditorReady,
   isoToday,
@@ -80,6 +81,35 @@ test("changing currency updates the symbol across totals and line items", async 
 
   await expect(page.getByTestId("subtotal-value")).toHaveText("€100.00");
   await expect(page.getByLabel("Amount, item 1")).toHaveText("€100.00");
+});
+
+test("a dollar that isn't the US one is a custom currency, not Dollar (USD) (issue #282)", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await createAndOpenInvoice(page, { currency: "$", currencyCode: "AUD" });
+  await expect(page.getByTestId("total-value")).toHaveText("$0.00 AUD");
+
+  await page.getByRole("button", { name: "Quick actions" }).click();
+
+  const palette = page.getByRole("dialog", { name: "Quick actions" });
+
+  await palette.getByRole("combobox").fill("Currency:");
+  await expect(
+    palette.getByRole("option", { name: "Currency: $ Dollar (USD)" })
+  ).toHaveAttribute("data-checked", "false");
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+
+  await page.getByRole("button", { name: "Change currency" }).click();
+
+  const picker = page.getByRole("combobox", { name: "Currency", exact: true });
+
+  await expect(picker.locator("option:checked")).toHaveText("Custom ($ AUD)");
+
+  await picker.selectOption({ label: "$ Dollar · USD" });
+  await expect(page.getByTestId("total-value")).toHaveText("$0.00 USD");
+  await expect(picker.locator("option:checked")).toHaveText("$ Dollar · USD");
 });
 
 test("section and column labels are editable", async ({ page }) => {
@@ -166,6 +196,52 @@ test.describe("a first visit's side panels", () => {
 
     await expect(documentsPanel(page)).toBeVisible();
   });
+});
+
+// A popover is a dialog to a screen reader, which reads its name as it opens
+// (issue #315).
+test("every popover is announced by name", async ({ page }) => {
+  await gotoEditorReady(page);
+
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Download" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /change currency$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Currency" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^Due date, / }).click();
+  await expect(page.getByRole("dialog", { name: "Due date" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await documentsPanel(page)
+    .getByRole("button", { name: /^View options/ })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "View options" })
+  ).toBeVisible();
+});
+
+// A label of only spaces prints nothing, so it names nothing either, and the
+// paid date's calendar is named as its field is (issue #315).
+test("a date's calendar has a name whatever its label holds", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await page.evaluate(async () => {
+    await Reflect.get(window, "raseeda").createInvoice({
+      labels: { paymentDue: "   " },
+      sections: { amountPaid: true }
+    });
+  });
+
+  await page.getByRole("button", { name: /^Due date, / }).click();
+  await expect(page.getByRole("dialog", { name: "Due date" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^Date paid, / }).click();
+  await expect(page.getByRole("dialog", { name: "Date paid" })).toBeVisible();
 });
 
 test("a banner over a fitted page leaves its zoom alone", async ({ page }) => {

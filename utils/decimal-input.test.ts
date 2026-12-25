@@ -106,16 +106,85 @@ describe("normalizeDecimalInput in the invoice's number format", () => {
         numberFormat: "comma-dot",
         decimals: 0
       })
-    ).toBe("1235");
+    ).toBe("1235.");
     expect(
       normalizeDecimalInput("10,5\u00a0¥", {
         numberFormat: "dot-comma",
         decimals: 0
       })
-    ).toBe("10");
+    ).toBe("10.");
     expect(
       normalizeDecimalInput("1.235", { numberFormat: "dot-comma", decimals: 0 })
     ).toBe("1235");
+  });
+});
+
+// Types text into a field key by key, as `useNumberField` does: each key is
+// added to what the field shows, and the draft is read back from that.
+function typeInto(text: string, format: MoneyFormat) {
+  let draft = "";
+
+  for (const key of text) {
+    draft = normalizeDecimalInput(
+      `${formatDecimalDraft(draft, format).replace(format.marker, "")}${key}`,
+      format
+    );
+  }
+
+  return draft;
+}
+
+describe("a figure typed key by key (issue #278)", () => {
+  it("reads the same as the figure pasted, on a zero-decimal currency", () => {
+    const yen = money("¥", { decimals: 0 });
+    const krona = money("kr", {
+      decimals: 0,
+      numberFormat: "dot-comma",
+      position: "after"
+    });
+
+    expect(parseDecimalDraft(typeInto("1500.00", yen))).toBe(1500);
+    expect(parseDecimalDraft(typeInto("10.5", yen))).toBe(10);
+    expect(parseDecimalDraft(typeInto("-250.00", yen))).toBe(-250);
+    expect(parseDecimalDraft(typeInto("1500,00", krona))).toBe(1500);
+    expect(parseDecimalDraft(normalizeDecimalInput("1500.00", yen))).toBe(1500);
+    expect(formatDecimalDraft(typeInto("1500.", yen), yen)).toBe("¥1500.");
+    expect(formatDecimalDraft(typeInto("1500,", krona), krona)).toBe(
+      "1500,\u00a0kr"
+    );
+  });
+
+  it("still takes two decimals where the currency has them", () => {
+    expect(typeInto("1500.005", money("$"))).toBe("1500.00");
+  });
+});
+
+describe("a figure whose leading zeros don't count (issue #281)", () => {
+  const RATE = {
+    numberFormat: "comma-dot",
+    decimals: 6,
+    significant: true
+  } as const;
+
+  it("keeps six digits after the zeros a figure under 1 starts with", () => {
+    expect(normalizeDecimalInput("0.0000393", RATE)).toBe("0.0000393");
+    expect(normalizeDecimalInput("0.0000004", RATE)).toBe("0.0000004");
+    expect(normalizeDecimalInput(".000039312345", RATE)).toBe(".0000393123");
+    expect(normalizeDecimalInput("0.0000", RATE)).toBe("0.0000");
+    expect(
+      normalizeDecimalInput("0,0000393", { ...RATE, numberFormat: "dot-comma" })
+    ).toBe("0.0000393");
+  });
+
+  it("keeps six decimals from 1 up", () => {
+    expect(normalizeDecimalInput("1.28751234", RATE)).toBe("1.287512");
+    expect(normalizeDecimalInput("191.0000393", RATE)).toBe("191.000039");
+  });
+
+  it("stops somewhere", () => {
+    expect(normalizeDecimalInput(`0.${"0".repeat(30)}1`, RATE)).toBe(
+      `0.${"0".repeat(18)}`
+    );
   });
 });
 

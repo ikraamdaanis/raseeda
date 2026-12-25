@@ -24,10 +24,12 @@ import {
   useTableColours,
   useTheme
 } from "~/stores/invoice-selectors";
+import { useInvoiceStore } from "~/stores/invoice-store";
 import type { InvoicePartVariants } from "~/types";
 import { DETAILS_COLUMN_GAP } from "~/utils/detail-label-width";
 import { getTintColour } from "~/utils/muted-colour";
 import { PX_PER_PT } from "~/utils/pdf-styles";
+import { getPrintedSections } from "~/utils/section-visibility";
 
 // The editor's page, arranged as the invoice's layout says (issue #272): each
 // part is drawn in the variant the layout picks. The PDF's twin is
@@ -93,7 +95,8 @@ function LogoLeftHeader() {
 }
 
 // A wash of the accent colour from the page's top and side edges, holding the
-// logo, then the title with what is owed beside it.
+// logo, then the title with what is owed beside it, or under it when the two
+// don't fit on a line (issue #291).
 function BandHeader() {
   const { accent } = useTheme();
 
@@ -105,8 +108,8 @@ function BandHeader() {
       <div className="self-start empty:hidden">
         <InvoiceImage />
       </div>
-      <div className="flex items-end justify-between gap-6">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-end justify-end gap-x-6 gap-y-4">
+        <div className="max-w-full min-w-0 flex-auto">
           <InvoiceTitle />
         </div>
         <InvoiceAmountBlock />
@@ -144,11 +147,11 @@ function TwoColumnParties() {
       className="mt-2 flex justify-between"
       style={{ gap: DETAILS_COLUMN_GAP * PX_PER_PT }}
     >
-      <div className="flex flex-1 flex-col gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <InvoiceClientDetails />
         <InvoiceShipping />
       </div>
-      <div className="flex flex-1 flex-col items-start">
+      <div className="flex min-w-0 flex-1 flex-col items-start">
         <InvoiceDetails />
       </div>
     </div>
@@ -164,10 +167,10 @@ function SideBySideParties() {
         className="mt-6 flex justify-between"
         style={{ gap: DETAILS_COLUMN_GAP * PX_PER_PT }}
       >
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <InvoiceSellerDetails />
         </div>
-        <div className="flex flex-1 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           <InvoiceClientDetails />
           <InvoiceShipping />
         </div>
@@ -196,17 +199,26 @@ function ThreeColumnParties() {
 }
 
 // The seller and the client side by side, what is owed against the right
-// margin.
+// margin. The two parties keep at least three fifths of the row between
+// them, each column wide enough for an everyday email address on one line: a
+// figure too long to sit in what they leave drops under them (issue #289).
 function PartiesWithAmount() {
+  const columnGap = DETAILS_COLUMN_GAP * PX_PER_PT;
+
   return (
     <div
-      className="mt-8 grid grid-cols-[1fr_1fr_auto] items-start"
-      style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
+      className="mt-8 flex flex-wrap items-start justify-end gap-y-4"
+      style={{ columnGap }}
     >
-      <InvoiceSellerDetails />
-      <div className="flex min-w-0 flex-col gap-4">
-        <InvoiceClientDetails />
-        <InvoiceShipping />
+      <div
+        className="grid min-w-0 grow basis-3/5 grid-cols-2 items-start"
+        style={{ columnGap }}
+      >
+        <InvoiceSellerDetails />
+        <div className="flex min-w-0 flex-col gap-4">
+          <InvoiceClientDetails />
+          <InvoiceShipping />
+        </div>
       </div>
       <InvoiceAmountBlock />
     </div>
@@ -280,10 +292,19 @@ function StackedFoot() {
 }
 
 // Payment details on the left, the notes and what follows them on the right.
+// A payment QR code sits beside the bank rows, which half the page can't
+// hold in full (an IBAN is cut short), so with one the foot is stacked
+// (issue #290). Typing a bank row is what makes a code printable, so both
+// arrangements are the same elements and only the classes change: the field
+// being typed in is never taken off the page.
 function TwoColumnFoot() {
+  const hasQrCode = useInvoiceStore(
+    state => getPrintedSections(state).paymentQrCode
+  );
+
   return (
     <div
-      className="grid grid-cols-2 items-start"
+      className={cn(!hasQrCode && "grid grid-cols-2 items-start")}
       style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
     >
       <div className="min-w-0">

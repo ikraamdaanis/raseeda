@@ -31,11 +31,12 @@ function scrollFormTo(
 /**
  * Adds a part from its + button and slides the form to it, unless it's
  * already in full view: a detail row appears above the buttons that add it,
- * where it's easy to miss. What appeared is the first element that wasn't
- * there before (the part's own wrapper, since a parent comes before its
- * children). Reduced motion jumps instead.
+ * where it's easy to miss. The part is the element that carries its id as
+ * `data-form-part`, since adding one can also add fields elsewhere (a second
+ * currency's amount on every line); a part the form hasn't marked is the first
+ * element that wasn't there before. Reduced motion jumps instead.
  */
-export function addAndReveal(add: () => void) {
+export function addAndReveal(partId: string, add: () => void) {
   const form = getForm();
   const before = new Set(form?.querySelectorAll("*") ?? []);
 
@@ -43,9 +44,13 @@ export function addAndReveal(add: () => void) {
 
   if (!form) return;
 
-  const added = Array.from(form.querySelectorAll<HTMLElement>("*")).find(
-    element => !before.has(element)
-  );
+  const added =
+    form.querySelector<HTMLElement>(
+      `[data-form-part="${CSS.escape(partId)}"]`
+    ) ??
+    Array.from(form.querySelectorAll<HTMLElement>("*")).find(
+      element => !before.has(element)
+    );
 
   if (!added) return;
 
@@ -72,11 +77,16 @@ export function addAndReveal(add: () => void) {
 
 /**
  * Opens the form at a part the Page tab was tapped on: the field with the same
- * `data-field` path, else the part's first field, else just the part, scrolled
- * into view. Run straight after the form renders, inside the tap, so a phone
- * still brings up its keyboard for the focused field.
+ * `data-field` path, else the first field of the part's section the tap named
+ * (`data-form-part`), else the part's first field, else just the part,
+ * scrolled into view. Run straight after the form renders, inside the tap, so
+ * a phone still brings up its keyboard for the focused field.
  */
-export function focusFormTarget(target: { field?: string; area?: string }) {
+export function focusFormTarget(target: {
+  field?: string;
+  area?: string;
+  part?: string;
+}) {
   const form = getForm();
 
   if (!form) return;
@@ -86,11 +96,18 @@ export function focusFormTarget(target: { field?: string; area?: string }) {
         `[data-field="${CSS.escape(target.field)}"]`
       )
     : null;
-  const area = target.area
+  const part = target.part
     ? form.querySelector<HTMLElement>(
-        `[data-field-area="${CSS.escape(target.area)}"]`
+        `[data-form-part="${CSS.escape(target.part)}"]`
       )
     : null;
+  const area =
+    part ??
+    (target.area
+      ? form.querySelector<HTMLElement>(
+          `[data-field-area="${CSS.escape(target.area)}"]`
+        )
+      : null);
   const focusable =
     field ??
     area?.querySelector<HTMLElement>(

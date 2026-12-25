@@ -12,9 +12,11 @@ import {
 import { NativeSelect } from "~/components/ui/select";
 import {
   currencyOptions,
+  findPresetCurrency,
   getCurrencyCodeForSymbol,
   getCurrencyMarker,
-  normalizeCurrency
+  normalizeCurrency,
+  resolveCurrencyCode
 } from "~/consts/currencies";
 import { useSecondCurrency } from "~/hooks/use-second-currency";
 import { useIsPreview } from "~/hooks/use-shown-sections";
@@ -90,7 +92,7 @@ export function InvoiceTotalCurrency({
         >
           <span data-testid="total-value">{value}</span>
         </PopoverTrigger>
-        <PopoverContent align="end" className="gap-3 p-3">
+        <PopoverContent aria-label="Currency" align="end" className="gap-3 p-3">
           <CurrencyRows onCustom={handleCustom} />
         </PopoverContent>
       </Popover>
@@ -171,8 +173,10 @@ function CustomCurrency({
           exclude: undefined,
           onSubmit: setCurrency
         };
-  const customSymbol = normalizeCurrency(custom.symbol);
-  const isCustom = !isPresetCurrency(customSymbol);
+  const isCustom = !findPresetCurrency({
+    currency: custom.symbol,
+    currencyCode: custom.code
+  });
 
   return (
     <CustomCurrencyDialog
@@ -180,7 +184,7 @@ function CustomCurrency({
       onOpenChange={isOpen => {
         if (!isOpen) onClose();
       }}
-      currentSymbol={isCustom ? customSymbol : ""}
+      currentSymbol={isCustom ? normalizeCurrency(custom.symbol) : ""}
       currentCode={isCustom ? custom.code : ""}
       title={shownFor === "second" ? "Custom second currency" : undefined}
       isTaken={(symbol, code) =>
@@ -193,10 +197,6 @@ function CustomCurrency({
       onSubmit={custom.onSubmit}
     />
   );
-}
-
-function isPresetCurrency(symbol: string) {
-  return currencyOptions.some(option => option.symbol === symbol);
 }
 
 // The currency, then the second one the amounts are also shown in, as the
@@ -227,13 +227,14 @@ function InvoiceCurrencySelect({
   onCustom: () => void;
   classNames: { field: string; label: string };
 }) {
-  const { currency, setCurrency } = useCurrencySlice();
+  const { currency, currencyCode, setCurrency } = useCurrencySlice();
 
   return (
     <CurrencySelect
       id="total-currency"
       label="Currency"
       currency={currency}
+      currencyCode={currencyCode}
       onChange={setCurrency}
       onCustom={onCustom}
       classNames={classNames}
@@ -273,6 +274,7 @@ function SecondCurrencyRows({
         id={SECOND_CURRENCY_ID}
         label="Also show in"
         currency={currencyConversion.currency}
+        currencyCode={currencyConversion.currencyCode}
         exclude={{ currency, currencyCode }}
         onChange={setSecondCurrency}
         onCustom={onCustom}
@@ -304,6 +306,7 @@ function CurrencySelect({
   id,
   label,
   currency,
+  currencyCode,
   exclude,
   onChange,
   onCustom,
@@ -312,19 +315,26 @@ function CurrencySelect({
   id: string;
   label: string;
   currency: string;
+  currencyCode: string;
   exclude?: { currency: string; currencyCode: string };
   onChange: (symbol: string, code: string) => void;
   onCustom: () => void;
   classNames: { field: string; label: string };
 }) {
   const { font } = useTheme();
-  const selected = normalizeCurrency(currency);
-  const isCustom = !isPresetCurrency(selected);
+  // A preset's symbol under another code ("$" in AUD) is a custom currency.
+  const preset = findPresetCurrency({ currency, currencyCode });
+  const symbol = normalizeCurrency(currency);
+  // A custom currency is named by its symbol, with its code where the symbol
+  // is also a preset's and wouldn't say which currency it is: "$ AUD".
+  const customName = currencyOptions.some(option => option.symbol === symbol)
+    ? `${symbol} ${resolveCurrencyCode({ currency, currencyCode })}`
+    : symbol;
   // The selected preset stays listed even when excluded, so the select never
   // shows a currency the invoice doesn't have.
   const options = currencyOptions.filter(
     option =>
-      option.symbol === selected ||
+      option === preset ||
       !exclude ||
       !isSameCurrency(exclude, {
         currency: option.symbol,
@@ -351,17 +361,17 @@ function CurrencySelect({
       </label>
       <NativeSelect
         id={id}
-        value={isCustom ? CUSTOM_CURRENCY : selected}
+        value={preset ? preset.symbol : CUSTOM_CURRENCY}
         onChange={event => handleChange(event.target.value)}
         className={cn(classNames.field, "pr-7")}
       >
-        {options.map(({ symbol, code, label: name }) => (
-          <option key={symbol} value={symbol}>
-            {`${getCurrencyMarker({ currency: symbol, currencyCode: code, font })} ${name} · ${code}`}
+        {options.map(option => (
+          <option key={option.symbol} value={option.symbol}>
+            {`${getCurrencyMarker({ currency: option.symbol, currencyCode: option.code, font })} ${option.label} · ${option.code}`}
           </option>
         ))}
         <option value={CUSTOM_CURRENCY}>
-          {isCustom ? `Custom (${selected})` : "Custom…"}
+          {preset ? "Custom…" : `Custom (${customName})`}
         </option>
       </NativeSelect>
     </div>

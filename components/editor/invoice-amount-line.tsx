@@ -13,7 +13,10 @@ import { getTextStyles } from "~/utils/get-text-styles";
 export function InvoiceAmountLine() {
   const invoice = useInvoiceStore(useShallow(selectInvoiceData));
   const theme = useTheme();
-  const line = getAmountDueLine(buildInvoiceViewModel(invoice));
+  const line = getAmountDueLine(
+    buildInvoiceViewModel(invoice),
+    invoice.documentType
+  );
 
   if (!line) return null;
 
@@ -32,7 +35,10 @@ export function InvoiceAmountLine() {
 export function InvoiceAmountBlock() {
   const invoice = useInvoiceStore(useShallow(selectInvoiceData));
   const theme = useTheme();
-  const amountDue = getAmountDue(buildInvoiceViewModel(invoice));
+  const amountDue = getAmountDue(
+    buildInvoiceViewModel(invoice),
+    invoice.documentType
+  );
   const labelStyle = getTextStyles({
     settings: getRoleSettings(theme, "amountDueLabel")
   });
@@ -40,7 +46,7 @@ export function InvoiceAmountBlock() {
   if (!amountDue) return null;
 
   return (
-    <div data-field-area="pricing" className="flex shrink-0 flex-col">
+    <div data-field-area="pricing" className="flex max-w-full flex-col">
       <p style={labelStyle}>{amountDue.label}</p>
       <p
         className="leading-tight"

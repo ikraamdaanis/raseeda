@@ -44,3 +44,17 @@ The rule for the next change: if a case seems to need another flag, lock or stor
 1. Build the new session and the editor lock next to the old session, with tests written against the decision above. Nothing switches yet.
 2. Switch the editor over. Bump the IndexedDB version (dropping the unused `drafts` table), so a tab still on the old release gets the reload notice and stops writing. What the old release left in localStorage is not recovered.
 3. Delete the old session, its storage keys, the per-invoice locks and the compare-and-swap write, and update the Autosave section of `CLAUDE.md`.
+
+## Addendum, 25 December 2026: how Use here hands over
+
+The decision stands. This records the handover as built (`context/editor-lock.ts`, issue #304), since the line of waiting tabs is first come, first served and Use here has to reach the tab that was clicked.
+
+1. **Ask.** Use here sends an ask with its own id over the BroadcastChannel.
+2. **Flush.** The tab with the editor writes what's pending and shows the notice. From here it writes nothing more, though it still holds the lock.
+3. **Let go.** It answers with the id of the last ask it heard. Only the tab whose ask that is acts on the answer; any other tab that had asked drops its ask, so an ask nobody answered (the tab with the editor closed first) can't take the editor later.
+4. **Steal.** The named tab takes the lock with `steal`, ahead of tabs that waited longer, and opens the editor.
+5. **Fallback.** If the lock isn't taken within 1 second (the tab that asked closed or froze), it is released to the first in line, and an answer older than that is ignored.
+
+One exception remains. An answer acted on at the very end of that second can take the lock from the tab the fallback has just given it to, which was never asked and so never flushed. The same happens if anything else takes the lock outright. That tab stops writing as it learns of it, with no last write, since the other tab may already be writing: its unwritten edits are treated exactly as a failed write's are above (kept in memory, the notice's banner with Export, the close prompt, written if the tab gets the editor back, in which case the last write wins). Nothing is kept in localStorage and nothing is merged.
+
+Why this stays within the decision: it adds no lock, storage key or recovery path. The lock is the one app-wide Web Lock, the id lives in the two messages rather than in stored state, and the only state a tab keeps is its own unanswered ask, dropped on any answer. The exception reuses the failed-write path instead of adding a case of its own.

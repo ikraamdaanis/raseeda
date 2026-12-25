@@ -22,6 +22,7 @@ import {
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { APP_NAME } from "~/consts/app";
+import { documentActions } from "~/context/editor-session";
 import { useMediaQuery } from "~/hooks/use-media-query";
 import { cn } from "~/lib/utils";
 import type { ExportFile, ImportAnalysis, ImportResult } from "~/types";
@@ -265,6 +266,9 @@ export function ImportDataDialog({
 
     try {
       const importResult = await executeImport(parsedData);
+
+      // The open blank, still untouched, moves past the numbers that came in.
+      await documentActions.renumberNewDocument();
 
       track("data_imported");
 

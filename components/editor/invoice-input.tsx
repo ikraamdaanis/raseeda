@@ -5,16 +5,44 @@ import { cn } from "~/lib/utils";
 
 export function InvoiceInput({
   className,
+  wrapsInPreview = false,
+  "data-field": dataField,
   ...props
 }: Omit<ComponentProps<typeof Input>, "onChange"> & {
   onChange?: (value: string) => void;
+  // An input keeps to one line and cuts off what doesn't fit, where the PDF
+  // wraps it. A field that can hold more than a line (the title, a payment
+  // link) shows in Preview as it prints: wrapped, a string with no spaces
+  // broken wherever the line ends.
+  wrapsInPreview?: boolean;
+  // The field's path, for undo and the phone's form to find it.
+  "data-field"?: string;
 }) {
   // Preview reads like the PDF: no placeholders, no editing highlight.
   const isPreview = useIsPreview();
 
+  // It takes the input's text size classes for their line height, so a field
+  // of a single line is as tall in both modes.
+  if (isPreview && wrapsInPreview) {
+    return (
+      <p
+        id={props.id}
+        data-field={dataField}
+        className={cn(
+          "text-paper-foreground w-full min-w-0 border border-transparent text-base wrap-anywhere md:text-sm",
+          className
+        )}
+        style={props.style}
+      >
+        {props.value}
+      </p>
+    );
+  }
+
   return (
     <Input
       {...props}
+      data-field={dataField}
       readOnly={isPreview || props.readOnly}
       placeholder={isPreview ? undefined : props.placeholder}
       value={props.value}

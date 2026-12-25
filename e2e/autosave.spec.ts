@@ -274,6 +274,56 @@ test("⇧⌘S duplicates the open invoice and opens the copy", async ({ page }) 
   await expect.poll(() => countSavedInvoices(page)).toBe(2);
 });
 
+test("duplicating with the name focused leaves the copy's name automatic", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Original content");
+  await page.getByLabel("To details").fill("Acme");
+
+  const field = invoiceNameField(page);
+
+  await expect(field).toHaveValue("INV-0001 · Acme");
+  await expect.poll(() => savedContains(page, "Acme")).toBe(true);
+  await field.click();
+  await pressShortcut(page, "Mod+Shift+s");
+  await expect.poll(() => countSavedInvoices(page)).toBe(2);
+  await page.getByLabel("Invoice title").click();
+
+  await expect(field).toHaveValue("INV-0002 · Acme");
+
+  await page.getByLabel("To details").fill("Globex");
+
+  await expect(field).toHaveValue("INV-0002 · Globex");
+});
+
+test("Enter that confirms composed text doesn't save the name", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Composed name");
+
+  const field = invoiceNameField(page);
+
+  await field.click();
+  await field.fill("請求書");
+  // The Enter an input method takes to confirm what's being composed.
+  await field.evaluate(input =>
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        isComposing: true,
+        bubbles: true
+      })
+    )
+  );
+
+  await expect(field).toBeFocused();
+
+  await field.press("Enter");
+
+  await expect(field).not.toBeFocused();
+  await expect(field).toHaveValue("請求書");
+});
+
 test("Duplicate As makes a quote into an invoice and leaves the quote", async ({
   page
 }) => {
@@ -566,6 +616,23 @@ test.describe("in Safari, when the browser won't keep storage", () => {
     expect((await downloadPromise).suggestedFilename()).toMatch(
       new RegExp(`^${APP_NAME}-backup-`)
     );
+    await expect(reminder).toHaveCount(0);
+  });
+
+  test("Export Data puts the suggestion away too", async ({ page }) => {
+    await gotoEditorReady(page, "Exported");
+
+    const reminder = page
+      .getByRole("status")
+      .filter({ hasText: "to keep a copy somewhere safe" });
+
+    await expect(reminder).toBeVisible();
+
+    const downloadPromise = page.waitForEvent("download");
+
+    await clickFileMenuItem(page, "Export Data");
+    await downloadPromise;
+
     await expect(reminder).toHaveCount(0);
   });
 });

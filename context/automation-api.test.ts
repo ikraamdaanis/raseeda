@@ -17,17 +17,23 @@ exposeAutomationApi();
 const { raseeda } = globalThis as unknown as {
   raseeda: {
     createInvoice: (data: unknown) => Promise<string>;
-    getInvoice: (id: string) => Promise<{
+    getInvoice: (id?: string) => Promise<{
+      number: string;
+      tax: { percentage: number | null; exempt: boolean };
+      items: unknown[];
+      fees: number;
       documentType: string;
       dueDate: string;
       title: string;
       labels: Record<string, string>;
       seller: { label: string; content: string };
       paymentDetails: { labels: Record<string, string>; iban: string };
+      currency: string;
       currencyCode: string;
       theme: { font: string; accent: string };
       sections: Record<string, boolean>;
     }>;
+    openInvoice: (id?: string) => Promise<void>;
     listInvoices: () => Promise<{ id: string; documentType: string }[]>;
   };
 };
@@ -177,6 +183,41 @@ describe("automation API currency", () => {
     expect((await raseeda.getInvoice(id)).currencyCode).toBe("CAD");
   });
 
+  it("reads the symbol from a code given without one (issue #286)", async () => {
+    const id = await raseeda.createInvoice({ currencyCode: "GBP" });
+
+    expect(await raseeda.getInvoice(id)).toMatchObject({
+      currency: "£",
+      currencyCode: "GBP"
+    });
+
+    const lowerCase = await raseeda.createInvoice({ currencyCode: " jpy " });
+
+    expect((await raseeda.getInvoice(lowerCase)).currency).toBe("¥");
+  });
+
+  it("gives a code its dollar sign, or itself where it has no symbol (issue #286)", async () => {
+    const dollars = await raseeda.createInvoice({ currencyCode: "AUD" });
+
+    expect((await raseeda.getInvoice(dollars)).currency).toBe("$");
+
+    const rupees = await raseeda.createInvoice({ currencyCode: "INR" });
+
+    expect(await raseeda.getInvoice(rupees)).toMatchObject({
+      currency: "INR",
+      currencyCode: "INR"
+    });
+  });
+
+  it("keeps a symbol given with the code (issue #286)", async () => {
+    const id = await raseeda.createInvoice({
+      currency: "₹",
+      currencyCode: "INR"
+    });
+
+    expect((await raseeda.getInvoice(id)).currency).toBe("₹");
+  });
+
   it("keeps USD when no currency is given", async () => {
     const id = await raseeda.createInvoice({});
 
@@ -200,5 +241,109 @@ describe("automation API parts given in part", () => {
 
     expect(invoice.theme).toEqual({ ...blank.theme, accent: "#0f766e" });
     expect(invoice.sections).toEqual({ ...blank.sections, notes: true });
+  });
+});
+
+describe("automation API values of the wrong type (issue #287)", () => {
+  beforeEach(async () => {
+    await deleteAllData();
+  });
+
+  it("reads a number given for text as its digits", async () => {
+    const id = await raseeda.createInvoice({ number: 42, title: 2026 });
+
+    expect(await raseeda.getInvoice(id)).toMatchObject({
+      number: "42",
+      title: "2026"
+    });
+  });
+
+  it("gives text that isn't text a new invoice's", async () => {
+    const id = await raseeda.createInvoice({
+      documentType: "quote",
+      number: { series: "A" },
+      title: true
+    });
+
+    expect(await raseeda.getInvoice(id)).toMatchObject({
+      number: "QUO-0001",
+      title: "Quote"
+    });
+  });
+
+  it("gives a part that isn't an object a new invoice's", async () => {
+    const blank = await raseeda.getInvoice(await raseeda.createInvoice({}));
+    const id = await raseeda.createInvoice({
+      tax: "20",
+      seller: "Acme Ltd",
+      theme: 7,
+      items: "Design work"
+    });
+    const invoice = await raseeda.getInvoice(id);
+
+    expect(invoice.tax).toEqual(blank.tax);
+    expect(invoice.seller).toEqual(blank.seller);
+    expect(invoice.theme).toEqual(blank.theme);
+    expect(invoice.items).toHaveLength(blank.items.length);
+  });
+
+  it("reads a number given for text inside a part or a line as its digits", async () => {
+    const id = await raseeda.createInvoice({
+      seller: { content: 42 },
+      paymentDetails: {
+        iban: 123,
+        labels: { iban: 7 },
+        methods: [{ id: "cheque", name: "Cheque", detail: 1001 }]
+      },
+      labels: { total: 2026 },
+      items: [{ description: 42, quantity: "2", unit: 7, unitPrice: "50" }]
+    });
+    const invoice = await raseeda.getInvoice(id);
+
+    expect(invoice.seller.content).toBe("42");
+    expect(invoice.paymentDetails).toMatchObject({
+      iban: "123",
+      labels: { iban: "7" },
+      methods: [{ id: "cheque", name: "Cheque", detail: "1001" }]
+    });
+    expect(invoice.labels.total).toBe("2026");
+    expect(invoice.items).toMatchObject([
+      { description: "42", quantity: 2, unit: "7", unitPrice: 50 }
+    ]);
+  });
+
+  it("gives text inside a part that isn't text a new invoice's", async () => {
+    const blank = await raseeda.getInvoice(
+      await raseeda.createInvoice({ language: "de" })
+    );
+    const id = await raseeda.createInvoice({
+      language: "de",
+      seller: { label: { text: "From" }, content: "Acme Ltd" },
+      labels: { total: false },
+      tax: { percentage: null, note: ["Reverse charge"] }
+    });
+    const invoice = await raseeda.getInvoice(id);
+
+    expect(invoice.seller).toEqual({ ...blank.seller, content: "Acme Ltd" });
+    expect(invoice.labels).toEqual(blank.labels);
+    expect(invoice.tax).toEqual(blank.tax);
+  });
+
+  it("still reads a figure given as text", async () => {
+    const id = await raseeda.createInvoice({ fees: "20" });
+
+    expect((await raseeda.getInvoice(id)).fees).toBe(20);
+  });
+
+  it("says there's no such invoice when the id is left out or isn't one", async () => {
+    await expect(raseeda.getInvoice()).rejects.toThrow(
+      'No invoice with the id "undefined"'
+    );
+    await expect(raseeda.openInvoice()).rejects.toThrow(
+      /^No invoice with the id/
+    );
+    await expect(raseeda.getInvoice("missing")).rejects.toThrow(
+      'No invoice with the id "missing"'
+    );
   });
 });

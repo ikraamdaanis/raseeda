@@ -236,8 +236,8 @@ interface InvoiceActions {
   setPaperSize: (paperSize: Invoice["paperSize"]) => void;
 
   // Document type: swaps the title, sample number and labels still on the
-  // old type's defaults for the new type's. A sample number swapped takes
-  // `number` instead when given (the session numbers it after the library).
+  // old type's defaults for the new type's. The document takes `number`
+  // when given: the session says what a type change does to the number.
   setDocumentType: (documentType: DocumentType, number?: string) => void;
 
   // Language preset: every printed label in a language, overwriting what was
@@ -426,11 +426,10 @@ export const useInvoiceStore = create<InvoiceStore>()(
             },
             documentType
           );
-          const isNumberSwapped = next.number !== state.number;
 
           state.documentType = next.documentType;
           state.title = next.title;
-          state.number = isNumberSwapped && number ? number : next.number;
+          state.number = number ?? next.number;
           state.labels = next.labels;
         }),
 

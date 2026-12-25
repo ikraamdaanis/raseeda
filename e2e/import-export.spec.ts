@@ -1,12 +1,14 @@
 import { APP_NAME } from "../consts/app";
 import { expect, test } from "./fixtures";
 import {
+  callApi,
   clickFileMenuItem,
   documentsPanel,
   exportData,
   gotoEditorReady,
   libraryRow,
   nameInvoice,
+  savedContains,
   selectImportFile,
   storeContains
 } from "./helpers";
@@ -49,6 +51,44 @@ test("a full export/import round-trip restores the data", async ({
 
   await clickFileMenuItem(page, "Find Document…");
   await expect(libraryRow(page, "Roundtrip doc")).toBeVisible();
+});
+
+test("an import moves the open, untouched blank past the numbers it brought (issue #285)", async ({
+  page,
+  resetDb
+}) => {
+  const number = page.getByLabel("Invoice No.", { exact: true });
+
+  async function reloadEmpty() {
+    await resetDb();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Date, / })).toHaveAttribute(
+      "data-date",
+      /\d{4}-\d{2}-\d{2}/
+    );
+    await expect(number).toHaveValue("INV-0001");
+  }
+
+  await gotoEditorReady(page, "First");
+  await clickFileMenuItem(page, "New Invoice");
+  await expect(number).toHaveValue("INV-0002");
+  await page.getByLabel("Invoice title").fill("Second");
+  await expect.poll(() => savedContains(page, "Second")).toBe(true);
+
+  const { json } = await exportData(page);
+
+  await reloadEmpty();
+
+  const dialog = await selectImportFile(page, json);
+
+  await dialog.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(dialog.getByText(/to this browser\./)).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(number).toHaveValue("INV-0003");
+
+  await reloadEmpty();
+  expect(await callApi(page, "importData", json)).not.toHaveProperty("error");
+  await expect(number).toHaveValue("INV-0003");
 });
 
 test("importing the same file again conflict-renames duplicates", async ({

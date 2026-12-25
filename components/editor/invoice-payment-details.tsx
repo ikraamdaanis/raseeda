@@ -181,6 +181,7 @@ function PaymentDetailsField({
           setPaymentDetails(prev => ({ ...prev, [fieldKey]: value }))
         }
         placeholder={placeholder}
+        wrapsInPreview
         className={cn(isLinked && "underline")}
         style={getTextStyles({
           settings: getRoleSettings(theme, "termsContent")
@@ -278,6 +279,7 @@ function PaymentMethodRow({
         value={method.detail}
         onChange={value => onChange({ detail: value })}
         placeholder="Handle, email or number"
+        wrapsInPreview
         style={textStyle}
       />
       {!isPreview && (

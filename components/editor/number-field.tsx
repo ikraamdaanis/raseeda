@@ -7,11 +7,15 @@ import {
   normalizeDecimalInput,
   parseDecimalDraft
 } from "~/utils/decimal-input";
-import { formatPlainNumber } from "~/utils/format-number";
+import {
+  MAX_TYPED_NUMBER,
+  formatPlainNumber,
+  toPlainString
+} from "~/utils/format-number";
 
 // A number typed into the editor. While focused it keeps the draft as typed
 // ("5," on a 1.234,56 invoice, "5." on a 1,234.56 one), read in the invoice's
-// number format with `toPlainDecimal`, and stores the number it stands for
+// number format with `normalizeDecimalInput`, and stores the number it stands for
 // with every keystroke. At rest, and whenever the number changes from outside
 // (another invoice, a template, undo), it shows the stored value: `display`
 // when given, else the plain figure.
@@ -19,17 +23,22 @@ import { formatPlainNumber } from "~/utils/format-number";
 // `value` undefined is an empty field; with `onClear`, clearing the field
 // calls it instead of storing 0 (a line's rate going back on the invoice's).
 // `showMarker` keeps the currency beside the draft as it's typed. A `min` of 0
-// or more drops a typed minus, and anything outside `min` to `max` is clamped.
+// or more drops a typed minus, and anything outside `min` to `max` is clamped;
+// with neither, a figure stops at `MAX_TYPED_NUMBER` either side of zero,
+// past which it couldn't be held to the cent.
+// `significant` lets a figure under 1 keep `decimals` digits after the zeros
+// it starts with (an exchange rate of 0.0000393).
 export function useNumberField({
   value,
   onChange,
   onClear,
   money,
   decimals,
-  min,
-  max,
+  min = -MAX_TYPED_NUMBER,
+  max = MAX_TYPED_NUMBER,
   display,
-  showMarker = false
+  showMarker = false,
+  significant = false
 }: {
   value: number | undefined;
   onChange: (value: number) => void;
@@ -40,12 +49,13 @@ export function useNumberField({
   max?: number;
   display?: string;
   showMarker?: boolean;
+  significant?: boolean;
 }) {
   // Null while the field isn't focused, when it shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
   // The field just focused, whose figure is selected once the draft shows.
   const toSelect = useRef<HTMLInputElement | null>(null);
-  const format = { numberFormat: money.numberFormat, decimals };
+  const format = { numberFormat: money.numberFormat, decimals, significant };
 
   // The draft takes the shown value's place as the field is focused, which
   // drops any selection, so the figure is selected after that render, before
@@ -72,12 +82,11 @@ export function useNumberField({
     // "Rs.") would otherwise survive as a stray decimal point.
     const typed = showMarker ? text.replace(money.marker, "") : text;
     const normalized = normalizeDecimalInput(typed, format);
-    let next =
-      min !== undefined && min >= 0 ? normalized.replace("-", "") : normalized;
+    let next = min >= 0 ? normalized.replace("-", "") : normalized;
     const number = parseDecimalDraft(next);
 
-    if (max !== undefined && number > max) next = String(max);
-    if (min !== undefined && number < min) next = String(min);
+    if (number > max) next = String(max);
+    if (number < min) next = String(min);
 
     setDraft(next);
 
@@ -116,7 +125,7 @@ export function useNumberField({
 }
 
 function toDraft(value: number | undefined) {
-  return value === undefined ? "" : String(value);
+  return value === undefined ? "" : toPlainString(value);
 }
 
 function selectAll(input: HTMLInputElement) {
@@ -154,6 +163,7 @@ export function NumberField({
   max,
   display,
   showMarker,
+  significant,
   ...props
 }: Omit<
   ComponentProps<typeof InvoiceInput>,
@@ -169,7 +179,8 @@ export function NumberField({
     min,
     max,
     display,
-    showMarker
+    showMarker,
+    significant
   });
 
   return <InvoiceInput {...props} {...field} />;

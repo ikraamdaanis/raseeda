@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { newInvoiceOnPhone, phoneLibrary, showPhoneLibrary } from "./helpers";
 
@@ -250,6 +250,146 @@ test("tapping a label on the page focuses its field in the form", async ({
   await expect(toLabel).toBeInViewport();
 });
 
+// A 1x1 transparent PNG.
+const PNG_BYTES = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+  "base64"
+);
+
+// Every part of the page that isn't a field: a logo, the amount line or block
+// some layouts lead with, the exchange rate line and the payment code.
+function invoiceWithEveryPart(layout: string) {
+  return {
+    title: "Invoice",
+    number: "INV-0042",
+    seller: { content: "Marlow Studio" },
+    client: { content: "Fernhill Press" },
+    currency: "€",
+    currencyCode: "EUR",
+    items: [{ description: "Design work", quantity: 10, unitPrice: 80 }],
+    tax: { percentage: 20, exempt: false, note: "", perLine: false },
+    fees: 12,
+    discounts: 10,
+    currencyConversion: {
+      currency: "$",
+      currencyCode: "USD",
+      rate: 1.1,
+      date: "2026-12-20",
+      source: "ECB",
+      showRate: true
+    },
+    paymentDetails: {
+      accountName: "Marlow Studio",
+      iban: "DE89370400440532013000"
+    },
+    sections: {
+      logo: true,
+      discounts: true,
+      tax: true,
+      fees: true,
+      currencyConversion: true,
+      paymentDetails: true,
+      paymentQrCode: true
+    },
+    theme: { layout }
+  };
+}
+
+// Taps the middle of something on the page, as a finger would, wherever the
+// tap lands in the stack of elements there.
+async function tapOnPage(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+
+  const box = await target.boundingBox();
+
+  if (!box) throw new Error("Nothing to tap");
+
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+for (const layout of [
+  "classic",
+  "ledger",
+  "columns",
+  "band",
+  "strip",
+  "card"
+]) {
+  // Issue #311.
+  test(`in ${layout}, tapping a part of the page that isn't a field opens its part of the form`, async ({
+    page
+  }) => {
+    await page.goto("/create");
+    await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible({
+      timeout: 30_000
+    });
+    await page.evaluate(async data => {
+      await Reflect.get(window, "raseeda").createInvoice(data);
+    }, invoiceWithEveryPart(layout));
+    await page.locator('[data-phone-form] input[name="logo"]').setInputFiles({
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: PNG_BYTES
+    });
+    await expect(
+      page.locator("[data-phone-form]").getByRole("img", { name: /logo/i })
+    ).toBeVisible();
+
+    const paper = page.locator("[data-paper]");
+    const targets = [
+      { on: paper.getByRole("img", { name: "Invoice logo" }), area: "logo" },
+      {
+        on: paper.getByText(/^Exchange rate: /),
+        area: "pricing",
+        field: "currencyConversion.rate"
+      },
+      {
+        on: paper.getByRole("img", { name: "Payment QR code" }),
+        area: "paymentDetails"
+      },
+      ...(layout === "ledger" || layout === "band" || layout === "strip"
+        ? [
+            {
+              on: paper
+                .locator(
+                  'p[data-field-area="pricing"], [data-field-area="pricing"] > p'
+                )
+                .first(),
+              area: "pricing"
+            }
+          ]
+        : [])
+    ];
+
+    for (const target of targets) {
+      await showPage(page);
+      await tapOnPage(page, target.on);
+
+      await expect(
+        page.locator(`[data-phone-form] [data-field-area="${target.area}"]`),
+        `the ${target.area} part`
+      ).toBeInViewport();
+
+      // The exchange rate line opens at the rate, not at the top of Totals.
+      if ("field" in target) {
+        await expect(
+          page.locator(`[data-phone-form] [data-field="${target.field}"]`)
+        ).toBeFocused();
+      }
+    }
+
+    // A totals label opens at itself, not at the tax rate under it.
+    for (const label of ["discounts", "tax", "fees"]) {
+      await showPage(page);
+      await tapOnPage(page, paper.locator(`[data-field="labels.${label}"]`));
+
+      await expect(
+        page.locator(`[data-phone-form] [data-field="labels.${label}"]`)
+      ).toBeFocused();
+    }
+  });
+}
+
 test("a totals row is typed in its own box, shown once", async ({ page }) => {
   await page.goto("/create");
 
@@ -328,6 +468,170 @@ test("adding a part slides the form to it", async ({ page }) => {
   await expect(
     details.getByRole("textbox", { name: "PO number", exact: true })
   ).toBeInViewport();
+});
+
+// Whether the element is in the form's view in full, above the tab bar.
+function isInFormView(target: Locator) {
+  return target.evaluate(element => {
+    const form = element.closest("[data-phone-form]");
+
+    if (!form) return false;
+
+    const rect = element.getBoundingClientRect();
+    const view = form.getBoundingClientRect();
+
+    return rect.top >= view.top - 1 && rect.bottom <= view.bottom + 1;
+  });
+}
+
+// The form with the button at the foot of the screen.
+async function scrollToFoot(button: Locator) {
+  await button.evaluate(element => {
+    const form = element.closest("[data-phone-form]");
+
+    if (!form) return;
+
+    form.scrollTop +=
+      element.getBoundingClientRect().bottom -
+      form.getBoundingClientRect().bottom;
+  });
+}
+
+// The frame after a tap, in which `addAndReveal` moves the form: under reduced
+// motion it jumps there and then, so what's in view once that frame has passed
+// is where the form ends up, with no slide to wait out.
+async function afterReveal(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      })
+  );
+}
+
+// Every part `utils/page-parts.ts` offers to add, by the name on its button.
+const ADDABLE_PARTS = [
+  { id: "logo", label: "Logo" },
+  { id: "poNumber", label: "PO number" },
+  { id: "supplyDate", label: "Date of supply" },
+  { id: "servicePeriod", label: "Service period" },
+  { id: "shipping", label: "Shipping" },
+  { id: "discounts", label: "Discounts" },
+  { id: "tax", label: "Tax" },
+  { id: "fees", label: "Fees" },
+  { id: "amountPaid", label: "Amount paid" },
+  { id: "paymentDetails", label: "Payment details" },
+  { id: "notes", label: "Notes" },
+  { id: "terms", label: "Terms" },
+  { id: "latePayment", label: "Late payment fee" },
+  { id: "signature", label: "Signature" }
+];
+
+// Each is found by its id, so one the form forgot to mark would be added out
+// of sight (issue #309).
+test("every part that can be added comes into view when it is", async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/create");
+
+  const form = page.getByRole("form", { name: "Invoice" });
+
+  await expect(form).toBeVisible({ timeout: 30_000 });
+
+  for (const part of ADDABLE_PARTS) {
+    // Everything on but the part, so the form is as long as it gets.
+    await page.evaluate(
+      async sections => {
+        await Reflect.get(window, "raseeda").createInvoice({
+          items: [
+            { description: "Design work", quantity: 10, unitPrice: 80 },
+            { description: "Printing", quantity: 2, unitPrice: 40 }
+          ],
+          sections
+        });
+      },
+      Object.fromEntries(
+        ADDABLE_PARTS.map(other => [other.id, other.id !== part.id])
+      )
+    );
+
+    const added = form.locator(`[data-form-part="${part.id}"]`);
+    const add = form.getByRole("button", { name: part.label, exact: true });
+
+    await expect(added, `${part.id} is off`).toHaveCount(0);
+    await scrollToFoot(add);
+    await add.tap();
+    await afterReveal(page);
+
+    await expect(added, `the ${part.id} part is marked`).toHaveCount(1);
+    expect(
+      await added.evaluate(element => {
+        const view = element
+          .closest("[data-phone-form]")
+          ?.getBoundingClientRect();
+        const rect = element.getBoundingClientRect();
+
+        // A part taller than the screen starts at its top.
+        return (
+          view !== undefined &&
+          rect.top >= view.top - 1 &&
+          Math.min(rect.bottom, rect.top + view.height / 2) <= view.bottom + 1
+        );
+      }),
+      `the ${part.id} part is in view`
+    ).toBe(true);
+  }
+});
+
+// A second currency also adds a converted amount to every line, far above the
+// totals (issue #309).
+test("adding a second currency keeps the form on its picker", async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/create");
+
+  const totals = page.getByRole("region", { name: "Totals" });
+  const add = totals.getByRole("button", {
+    name: "Second currency",
+    exact: true
+  });
+
+  await scrollToFoot(add);
+  await add.tap();
+
+  const picker = totals.locator("#total-second-currency");
+
+  // Had the form gone to the first line, it would be there by now.
+  await afterReveal(page);
+
+  await expect(picker).toBeFocused();
+  expect(await isInFormView(picker)).toBe(true);
+});
+
+// With a rate per line, tax also adds a rate to every line (issue #309).
+test("adding tax with a rate per line takes the form to the tax row", async ({
+  page
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/create");
+
+  const totals = page.getByRole("region", { name: "Totals" });
+
+  await totals.getByRole("switch", { name: "Rate per line" }).tap();
+  await totals.getByRole("button", { name: "Remove tax" }).tap();
+
+  const add = totals.getByRole("button", { name: "Tax", exact: true });
+
+  await scrollToFoot(add);
+  await add.tap();
+
+  const taxRate = totals.getByRole("textbox", { name: /tax rate$/i });
+
+  await afterReveal(page);
+
+  expect(await isInFormView(taxRate)).toBe(true);
 });
 
 test("ways to pay are added, named, moved and removed in the form", async ({
@@ -597,6 +901,28 @@ test("New invoice from the list opens the next invoice at its top", async ({
   );
 });
 
+test("a receipt's Amount paid reads the total until one is typed, as it prints (issue #283)", async ({
+  page
+}) => {
+  await page.goto("/create");
+
+  const form = page.getByRole("form", { name: "Invoice" });
+
+  await form.getByRole("button", { name: /^Type, language and paper/ }).tap();
+  await form.getByLabel("Type", { exact: true }).selectOption("receipt");
+  await form.getByRole("textbox", { name: "Unit Price, item 1" }).fill("500");
+
+  const paid = form
+    .getByRole("region", { name: "Totals" })
+    .getByRole("textbox", { name: "Amount paid", exact: true });
+
+  await expect(paid).toHaveValue("$500.00");
+
+  await paid.fill("200");
+  await paid.blur();
+  await expect(paid).toHaveValue("$200.00");
+});
+
 test("the setup choices sit in the form", async ({ page }) => {
   await page.goto("/create");
 
@@ -796,4 +1122,116 @@ test("a pinch zooms the page sharp the whole way, not just once it ends", async 
   expect(difference).toBeLessThan(2);
   expect(sharpnessDuring / sharpnessAfter).toBeGreaterThan(0.95);
   await expect(desk).toHaveCSS("overflow", "auto");
+});
+
+// The tray only shows over the Page tab, so opening it from the form goes
+// there, as the bar's Style button does (issue #310).
+test("quick actions' Show inspector opens the Style tray from the form", async ({
+  page
+}) => {
+  await page.goto("/create");
+  await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible({
+    timeout: 30_000
+  });
+  await page.keyboard.press("ControlOrMeta+k");
+
+  const palette = page.getByRole("dialog", { name: "Quick actions" });
+
+  await palette.getByRole("option", { name: "Show inspector" }).tap();
+
+  await expect(page.locator("#phone-style-tray")).not.toHaveAttribute("inert");
+  await expect(page.locator("#phone-tab-page")).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  await expect(page.locator("#phone-style-button")).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+});
+
+// The wide editor's panels and the phone's screens are told apart: the
+// inspector a wide window leaves open isn't the Style tray (issue #310).
+test.describe("a window that crosses 768px", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test("turning a wide editor upright opens the form, the tray closed", async ({
+    page
+  }) => {
+    await page.goto("/create");
+
+    const inspector = page.getByRole("complementary", { name: "Inspector" });
+
+    await expect(inspector).not.toHaveAttribute("inert");
+    await page.getByLabel("Invoice title").fill("Rotated");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible();
+    await expect(page.locator("#phone-style-tray")).toHaveAttribute("inert");
+    await expect(page.locator("#phone-style-button")).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    await expect(page.locator("#phone-tab-form")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    // Marked as the tab in use, as it isn't while the tray is open.
+    await expect(page.locator("#phone-tab-form")).toHaveClass(/text-brand-600/);
+
+    await page.setViewportSize({ width: 844, height: 390 });
+
+    await expect(inspector).not.toHaveAttribute("inert");
+    await expect(page.getByLabel("Invoice title")).toHaveValue("Rotated");
+  });
+
+  // An iPhone 12 or later is 844px wide on its side, so turning it crosses
+  // 768px and back.
+  test("a phone turned on its side and back keeps its Page tab and Style tray", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/create");
+    await page.locator("#phone-style-button").tap();
+    await expect(page.locator("#phone-style-tray")).not.toHaveAttribute(
+      "inert"
+    );
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator("[data-paper]")).toBeVisible();
+    // Closing the inspector there is remembered for the wide editor only.
+    await page.getByRole("button", { name: "Hide inspector" }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect(page.locator("#phone-tab-page")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.locator("#phone-style-tray")).not.toHaveAttribute(
+      "inert"
+    );
+    await expect(page.getByRole("form", { name: "Invoice" })).toHaveCount(0);
+
+    await page.setViewportSize({ width: 844, height: 390 });
+
+    await expect(
+      page.getByRole("complementary", { name: "Inspector" })
+    ).toHaveAttribute("inert");
+  });
+
+  test("a phone turned on its side and back is still on its document list", async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/create");
+    await showPhoneLibrary(page);
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator("[data-paper]")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await expect(phoneLibrary(page)).toBeVisible();
+    await expect(phoneLibrary(page)).not.toHaveAttribute("inert");
+  });
 });

@@ -30,7 +30,11 @@ export function InvoiceCanvas({
   insetBottom,
   children
 }: {
-  onFieldTap?: (target: { field?: string; area?: string }) => void;
+  onFieldTap?: (target: {
+    field?: string;
+    area?: string;
+    part?: string;
+  }) => void;
   insetBottom?: string;
   children: ReactNode;
 }) {
@@ -276,11 +280,13 @@ function keepTopLeft(section: HTMLElement, ratio: number) {
 // The field under a tap, matched by where each field is drawn, since a
 // read-only page lets taps pass through its fields; the smallest wins, as a
 // field inside another's box is the one aimed at. With no field there, a tap
-// on a part's own text (an amount, a printed row) names its part.
+// on a part's own text (an amount, a printed row) names its part, and the
+// section of the form's part it belongs to (`data-form-part`) when it has one
+// of its own, as the exchange rate line does.
 function findTappedPart(
   page: HTMLElement,
   { clientX, clientY, target }: MouseEvent
-): { field?: string; area?: string } | null {
+): { field?: string; area?: string; part?: string } | null {
   const hits = Array.from(page.querySelectorAll<HTMLElement>("[data-field]"))
     .map(field => ({ field, rect: field.getBoundingClientRect() }))
     .filter(
@@ -302,11 +308,18 @@ function findTappedPart(
     };
   }
 
-  if (!(target instanceof HTMLElement)) return null;
+  // A code or an icon is drawn in SVG, so not every target is an HTMLElement.
+  if (!(target instanceof Element)) return null;
 
   const area = target.closest<HTMLElement>("[data-field-area]");
 
-  if (!area || area === target) return null;
+  // A part that's one piece (a logo, a line of text) is its own target; a
+  // part's box takes the taps that land between its pieces, which name
+  // nothing.
+  if (!area || (area === target && area.childElementCount > 0)) return null;
 
-  return { area: area.dataset.fieldArea };
+  return {
+    area: area.dataset.fieldArea,
+    part: target.closest<HTMLElement>("[data-form-part]")?.dataset.formPart
+  };
 }

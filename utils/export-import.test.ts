@@ -1,5 +1,5 @@
 import Dexie from "dexie";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_NAME } from "~/consts/app";
 import { CURRENT_EXPORT_VERSION } from "~/consts/export";
 import {
@@ -333,6 +333,52 @@ describe("data backup/restore", () => {
     expect(await getAllImages()).toHaveLength(1);
   });
 
+  it("says in plain words that a file's image can't be read", async () => {
+    const corrupt = buildImageExport("@@not-base64@@");
+
+    // Said when the file is chosen, before Import is pressed.
+    await expect(
+      analyzeImport(parseExportText(JSON.stringify(corrupt)))
+    ).rejects.toThrow(
+      "An image in this file is damaged, so nothing was imported."
+    );
+    await expect(executeImport(corrupt)).rejects.toThrow(
+      "An image in this file is damaged, so nothing was imported."
+    );
+    expect(await getAllImages()).toHaveLength(0);
+  });
+
+  it("takes a file whose damaged image is one the library already has", async () => {
+    await executeImport(buildImageExport("aGVsbG8="));
+
+    const corrupt = parseExportText(
+      JSON.stringify(buildImageExport("@@not-base64@@"))
+    );
+
+    await expect(analyzeImport(corrupt)).resolves.toMatchObject({
+      images: { total: 1, new: 0, duplicates: 1 }
+    });
+    await expect(executeImport(corrupt)).resolves.toMatchObject({
+      invoicesImported: 1,
+      imagesImported: 0
+    });
+  });
+
+  it("reads each image once between choosing a file and importing it", async () => {
+    const decode = vi.spyOn(globalThis, "atob");
+    const parsed = parseExportText(
+      JSON.stringify(buildImageExport("aGVsbG8="))
+    );
+
+    await analyzeImport(parsed);
+    await executeImport(parsed);
+
+    expect(decode).toHaveBeenCalledOnce();
+    expect(await getAllImages()).toHaveLength(1);
+
+    decode.mockRestore();
+  });
+
   it("reports and imports only the images that are actually new", async () => {
     await saveImage(
       "shared",
@@ -385,7 +431,7 @@ describe("data backup/restore", () => {
   });
 
   it("still imports an export made under the app's former name", async () => {
-    const legacy = buildImageExport("data:image/png;base64,AAAA");
+    const legacy = buildImageExport("AAAA");
     legacy.meta = { ...legacy.meta, appName: "billsend" };
 
     const parsed = await parseExportFile(toFile(legacy));

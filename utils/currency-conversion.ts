@@ -13,12 +13,14 @@ import type {
   Invoice,
   InvoiceNumberFormat,
   InvoiceTotals,
-  LabelLanguage,
   MoneyFormat
 } from "~/types";
-import { formatInvoiceDate } from "~/utils/format-invoice-date";
-import { formatPlainNumber, roundToDecimals } from "~/utils/format-number";
-import { getPrintedWord } from "~/utils/label-preset";
+import { getSignificantDecimals } from "~/utils/decimal-input";
+import {
+  formatPlainNumber,
+  roundToDecimals,
+  toPlainString
+} from "~/utils/format-number";
 
 type CurrencyPair = { currency: string; currencyCode: string };
 
@@ -71,7 +73,7 @@ export function getCurrencyConversion(
   if (isSameCurrency(invoice, target)) return null;
 
   return {
-    rate: Math.max(0, Number(target.rate) || 0),
+    rate: roundExchangeRate(Math.max(0, Number(target.rate) || 0)),
     fromCode: currencyLabel(invoice),
     toCurrency: target.currency,
     toCode: currencyLabel(target),
@@ -239,40 +241,35 @@ export function formatInvoiceTotal({
   });
 }
 
-// A rate as it's typed and printed: up to six decimals, no grouping, in the
-// invoice's decimal separator ("1,2875" on a 1.234,56 invoice).
+// The decimals a rate keeps: six, as central banks quote rates, counted after
+// the zeros a rate under 1 starts with, so a weak currency's rate into a
+// strong one (1 VND = 0.0000393 USD) keeps six digits that say something
+// rather than one or two.
+export const RATE_DECIMALS = 6;
+
+function getRateDecimals(rate: number) {
+  return getSignificantDecimals(toPlainString(rate), RATE_DECIMALS);
+}
+
+// A rate cut to the decimals it's typed and printed with. Every converted
+// amount is worked out from this, so the rate printed is the rate used.
+function roundExchangeRate(rate: number) {
+  return roundToDecimals(rate, getRateDecimals(rate));
+}
+
+// A rate as it's typed and printed: up to six decimals (`RATE_DECIMALS`), no
+// grouping, in the invoice's decimal separator ("1,2875" on a 1.234,56
+// invoice).
 export function formatExchangeRate(
   rate: number,
   numberFormat: InvoiceNumberFormat
 ): string {
-  const digits = roundToDecimals(rate, 6)
-    .toFixed(6)
-    .replace(/(\.\d\d\d*?)0+$/, "$1");
+  const rounded = roundExchangeRate(rate);
+  // toFixed writes an exponent from 1e21 up, which no rate should print.
+  const digits =
+    rounded >= 1e21
+      ? `${toPlainString(rounded)}.00`
+      : rounded.toFixed(getRateDecimals(rate)).replace(/(\.\d\d\d*?)0+$/, "$1");
 
   return formatPlainNumber(digits, numberFormat);
-}
-
-// The line under the totals: "Exchange rate: 1 GBP = 1.2875 USD (Bank of
-// England rate, 30 Oct 2026)".
-export function buildExchangeRateLine({
-  conversion,
-  currencyConversion,
-  dateFormat,
-  numberFormat,
-  language
-}: {
-  conversion: CurrencyConversion;
-  currencyConversion: Invoice["currencyConversion"];
-  dateFormat: Invoice["dateFormat"];
-  numberFormat: InvoiceNumberFormat;
-  language: LabelLanguage;
-}): string {
-  const source = currencyConversion.source.trim();
-  const date = currencyConversion.date
-    ? formatInvoiceDate(currencyConversion.date, dateFormat)
-    : "";
-  const details = [source, date].filter(Boolean);
-  const rate = `${getPrintedWord("exchangeRate", language)}: 1 ${conversion.fromCode} = ${formatExchangeRate(conversion.rate, numberFormat)} ${conversion.toCode}`;
-
-  return details.length > 0 ? `${rate} (${details.join(", ")})` : rate;
 }

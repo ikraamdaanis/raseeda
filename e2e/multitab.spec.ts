@@ -60,6 +60,42 @@ test("Use here hands over with the first tab's pending edit written", async ({
   ).toBeVisible();
 });
 
+test("with three tabs, Use here gives the editor to the tab it's clicked in", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Shared title");
+
+  const second = await page.context().newPage();
+  const third = await page.context().newPage();
+
+  await second.goto("/create");
+  await expect(second.getByRole("button", { name: "Use here" })).toBeVisible();
+  await third.goto("/create");
+  await expect(third.getByRole("button", { name: "Use here" })).toBeVisible();
+
+  // No waiting for the write: it's still inside the save delay.
+  await page.getByLabel("From details").fill("Pending in the first tab");
+  await third.getByRole("button", { name: "Use here" }).click();
+
+  await expect(third.getByLabel("From details")).toHaveValue(
+    "Pending in the first tab"
+  );
+  await expect(
+    page.getByRole("heading", { name: OPEN_ELSEWHERE })
+  ).toBeVisible();
+  await expect(
+    second.getByRole("heading", { name: OPEN_ELSEWHERE })
+  ).toBeVisible();
+  await expect(second.getByLabel("Invoice title")).toHaveCount(0);
+
+  await third.close();
+
+  await expect(second.getByLabel("Invoice title")).toHaveValue("Shared title");
+  await expect(
+    page.getByRole("heading", { name: OPEN_ELSEWHERE })
+  ).toBeVisible();
+});
+
 test("closing the editor tab hands the editor to the waiting one", async ({
   page
 }) => {

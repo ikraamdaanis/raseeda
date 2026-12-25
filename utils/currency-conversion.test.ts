@@ -401,4 +401,54 @@ describe("formatExchangeRate", () => {
     expect(formatExchangeRate(187.4561234, "comma-dot")).toBe("187.456123");
     expect(formatExchangeRate(2, "dot-comma")).toBe("2,00");
   });
+
+  it("keeps six digits of a rate under 1, after its zeros (issue #281)", () => {
+    expect(formatExchangeRate(0.0000393, "comma-dot")).toBe("0.0000393");
+    expect(formatExchangeRate(0.0000004, "dot-comma")).toBe("0,0000004");
+    expect(formatExchangeRate(0.00003931234567, "comma-dot")).toBe(
+      "0.0000393123"
+    );
+    expect(formatExchangeRate(0.5, "comma-dot")).toBe("0.50");
+    expect(formatExchangeRate(0.05123456789, "comma-dot")).toBe("0.0512346");
+  });
+
+  it("never writes an exponent (issue #284)", () => {
+    expect(formatExchangeRate(1e22, "comma-dot")).toBe(
+      "10000000000000000000000.00"
+    );
+  });
+});
+
+describe("a weak currency's rate (issue #281)", () => {
+  function dongInDollars(rate: number) {
+    return getCurrencyConversion({
+      sections: { ...invoiceDefault.sections, currencyConversion: true },
+      currency: "₫",
+      currencyCode: "VND",
+      theme: invoiceDefault.theme,
+      currencyConversion: {
+        ...invoiceDefault.currencyConversion,
+        currency: "$",
+        currencyCode: "USD",
+        rate
+      }
+    });
+  }
+
+  it("converts at the rate typed, not one cut to six decimals", () => {
+    const conversion = dongInDollars(0.0000393);
+
+    if (!conversion) throw new Error("No conversion");
+
+    expect(convertAmount(50_000_000, conversion)).toBe(1965);
+  });
+
+  it("converts at the rate it prints", () => {
+    const conversion = dongInDollars(1.23456789);
+
+    if (!conversion) throw new Error("No conversion");
+
+    expect(conversion.rate).toBe(1.234568);
+    expect(formatExchangeRate(conversion.rate, "comma-dot")).toBe("1.234568");
+  });
 });

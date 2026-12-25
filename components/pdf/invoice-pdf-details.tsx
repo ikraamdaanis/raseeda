@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "@react-pdf/renderer";
+import { StyleSheet, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import { InvoicePdfParty } from "~/components/pdf/invoice-pdf-header";
+import { PdfColumn, PdfText } from "~/components/pdf/invoice-pdf-text";
 import type { Invoice, InvoiceDetailRow } from "~/types";
 import {
   DETAILS_COLUMN_GAP,
@@ -10,6 +11,10 @@ import { measurePdfText } from "~/utils/measure-pdf-text";
 import { getTintColour } from "~/utils/muted-colour";
 import { PDF_ROW_LINE_HEIGHT, pdfRoleStyle } from "~/utils/pdf-styles";
 import { getPrintedSections } from "~/utils/section-visibility";
+
+const STRIP_PADDING_X = 12;
+const STRIP_CELL_SHARE = 0.25;
+const STRIP_CELL_GAP = 9;
 
 const styles = StyleSheet.create({
   detailsSection: {
@@ -47,13 +52,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     borderRadius: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: STRIP_PADDING_X,
     paddingVertical: 9,
     rowGap: 9
   },
   stripCell: {
-    width: "25%",
-    paddingRight: 9
+    width: `${STRIP_CELL_SHARE * 100}%`,
+    paddingRight: STRIP_CELL_GAP
   },
   threeColumns: {
     marginTop: 22.5,
@@ -105,22 +110,31 @@ export function InvoicePdfDetailRows({
             : styles.stackedRows
         }
       >
-        {visibleDetailRows.map(row => (
-          <View
-            key={row.id}
-            style={arrangement === "strip" ? styles.stripCell : undefined}
-          >
-            <Text style={labelStyle}>{row.label}</Text>
-            <Text
-              style={{
-                lineHeight: PDF_ROW_LINE_HEIGHT,
-                ...pdfRoleStyle(theme, "detailValue")
-              }}
+        <PdfColumn
+          width={rowWidth =>
+            arrangement === "strip"
+              ? (rowWidth - STRIP_PADDING_X * 2) * STRIP_CELL_SHARE -
+                STRIP_CELL_GAP
+              : rowWidth
+          }
+        >
+          {visibleDetailRows.map(row => (
+            <View
+              key={row.id}
+              style={arrangement === "strip" ? styles.stripCell : undefined}
             >
-              {row.value}
-            </Text>
-          </View>
-        ))}
+              <PdfText style={labelStyle}>{row.label}</PdfText>
+              <PdfText
+                style={{
+                  lineHeight: PDF_ROW_LINE_HEIGHT,
+                  ...pdfRoleStyle(theme, "detailValue")
+                }}
+              >
+                {row.value}
+              </PdfText>
+            </View>
+          ))}
+        </PdfColumn>
       </View>
     );
   }
@@ -129,15 +143,19 @@ export function InvoicePdfDetailRows({
     <View>
       {visibleDetailRows.map(row => (
         <View key={row.id} style={styles.detailsField}>
-          <Text style={{ ...labelStyle, width: labelWidth }}>{row.label}</Text>
-          <Text
-            style={{
-              ...styles.detailsValue,
-              ...pdfRoleStyle(theme, "detailValue")
-            }}
-          >
-            {row.value}
-          </Text>
+          <PdfText style={{ ...labelStyle, width: labelWidth }}>
+            {row.label}
+          </PdfText>
+          <PdfColumn width={columnWidth => columnWidth - labelWidth}>
+            <PdfText
+              style={{
+                ...styles.detailsValue,
+                ...pdfRoleStyle(theme, "detailValue")
+              }}
+            >
+              {row.value}
+            </PdfText>
+          </PdfColumn>
         </View>
       ))}
     </View>
@@ -169,8 +187,10 @@ export function InvoicePdfColumns({
   return (
     <View style={styles.detailsSection}>
       <View style={styles.detailsRow}>
-        <View style={styles.column}>{left}</View>
-        <View style={styles.column}>{right}</View>
+        <PdfColumn width={rowWidth => (rowWidth - DETAILS_COLUMN_GAP) / 2}>
+          <View style={styles.column}>{left}</View>
+          <View style={styles.column}>{right}</View>
+        </PdfColumn>
       </View>
     </View>
   );
@@ -184,11 +204,18 @@ export function InvoicePdfThreeColumns({
 }) {
   return (
     <View style={styles.threeColumns}>
-      {children.map((column, index) => (
-        <View key={index} style={styles.column}>
-          {column}
-        </View>
-      ))}
+      <PdfColumn
+        width={rowWidth =>
+          (rowWidth - DETAILS_COLUMN_GAP * (children.length - 1)) /
+          children.length
+        }
+      >
+        {children.map((column, index) => (
+          <View key={index} style={styles.column}>
+            {column}
+          </View>
+        ))}
+      </PdfColumn>
     </View>
   );
 }

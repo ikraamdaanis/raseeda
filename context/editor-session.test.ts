@@ -1,6 +1,11 @@
+import { addDays, format } from "date-fns";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBlankInvoice, invoiceDefault } from "~/stores/invoice-store";
+import {
+  createBlankDocument,
+  createBlankInvoice,
+  invoiceDefault
+} from "~/stores/invoice-store";
 import type { Invoice, InvoiceDocument } from "~/types";
 
 // Spies that outlive the module reset each page load makes.
@@ -270,6 +275,53 @@ describe("one editor tab", () => {
     expect((await second.getInvoice(id))?.invoiceData.title).toBe(
       "Typed just before Use here"
     );
+  });
+
+  it("stops writing at once when the editor is taken without asking", async () => {
+    const browser = stubBrowser();
+    const first = await loadPage();
+    const firstEvents = browser.takePageEvents();
+
+    first.edit().setTitle("Written");
+    await settle();
+
+    const id = first.documentState().documentId ?? "";
+    let letGo = () => {};
+
+    // Another tab takes the lock outright while an edit waits to be written.
+    first.edit().setTitle("Not written yet");
+
+    const taken = navigator.locks.request(
+      "editor",
+      { steal: true },
+      () =>
+        new Promise<void>(resolve => {
+          letGo = resolve;
+        })
+    );
+
+    await vi.waitFor(() =>
+      expect(first.documentState().status).toBe("elsewhere")
+    );
+    await settle(5000);
+
+    expect((await first.getInvoice(id))?.invoiceData.title).toBe("Written");
+    expect(first.invoice().title).toBe("Not written yet");
+    expect(first.documentState().saveFailure).not.toBeNull();
+    expect(firstEvents.asksBeforeClosing()).toBe(true);
+
+    // Back with the editor, it writes the edits it kept.
+    letGo();
+    await taken;
+    await vi.waitFor(() =>
+      expect(first.documentState().status).toBe("editing")
+    );
+    await settle();
+
+    expect((await first.getInvoice(id))?.invoiceData.title).toBe(
+      "Not written yet"
+    );
+    expect(first.documentState().saveFailure).toBeNull();
   });
 
   it("hands over while writes fail, keeping the edits in the first tab", async () => {
@@ -1132,6 +1184,228 @@ describe("library actions", () => {
     });
   });
 
+  it("renumbers an untouched new invoice once the library gains documents (issue #285)", async () => {
+    const page = await loadPage();
+
+    expect(page.invoice().number).toBe("INV-0001");
+
+    await page.saveInvoice(storedInvoice({ id: "imported" }));
+    await page.renumberNewDocument();
+
+    expect(page.invoice().number).toBe("INV-0002");
+    expect(page.history.useInvoiceHistory.getState().canUndo).toBe(false);
+
+    page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
+    await page.saveInvoice(
+      storedInvoice({
+        id: "later",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "INV-0002" }
+      })
+    );
+    await page.renumberNewDocument();
+
+    expect(page.invoice().number).toBe("INV-0002");
+  });
+
+  it("gives a blank's number back when its type is changed back (issue #279)", async () => {
+    const page = await loadPage();
+
+    page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
+    await page.flushNow();
+    await page.newInvoice();
+
+    expect(page.invoice().number).toBe("INV-0002");
+
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice().number).toBe("QUO-0001");
+
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice().number).toBe("INV-0002");
+
+    await page.changeDocumentType("quote");
+    page.edit().setClient(client => ({ ...client, content: "Borealis" }));
+    await page.flushNow();
+    await page.newInvoice();
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "invoice",
+      number: "INV-0002"
+    });
+  });
+
+  it("moves a reopened document's sample-series number with its type (issue #279)", async () => {
+    const page = await loadPage();
+
+    page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
+    await page.flushNow();
+
+    const firstId = page.documentState().documentId ?? "";
+
+    await page.newInvoice();
+    page.edit().setClient(client => ({ ...client, content: "Borealis" }));
+    await page.flushNow();
+    await page.openInvoice(firstId);
+
+    expect(page.invoice().number).toBe("INV-0001");
+
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "quote",
+      title: "Quote",
+      number: "QUO-0001"
+    });
+
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "invoice",
+      number: "INV-0001"
+    });
+
+    await page.changeDocumentType("quote");
+    await page.flushNow();
+    await page.newDocument("quote");
+
+    expect(page.invoice().number).toBe("QUO-0002");
+  });
+
+  it("keeps a reopened document's own-shaped number through a type change (issue #279)", async () => {
+    const page = await loadPage();
+
+    await page.saveInvoice(
+      storedInvoice({
+        id: "own",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "ACME-0007" }
+      })
+    );
+    await page.saveInvoice(
+      storedInvoice({
+        id: "dated",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "12/2026" }
+      })
+    );
+    await page.openInvoice("own");
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "quote",
+      number: "ACME-0007"
+    });
+
+    await page.openInvoice("dated");
+    await page.changeDocumentType("receipt");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "receipt",
+      number: "12/2026"
+    });
+  });
+
+  it("moves a Duplicate As copy's number when its type is changed (issue #279)", async () => {
+    const page = await loadPage();
+
+    await page.saveInvoice(
+      storedInvoice({
+        id: "offer",
+        invoiceData: {
+          ...createBlankDocument("quote"),
+          number: "OFFER-2026-07"
+        }
+      })
+    );
+    page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
+    await page.flushNow();
+    await page.duplicateCurrent("quote");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "quote",
+      number: "OFFER-2026-08"
+    });
+
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "invoice",
+      number: "INV-0002"
+    });
+  });
+
+  it("runs type changes made in a row one after the other (issue #279)", async () => {
+    const page = await loadPage();
+    const toQuote = page.changeDocumentType("quote");
+    const toReceipt = page.changeDocumentType("receipt");
+
+    await Promise.all([toQuote, toReceipt]);
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "receipt",
+      number: "REC-0001"
+    });
+  });
+
+  it("forgets a number typed under a type once the typing is undone (issue #279)", async () => {
+    const page = await loadPage();
+
+    await page.changeDocumentType("quote");
+    await vi.advanceTimersByTimeAsync(1000);
+    page.edit().setNumber("Q-9");
+    await vi.advanceTimersByTimeAsync(1000);
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice().number).toBe("INV-0001");
+
+    page.history.undoInvoiceChange({ movesFocus: false });
+    page.history.undoInvoiceChange({ movesFocus: false });
+    page.history.undoInvoiceChange({ movesFocus: false });
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "invoice",
+      number: "INV-0001"
+    });
+
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice().number).toBe("QUO-0001");
+  });
+
+  it("keeps a typed number through a type change, and each type's own (issue #279)", async () => {
+    const page = await loadPage();
+
+    page.edit().setNumber("ACME-7");
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice().number).toBe("ACME-7");
+
+    page.edit().setNumber("OFFER-3");
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice().number).toBe("ACME-7");
+
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice().number).toBe("OFFER-3");
+  });
+
+  it("passes over an earlier number another document has taken since (issue #279)", async () => {
+    const page = await loadPage();
+
+    expect(page.invoice().number).toBe("INV-0001");
+
+    await page.changeDocumentType("quote");
+    await page.saveInvoice(
+      storedInvoice({
+        id: "taken",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "INV-0001" }
+      })
+    );
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice().number).toBe("INV-0002");
+  });
+
   it("starts a new blank when the open invoice is deleted from the library", async () => {
     const page = await loadPage();
 
@@ -1191,6 +1465,52 @@ describe("library actions", () => {
     expect(await page.getAllInvoices()).toMatchObject([
       { templateId: "template" }
     ]);
+  });
+
+  it("leaves an untouched blank out of a backup, and adds it once it's edited", async () => {
+    const page = await loadPage();
+
+    await page.downloadBackup();
+
+    expect(downloadBackupFile).toHaveBeenLastCalledWith(null);
+
+    page.edit().setTitle("Typed a moment ago");
+    await page.downloadBackup();
+
+    expect(downloadBackupFile.mock.lastCall?.[0]?.invoiceData.title).toBe(
+      "Typed a moment ago"
+    );
+  });
+
+  it("dates a template's invoice today, with its due span and nothing paid", async () => {
+    const page = await loadPage();
+    const now = new Date();
+
+    await page.applyTemplate({
+      id: "template",
+      name: "Retainer",
+      description: null,
+      isDefault: false,
+      templateData: {
+        ...structuredClone(invoiceDefault),
+        invoiceDate: "2026-01-10",
+        dueDate: "2026-01-24",
+        amountPaid: 40,
+        paidDate: "2026-01-12"
+      },
+      screenshotUrl: null,
+      createdAt: now,
+      updatedAt: now
+    });
+    await settle(3000);
+
+    // The day it was applied on, which the wait may have run past.
+    expect(page.invoice()).toMatchObject({
+      invoiceDate: format(now, "yyyy-MM-dd"),
+      dueDate: format(addDays(now, 14), "yyyy-MM-dd"),
+      amountPaid: 0,
+      paidDate: ""
+    });
   });
 
   it("starts a site template that joins the library on its first edit", async () => {

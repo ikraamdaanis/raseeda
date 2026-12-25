@@ -95,6 +95,61 @@ test("a part that's off is added from its slot and hidden with its ×", async ({
   await expect(page.getByLabel("Discounts label")).toBeVisible();
 });
 
+// The agent guide's click path names the controls an agent finds its way by
+// (issue #313): a slot is named for its one part, or for its area once more
+// than one of the area's parts is off.
+test("the agent guide names every slot a part is added from", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const paper = page.locator("[data-paper]");
+
+  for (const name of [
+    "Hide tax",
+    "Hide discounts",
+    "Hide PO number",
+    "Hide service period",
+    "Hide logo"
+  ]) {
+    await paper.getByRole("button", { name }).click({ force: true });
+  }
+
+  const guide = await (await page.request.get("/llms-full.txt")).text();
+
+  for (const slot of [
+    "Add logo",
+    "Add shipping",
+    "Add to the details",
+    "Add to the totals",
+    "Add to the footer"
+  ]) {
+    await expect(paper.getByRole("button", { name: slot })).toBeVisible();
+    expect(guide, `the guide names "${slot}"`).toContain(`"${slot}"`);
+  }
+});
+
+// A one-part slot is named in a sentence, its part's initials left as they are.
+test("the PO number's slot keeps the capitals of PO", async ({ page }) => {
+  await gotoEditorReady(page);
+
+  // The only detail that's off, so its slot names it.
+  await page.evaluate(async () => {
+    await Reflect.get(window, "raseeda").createInvoice({
+      sections: { poNumber: false, supplyDate: true, servicePeriod: true }
+    });
+  });
+
+  const paper = page.locator("[data-paper]");
+
+  await expect(
+    paper.getByRole("button", { name: "Add PO number", exact: true })
+  ).toBeVisible();
+  await expect(
+    paper.getByRole("button", { name: "Add shipping", exact: true })
+  ).toBeVisible();
+});
+
 test("the logo hides with its × and comes back from its slot", async ({
   page
 }) => {

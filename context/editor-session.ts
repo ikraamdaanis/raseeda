@@ -1,7 +1,6 @@
 import { isEqual } from "lodash-es";
 import { toast } from "sonner";
 import { APP_NAME } from "~/consts/app";
-import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import { claimEditor, holdsEditor, releaseEditor } from "~/context/editor-lock";
 import { createSaveController } from "~/context/save-controller";
 import {
@@ -62,9 +61,12 @@ import { downloadBackupFile } from "~/utils/export-data";
 import { isBlankInvoice, isLargeRemoval } from "~/utils/invoice-content";
 import {
   describeCopy,
+  isInSampleSeries,
+  isSameNumber,
   nextNumberOfType,
   numberNewDocument,
-  prepareInvoiceCopy
+  prepareInvoiceCopy,
+  prepareTemplateInvoice
 } from "~/utils/invoice-copy";
 import { deriveInvoiceName } from "~/utils/invoice-name";
 import { createSiteTemplateInvoice } from "~/utils/site-template";
@@ -109,6 +111,16 @@ type Session = {
   // For a new invoice, what it started as (a blank, or a template). Until the
   // content differs from it, nothing has been edited.
   pristine: Invoice | null;
+  // The number the editor itself gave the document under each type it has
+  // been while open (a new document's, a copy's, a type change's), never one
+  // that was typed or came with a reopened document. While the document is
+  // still on it, a type change moves it to the new type's series
+  // (`changeDocumentType`).
+  assignedNumbers: Partial<Record<DocumentType, string>>;
+  // The number the document had under each type it has left while open, by
+  // a type change or by undoing or redoing one (`onInvoiceChange`), which it
+  // gets back when it's changed to that type again.
+  leftNumbers: Partial<Record<DocumentType, string>>;
   status: DocumentStatus;
   controller: ReturnType<typeof createSaveController<Invoice>>;
   failure: unknown;
@@ -140,7 +152,8 @@ function enqueue<TResult>(operation: () => Promise<TResult>): Promise<TResult> {
 
 const lockCallbacks = {
   onGranted: () => void enqueue(editorGranted),
-  onLetGo: () => enqueue(letEditorGo)
+  onLetGo: () => enqueue(letEditorGo),
+  onTaken: editorTaken
 };
 
 function isActive(session: Session) {
@@ -376,7 +389,8 @@ function createSession({
   name,
   nameSource,
   templateId,
-  pristine
+  pristine,
+  assignedNumbers = {}
 }: {
   id: string;
   isRecord: boolean;
@@ -384,6 +398,7 @@ function createSession({
   nameSource: InvoiceNameSource;
   templateId: string | null;
   pristine: Invoice | null;
+  assignedNumbers?: Session["assignedNumbers"];
 }): Session {
   const session: Session = {
     id,
@@ -392,6 +407,8 @@ function createSession({
     nameSource,
     templateId,
     pristine,
+    assignedNumbers,
+    leftNumbers: {},
     status: storageUnavailable ? "unavailable" : "editing",
     failure: null,
     failureEpisode: 0,
@@ -415,14 +432,18 @@ function createSession({
   return session;
 }
 
-function sessionFromDocument(document: InvoiceDocument): Session {
+function sessionFromDocument(
+  document: InvoiceDocument,
+  assignedNumbers?: Session["assignedNumbers"]
+): Session {
   return createSession({
     id: document.id,
     isRecord: true,
     name: document.name,
     nameSource: document.nameSource,
     templateId: document.templateId,
-    pristine: null
+    pristine: null,
+    assignedNumbers
   });
 }
 
@@ -439,7 +460,10 @@ function newSession(
     name: "",
     nameSource: "auto",
     templateId,
-    pristine: pristine ? content : null
+    pristine: pristine ? content : null,
+    // A new document's number is one it was given; what a deleted document
+    // showed keeps the number it had.
+    assignedNumbers: pristine ? { [content.documentType]: content.number } : {}
   });
 }
 
@@ -614,38 +638,90 @@ async function withNewNumber(
   }
 }
 
-// Changes the open document's type. A number still on the old type's sample
-// would become the new type's sample, which the library may already have, so
-// it takes the next number of that type instead, as a new one would.
-async function changeDocumentType(documentType: DocumentType): Promise<void> {
-  const session = current;
-  const before = useInvoiceStore.getState();
-  const isSampleNumber =
-    before.number === DOCUMENT_TYPE_DEFAULTS[before.documentType].number;
-  const library =
-    isSampleNumber && !storageUnavailable
-      ? await getAllInvoices().catch(() => null)
-      : null;
+// Whether a type change may take the number along to the new type's series:
+// one the editor gave the document and nobody has typed over, or one still
+// in its type's sample series ("INV-0007" on an invoice), which a stored
+// document's can be told by. A number given another shape was typed, so it
+// stays.
+function isMovableNumber(
+  session: Session,
+  { number, documentType }: { number: string; documentType: DocumentType }
+) {
+  return (
+    session.assignedNumbers[documentType] === number ||
+    isInSampleSeries(number, documentType)
+  );
+}
 
-  // Another document opened while the library was read keeps its own type.
-  if (current !== session) return;
+// Changes the open document's type, and its number with it where the number
+// isn't one of the user's own (`isMovableNumber`): it moves to the next of
+// the new type, as a new document of that type would take, so INV-0001 made
+// a quote is QUO-0001 and never "Quote No. INV-0001". Changed back, the
+// document has the number it had under that type before, unless another
+// document has taken it since. Queued like every action, so two changes in
+// a row each start from what the one before left.
+function changeDocumentType(documentType: DocumentType): Promise<void> {
+  return enqueue(async () => {
+    const session = current;
+    const before = useInvoiceStore.getState();
 
-  const state = useInvoiceStore.getState();
-  const isUnchanged =
-    state.number === before.number &&
-    state.documentType === before.documentType;
-  const number =
-    library && isUnchanged
-      ? nextNumberOfType({
-          documentType,
-          library: numberedLibrary(
-            library.filter(document => document.id !== session?.id),
-            { withOpen: false }
-          )
-        })
-      : undefined;
+    if (!session || before.documentType === documentType) {
+      before.setDocumentType(documentType, before.number);
 
-  state.setDocumentType(documentType, number);
+      return;
+    }
+
+    const earlier = session.leftNumbers[documentType];
+    const isMovable =
+      isMovableNumber(session, before) ||
+      (earlier !== undefined &&
+        isMovableNumber(session, { number: earlier, documentType }));
+    // Read for the number to take next, and for the earlier one, which may
+    // have been taken since.
+    const library =
+      (isMovable || earlier !== undefined) && !storageUnavailable
+        ? await getAllInvoices().catch(() => null)
+        : null;
+
+    // Another document opened while the library was read keeps its own type.
+    if (current !== session) return;
+
+    const state = useInvoiceStore.getState();
+
+    // Changed while the library was read: the type still changes, and the
+    // number stays as it is now, since what was worked out was for the old
+    // one.
+    if (
+      state.number !== before.number ||
+      state.documentType !== before.documentType
+    ) {
+      state.setDocumentType(documentType, state.number);
+
+      return;
+    }
+
+    const others = numberedLibrary(
+      (library ?? []).filter(document => document.id !== session.id),
+      { withOpen: false }
+    );
+    const isEarlierFree =
+      earlier !== undefined &&
+      !others.some(
+        other =>
+          other.documentType === documentType &&
+          isSameNumber(other.number, earlier)
+      );
+    const number =
+      earlier !== undefined && isEarlierFree
+        ? earlier
+        : isMovable
+          ? nextNumberOfType({ documentType, library: others })
+          : state.number;
+
+    if (isMovable) session.assignedNumbers[documentType] = number;
+
+    state.setDocumentType(documentType, number);
+  });
 }
 
 // Starts something new in place of the open invoice, once it's been left.
@@ -676,11 +752,14 @@ function newInvoice(): Promise<void> {
   return newDocument("invoice");
 }
 
-// Starts a new invoice from a template. Like a blank, it joins the library
-// once it's edited.
+// Starts a new invoice from a template, dated today (prepareTemplateInvoice).
+// Like a blank, it joins the library once it's edited.
 function applyTemplate(template: InvoiceTemplate): Promise<void> {
   return startNew(() => ({
-    content: ensureRowIds(structuredClone(template.templateData)),
+    content: prepareTemplateInvoice(
+      ensureRowIds(structuredClone(template.templateData)),
+      new Date()
+    ),
     templateId: template.id
   }));
 }
@@ -801,7 +880,17 @@ function duplicateCurrent(
 
     if (!(await leaveCurrent())) return copy;
 
-    switchTo(sessionFromDocument(copy), copy.invoiceData);
+    const { number, documentType: copyType } = copy.invoiceData;
+
+    // The copy's number is one the editor gave it, unless it had no digits
+    // to move on and kept the original's.
+    switchTo(
+      sessionFromDocument(
+        copy,
+        number === document.invoiceData.number ? {} : { [copyType]: number }
+      ),
+      copy.invoiceData
+    );
     useDocumentStore.setState({
       copyReview: {
         documentId: copy.id,
@@ -960,12 +1049,13 @@ function restoreVersion(version: InvoiceVersion): Promise<void> {
 }
 
 // Saves a file with everything in this browser plus the open invoice as it
-// is in memory, which may be ahead of storage.
+// is in memory, which may be ahead of storage. A new one nobody has edited
+// isn't in the library, so it isn't in the backup either.
 async function downloadBackup(): Promise<void> {
   const session = current;
 
   await downloadBackupFile(
-    session
+    session && !isUntouchedBlank(session)
       ? {
           id: session.id,
           name: displayName(session),
@@ -1052,8 +1142,16 @@ function scheduleIdleVersion(session: Session) {
 function onInvoiceChange(state: InvoiceStore, previous: InvoiceStore) {
   const session = current;
 
-  if (!session || session.disposed || session.status !== "editing") return;
-  if (getChangeOrigin() === "load") return;
+  if (!session || session.disposed || getChangeOrigin() === "load") return;
+
+  // The number the document leaves a type with, whether the type was changed,
+  // or a change of type undone or redone: undoing back past what was typed
+  // under a type leaves it with the number from before the typing.
+  if (state.documentType !== previous.documentType) {
+    session.leftNumbers[previous.documentType] = previous.number;
+  }
+
+  if (session.status !== "editing") return;
   if (INVOICE_DATA_KEYS.every(key => state[key] === previous[key])) return;
 
   const content = selectInvoiceData(state);
@@ -1141,6 +1239,20 @@ async function letEditorGo() {
   goElsewhere();
 }
 
+// Another tab took the editor without asking, so it may already be writing:
+// this tab stops writing at once, without the write letEditorGo makes, which
+// would land over the other tab's. Its unwritten edits stay in memory, as a
+// failed write's do. An operation under way may have opened another invoice
+// by the time it ends, so the queue's next step checks again.
+function editorTaken() {
+  goElsewhere();
+  void enqueue(() => {
+    if (!holdsEditor()) goElsewhere();
+
+    return Promise.resolve();
+  });
+}
+
 // This tab has the editor (again). It writes the edits it couldn't, or
 // otherwise reads the invoice afresh, since another tab may have written it.
 async function editorGranted() {
@@ -1220,11 +1332,21 @@ async function renumberUntouched(session: Session) {
     if (renumbered.number === content.number) return;
 
     setContent(renumbered);
+    session.assignedNumbers[renumbered.documentType] = renumbered.number;
 
     if (session.pristine) session.pristine = liveContent();
   } catch (error) {
     console.error("[EditorSession] Failed to renumber a new invoice", error);
   }
+}
+
+// The library gained documents the session didn't make (an import): the open
+// document, when it's a new one nobody has touched, takes its number afresh,
+// since one of them may have the number it was given.
+function renumberNewDocument(): Promise<void> {
+  return enqueue(async () => {
+    if (current) await renumberUntouched(current);
+  });
 }
 
 // Opens the database, sweeps the logos nothing references (nothing in memory
@@ -1346,6 +1468,7 @@ export const documentActions = {
   duplicateCurrent,
   renameCurrent,
   changeDocumentType,
+  renumberNewDocument,
   deleteFromLibrary,
   deleteEverything,
   keepDeletedCopy,

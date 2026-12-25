@@ -13,7 +13,6 @@ import {
 import { useAddableParts } from "~/components/editor/invoice-add-part";
 import {
   currencyPositionOption,
-  dateFormatOption,
   numberFormatOption,
   PAPER_SIZE_LABELS
 } from "~/components/editor/shell/inspector/format-section";
@@ -39,8 +38,10 @@ import {
   useLabelLanguageSlice,
   useMoneyFormat,
   usePaperSizeSlice,
+  usePrintedLanguage,
   useTitleSlice
 } from "~/stores/invoice-selectors";
+import { dateFormatOption } from "~/utils/date-format-option";
 
 /**
  * The form's opening part: the document's title, then what it is and how
@@ -211,6 +212,7 @@ function FormPaperSize() {
 export function FormDateFormat() {
   const id = useId();
   const { dateFormat, setDateFormat } = useDetailsSlice();
+  const language = usePrintedLanguage();
   const today = new Date();
 
   return (
@@ -228,7 +230,7 @@ export function FormDateFormat() {
       >
         {INVOICE_DATE_FORMATS.map(option => (
           <option key={option} value={option}>
-            {dateFormatOption(option, today)}
+            {dateFormatOption(option, today, language)}
           </option>
         ))}
       </FormSelect>

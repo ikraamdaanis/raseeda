@@ -11,7 +11,8 @@ import {
   findDateMention,
   nextInvoiceNumber,
   numberNewDocument,
-  prepareInvoiceCopy
+  prepareInvoiceCopy,
+  prepareTemplateInvoice
 } from "~/utils/invoice-copy";
 
 function invoiceWith(overrides: Partial<Invoice>): Invoice {
@@ -69,6 +70,47 @@ describe("nextInvoiceNumber", () => {
 
   it("leaves a number with no digits alone", () => {
     expect(nextInvoiceNumber("Draft", ["Draft"])).toBe("Draft");
+  });
+
+  it("counts on the number before a year it ends in (issue #280)", () => {
+    expect(nextInvoiceNumber("12/2026", [])).toBe("13/2026");
+    expect(nextInvoiceNumber("FV/12/2026", ["FV/14/2026"])).toBe("FV/15/2026");
+    expect(nextInvoiceNumber("INV-012-2026", [])).toBe("INV-013-2026");
+    expect(nextInvoiceNumber("9.1999", [])).toBe("10.1999");
+    expect(nextInvoiceNumber("7/2026/UK", ["8/2026/UK"])).toBe("9/2026/UK");
+  });
+
+  it("counts on the number before a month and a year (issue #280)", () => {
+    expect(nextInvoiceNumber("12/03/2026", [])).toBe("13/03/2026");
+    expect(nextInvoiceNumber("FV 4/11/2026", ["FV 6/11/2026"])).toBe(
+      "FV 7/11/2026"
+    );
+  });
+
+  it("keeps another year's numbers out of the series (issue #280)", () => {
+    expect(nextInvoiceNumber("3/2026", ["40/2025", "4/2026"])).toBe("5/2026");
+  });
+
+  it("counts on a counter that reads as a year after a year (issue #280)", () => {
+    expect(nextInvoiceNumber("2026-1999", [])).toBe("2026-2000");
+    expect(nextInvoiceNumber("RE-2026-1999", [])).toBe("RE-2026-2000");
+    expect(nextInvoiceNumber("INV-2026-2000", [])).toBe("INV-2026-2001");
+    expect(nextInvoiceNumber("2025/2026", [])).toBe("2025/2027");
+    expect(nextInvoiceNumber("2026-2026", [])).toBe("2026-2027");
+    expect(nextInvoiceNumber("INV-2026-1899", ["INV-2026-2098"])).toBe(
+      "INV-2026-2099"
+    );
+  });
+
+  it("still counts on a last run that isn't a year, or is the only run", () => {
+    expect(nextInvoiceNumber("RE-2026-012", [])).toBe("RE-2026-013");
+    expect(nextInvoiceNumber("2024/007", [])).toBe("2024/008");
+    expect(nextInvoiceNumber("2026-012", [])).toBe("2026-013");
+    expect(nextInvoiceNumber("INV-2026", [])).toBe("INV-2027");
+    expect(nextInvoiceNumber("2026", [])).toBe("2027");
+    expect(nextInvoiceNumber("A12B2026", [])).toBe("A12B2027");
+    expect(nextInvoiceNumber("12/3026", [])).toBe("12/3027");
+    expect(nextInvoiceNumber("5/13/2026", [])).toBe("5/14/2026");
   });
 });
 
@@ -137,6 +179,81 @@ describe("numberNewDocument", () => {
   });
 });
 
+describe("prepareTemplateInvoice", () => {
+  const today = new Date(2026, 10, 2);
+
+  it("dates it today and keeps the days until it's due", () => {
+    const invoice = prepareTemplateInvoice(
+      invoiceWith({ invoiceDate: "2026-01-10", dueDate: "2026-02-09" }),
+      today
+    );
+
+    expect(invoice.invoiceDate).toBe("2026-11-02");
+    expect(invoice.dueDate).toBe("2026-12-02");
+  });
+
+  it("restarts a due date that would be past when the issue date can't be read (issue #302)", () => {
+    for (const invoiceDate of ["", "January 2026"]) {
+      const invoice = prepareTemplateInvoice(
+        invoiceWith({ invoiceDate, dueDate: "2026-02-28" }),
+        today
+      );
+
+      expect(invoice.invoiceDate).toBe("2026-11-02");
+      expect(invoice.dueDate).toBe("2026-12-02");
+    }
+  });
+
+  it("keeps a due date in words, or one still to come (issue #302)", () => {
+    for (const dueDate of ["On receipt", "", "2026-11-02", "2027-01-31"]) {
+      expect(
+        prepareTemplateInvoice(invoiceWith({ invoiceDate: "", dueDate }), today)
+          .dueDate
+      ).toBe(dueDate);
+    }
+  });
+
+  it("starts with nothing paid", () => {
+    const invoice = prepareTemplateInvoice(
+      invoiceWith({ amountPaid: 120, paidDate: "2026-01-12" }),
+      today
+    );
+
+    expect(invoice.amountPaid).toBe(0);
+    expect(invoice.paidDate).toBe("");
+  });
+
+  it("keeps the number, the service period and the date of supply", () => {
+    const invoice = prepareTemplateInvoice(
+      invoiceWith({
+        number: "RET-0007",
+        servicePeriod: "January 2026",
+        supplyDate: "2026-01-09"
+      }),
+      today
+    );
+
+    expect(invoice).toMatchObject({
+      number: "RET-0007",
+      servicePeriod: "January 2026",
+      supplyDate: "2026-01-09"
+    });
+  });
+
+  it("dates a receipt's date paid today", () => {
+    const receipt = prepareTemplateInvoice(
+      {
+        ...createBlankDocument("receipt"),
+        invoiceDate: "2026-01-10",
+        dueDate: "2026-01-10"
+      },
+      today
+    );
+
+    expect(receipt.dueDate).toBe("2026-11-02");
+  });
+});
+
 describe("prepareInvoiceCopy", () => {
   it("keeps the signature and its caption, in any type", () => {
     const signature = { image: "signature-id", caption: "Jane Doe" };
@@ -186,6 +303,25 @@ describe("prepareInvoiceCopy", () => {
     });
 
     expect(copy.dueDate).toBe("");
+  });
+
+  it("restarts a due date that would be past when the issue date can't be read (issue #302)", () => {
+    const copy = prepareInvoiceCopy({
+      invoice: invoiceWith({ invoiceDate: "", dueDate: "2026-02-28" }),
+      documentType: "invoice",
+      library: [],
+      today: new Date(2026, 10, 2)
+    });
+
+    expect(copy.dueDate).toBe("2026-12-02");
+    expect(
+      prepareInvoiceCopy({
+        invoice: invoiceWith({ invoiceDate: "", dueDate: "On receipt" }),
+        documentType: "invoice",
+        library: [],
+        today: new Date(2026, 10, 2)
+      }).dueDate
+    ).toBe("On receipt");
   });
 
   it("makes a quote into an invoice with the same content and invoice labels", () => {

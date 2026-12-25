@@ -77,22 +77,29 @@ export function EditorTopBar({
 }
 
 // The name is edited where it sits: click it, type, and it's saved on Enter or
-// when you click away; Escape keeps the old name. An empty or unchanged name
-// isn't saved. Naming a new invoice that isn't in the library yet adds it under
+// when you click away; Escape keeps the old name. An Enter or Escape that an
+// input method takes to confirm or drop composed text does neither. An empty
+// or unchanged name isn't saved. Naming a new invoice that isn't in the library yet adds it under
 // that name.
 function InvoiceName() {
-  const { renameCurrent } = useInvoiceDocument();
+  const { renameCurrent, currentDocumentId: documentId } = useInvoiceDocument();
   const displayName = useDocumentName();
-  // The text being typed; null while the name isn't being edited, so a rename
-  // from elsewhere shows straight away.
-  const [draft, setDraft] = useState<string | null>(null);
+  // The text being typed, with the document it's typed for; null while the
+  // name isn't being edited, so a rename from elsewhere shows straight away.
+  const [draft, setDraft] = useState<{
+    documentId: string | null;
+    text: string;
+  } | null>(null);
+  // Text typed for one document is never another's name: once a different one
+  // opens (Duplicate, with the field still focused), the field shows its name.
+  const typed = draft?.documentId === documentId ? draft.text : null;
   // The name being saved, shown until the save lands so the old name doesn't
   // flash back in between.
   const [savingName, setSavingName] = useState<string | null>(null);
   const isCancellingRef = useRef(false);
 
   async function handleBlur() {
-    const newName = draft?.trim() ?? "";
+    const newName = typed?.trim() ?? "";
     const isCancelled = isCancellingRef.current;
 
     isCancellingRef.current = false;
@@ -117,15 +124,16 @@ function InvoiceName() {
         name="invoiceName"
         aria-label="Invoice name"
         title="Rename"
-        value={draft ?? savingName ?? displayName}
+        value={typed ?? savingName ?? displayName}
         maxLength={100}
         spellCheck={false}
         onFocus={event => {
-          setDraft(savingName ?? displayName);
+          setDraft({ documentId, text: savingName ?? displayName });
           event.currentTarget.select();
         }}
-        onChange={event => setDraft(event.target.value)}
+        onChange={event => setDraft({ documentId, text: event.target.value })}
         onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "Enter") event.currentTarget.blur();
 
           if (event.key === "Escape") {

@@ -1,6 +1,7 @@
 import { IconX } from "@tabler/icons-react";
 import { kebabCase } from "lodash-es";
 import type { CSSProperties, ReactNode } from "react";
+import { useId } from "react";
 import {
   AddPartSlot,
   useAddableParts
@@ -545,9 +546,9 @@ function InvoiceTaxRow({
           />
         </span>
         {!tax.exempt && (
-          <PercentageField>
+          <PercentageField boxId={TAX_RATE_ID}>
             <NumberField
-              id="invoice-field-totals"
+              id={TAX_RATE_ID}
               aria-label="Tax percentage"
               data-field="tax.percentage"
               value={tax.percentage ?? undefined}
@@ -594,27 +595,41 @@ function InvoiceTaxRow({
   );
 }
 
+const TAX_RATE_ID = "invoice-field-totals";
+
 const PERCENTAGE_INPUT_CLASS_NAME =
   "field-sizing-content w-auto min-w-[1ch] text-right group-hover/percentage:bg-brand-50";
 
 // A rate's box is only as wide as its digits, so its % sign is part of the
 // target: pointing at the sign highlights the box and a click on it lands in
-// the box. Preview has nothing to edit, so there the sign is plain text.
-function PercentageField({ children }: { children: ReactNode }) {
+// the box, whose label the sign is. Preview has nothing to edit, so there the
+// sign is plain text: a phone's browser gives a label the taps that land near
+// it, which on the read-only page belong to the rows around it (issue #311).
+// Only the sign changes with the mode, so the box it follows is kept.
+function PercentageField({
+  boxId,
+  children
+}: {
+  boxId: string;
+  children: ReactNode;
+}) {
   const isPreview = useIsPreview();
   const theme = useTheme();
-  const labelSettings = getRoleSettings(theme, "totalsLabel");
+  const signStyle = getTextStyles({
+    settings: getRoleSettings(theme, "totalsLabel")
+  });
 
   return (
-    <label
-      className={cn(
-        "flex items-center",
-        !isPreview && "group/percentage cursor-text"
-      )}
-    >
+    <span className={cn("flex items-center", !isPreview && "group/percentage")}>
       {children}
-      <span style={getTextStyles({ settings: labelSettings })}>%</span>
-    </label>
+      {isPreview ? (
+        <span style={signStyle}>%</span>
+      ) : (
+        <label htmlFor={boxId} className="cursor-text" style={signStyle}>
+          %
+        </label>
+      )}
+    </span>
   );
 }
 
@@ -639,12 +654,14 @@ function DiscountPercentageInput() {
   const money = useMoneyFormat();
   const theme = useTheme();
   const labelSettings = getRoleSettings(theme, "totalsLabel");
+  const boxId = useId();
 
   if (discountType !== "percentage") return null;
 
   return (
-    <PercentageField>
+    <PercentageField boxId={boxId}>
       <NumberField
+        id={boxId}
         aria-label="Discount percentage"
         data-field="discounts"
         value={discounts}
@@ -781,7 +798,7 @@ function PaidDateInput() {
       (
       <InvoiceDateField
         value={paidDate}
-        label="Payment date"
+        label="Date paid"
         placeholder="date paid"
         style={labelStyle}
         canClear

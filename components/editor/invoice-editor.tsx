@@ -132,7 +132,11 @@ function DeskContent() {
     formScrollTopRef.current = 0;
   }, [currentDocumentId]);
 
-  function openInForm(target: { field?: string; area?: string }) {
+  function openInForm(target: {
+    field?: string;
+    area?: string;
+    part?: string;
+  }) {
     flushSync(() => setPhoneView("form"));
     focusFormTarget(target);
   }
@@ -156,7 +160,11 @@ function CanvasArea({
   onFieldTap,
   insetBottom
 }: {
-  onFieldTap?: (target: { field?: string; area?: string }) => void;
+  onFieldTap?: (target: {
+    field?: string;
+    area?: string;
+    part?: string;
+  }) => void;
   insetBottom?: string;
 }) {
   return (

@@ -152,6 +152,13 @@ export async function analyzeImport(
     existingImageIds.has(image.id)
   ).length;
 
+  // A damaged image is said here, when the file is chosen, rather than once
+  // Import is pressed. One the library already has is never read, so it
+  // can't turn the file away.
+  for (const image of parsed.images) {
+    if (!existingImageIds.has(image.id)) readImageBytes(image);
+  }
+
   return {
     templates: {
       total: parsed.templates.length,
@@ -181,13 +188,37 @@ function toValidDate(value: string): Date {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+// An image's bytes from the text an export keeps them as. Text that isn't
+// base64 (a file edited by hand, or cut short) is said in plain words rather
+// than with the browser's own error.
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
-  const binary = atob(base64);
+  let binary: string;
+
+  try {
+    binary = atob(base64);
+  } catch {
+    throw new Error(
+      "An image in this file is damaged, so nothing was imported."
+    );
+  }
+
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes.buffer;
+}
+
+// The bytes of each image read so far, kept for as long as its file is, so
+// the preview and the import that follows read it once between them.
+const imageBytes = new WeakMap<ExportFile["images"][number], ArrayBuffer>();
+
+function readImageBytes(image: ExportFile["images"][number]): ArrayBuffer {
+  const bytes = imageBytes.get(image) ?? base64ToArrayBuffer(image.data);
+
+  imageBytes.set(image, bytes);
+
+  return bytes;
 }
 
 // Gives each imported record a name nothing else has, in the library or
@@ -234,7 +265,7 @@ export async function executeImport(parsed: ExportFile): Promise<ImportResult> {
 
     imagesToStore.push({
       id: imageExport.id,
-      data: base64ToArrayBuffer(imageExport.data),
+      data: readImageBytes(imageExport),
       type: imageExport.type,
       createdAt: toValidDate(imageExport.createdAt)
     });

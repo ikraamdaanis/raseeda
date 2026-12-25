@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from "@react-pdf/renderer";
+import { StyleSheet } from "@react-pdf/renderer";
+import { PdfText } from "~/components/pdf/invoice-pdf-text";
 import type { Invoice } from "~/types";
 import { PDF_HEADING_PRESENCE_AHEAD, pdfRoleStyle } from "~/utils/pdf-styles";
 
@@ -30,7 +31,7 @@ export function InvoicePdfTerms({ invoice }: { invoice: Invoice }) {
   return (
     <>
       {invoice.terms.label && (
-        <Text
+        <PdfText
           minPresenceAhead={PDF_HEADING_PRESENCE_AHEAD}
           style={{
             ...styles.termsTitle,
@@ -38,9 +39,9 @@ export function InvoicePdfTerms({ invoice }: { invoice: Invoice }) {
           }}
         >
           {invoice.terms.label}
-        </Text>
+        </PdfText>
       )}
-      <Text
+      <PdfText
         style={{
           ...styles.termsContent,
           ...(invoice.terms.label ? {} : styles.untitledContent),
@@ -48,7 +49,7 @@ export function InvoicePdfTerms({ invoice }: { invoice: Invoice }) {
         }}
       >
         {invoice.terms.content}
-      </Text>
+      </PdfText>
     </>
   );
 }

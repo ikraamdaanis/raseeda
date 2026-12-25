@@ -61,6 +61,8 @@ export function buildDetailRows(input: {
   servicePeriod: string;
   sections: Pick<InvoiceSections, "poNumber" | "supplyDate" | "servicePeriod">;
   dateFormat: Invoice["dateFormat"];
+  // The language the document prints in, which its dates are written in.
+  language: LabelLanguage;
 }): InvoiceDetailRow[] {
   const typeRows = DOCUMENT_TYPE_ROWS[input.documentType];
   const rows: InvoiceDetailRow[] = [
@@ -89,21 +91,29 @@ export function buildDetailRows(input: {
       id: "invoiceDate",
       labelKey: "invoiceDate",
       label: input.labels.invoiceDate,
-      value: formatInvoiceDate(input.invoiceDate, input.dateFormat),
+      value: formatInvoiceDate(
+        input.invoiceDate,
+        input.dateFormat,
+        input.language
+      ),
       isOptional: false
     },
     {
       id: "supplyDate",
       labelKey: "supplyDate",
       label: input.labels.supplyDate,
-      value: formatInvoiceDate(input.supplyDate, input.dateFormat),
+      value: formatInvoiceDate(
+        input.supplyDate,
+        input.dateFormat,
+        input.language
+      ),
       isOptional: true
     },
     {
       id: "dueDate",
       labelKey: "paymentDue",
       label: input.labels.paymentDue,
-      value: formatInvoiceDate(input.dueDate, input.dateFormat),
+      value: formatInvoiceDate(input.dueDate, input.dateFormat, input.language),
       isOptional: false
     },
     {
@@ -117,7 +127,11 @@ export function buildDetailRows(input: {
       id: "servicePeriod",
       labelKey: "servicePeriod",
       label: input.labels.servicePeriod,
-      value: formatServicePeriod(input.servicePeriod, input.dateFormat),
+      value: formatServicePeriod(
+        input.servicePeriod,
+        input.dateFormat,
+        input.language
+      ),
       isOptional: true
     }
   ];
@@ -274,6 +288,7 @@ function buildSummaryRows(input: {
   amountPaid: number;
   paidDate: string;
   dateFormat: Invoice["dateFormat"];
+  language: LabelLanguage;
   balanceDue: number;
   // The subtotal, total, amount paid and balance due in the second
   // currency, added up from its rows.
@@ -351,7 +366,7 @@ function buildSummaryRows(input: {
     {
       id: "amountPaid",
       label: input.paidDate
-        ? `${labels.amountPaid} (${formatInvoiceDate(input.paidDate, input.dateFormat)})`
+        ? `${labels.amountPaid} (${formatInvoiceDate(input.paidDate, input.dateFormat, input.language)})`
         : labels.amountPaid,
       value: formatDeduction({
         amount: input.amountPaid,
@@ -359,6 +374,16 @@ function buildSummaryRows(input: {
         conversion,
         convertedAmount: input.converted.amountPaid
       }),
+      figure: {
+        label: labels.amountPaid,
+        value: formatInvoiceTotal({
+          amount: input.amountPaid,
+          convertedAmount: input.converted.amountPaid,
+          money,
+          currencyCode: input.currencyCode,
+          conversion
+        })
+      },
       isVisible: hasPayment,
       isTotal: false
     },
@@ -413,6 +438,7 @@ function buildInvoiceSummaryRows({
 }): InvoiceSummaryRow[] {
   const totals = calculateInvoiceTotals(invoice);
   const money = getMoneyFormat(invoice);
+  const language = getPrintedLanguage(invoice);
 
   return buildSummaryRows({
     labels: invoice.labels,
@@ -425,7 +451,7 @@ function buildInvoiceSummaryRows({
       money,
       conversion,
       isVisible: sections.tax,
-      language: getPrintedLanguage(invoice)
+      language
     }),
     fees: totals.fees,
     discountAmount: totals.discountAmount,
@@ -435,6 +461,7 @@ function buildInvoiceSummaryRows({
     amountPaid: totals.amountPaid,
     paidDate: invoice.paidDate,
     dateFormat: invoice.dateFormat,
+    language,
     balanceDue: totals.balanceDue,
     converted: calculateConvertedTotals({
       totals,
@@ -487,7 +514,7 @@ export function buildInvoiceViewModel(invoice: Invoice): InvoiceViewModel {
   const language = getPrintedLanguage(invoice);
 
   return {
-    detailRows: buildDetailRows(invoice),
+    detailRows: buildDetailRows({ ...invoice, language }),
     lineItems: invoice.items.map(item =>
       buildLineItemRow({
         item,

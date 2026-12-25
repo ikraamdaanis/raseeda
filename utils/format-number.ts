@@ -14,6 +14,14 @@ const SEPARATORS: Record<
   indian: { group: ",", decimal: "." }
 };
 
+// The most a number field takes, either side of zero: twelve whole digits. A
+// double holds an amount to the cent, and `roundToDecimals` rounds it right,
+// only while the amount times 100 fits in 15 significant digits, so anything
+// under 10 trillion; a field stops one digit short of that, which leaves a
+// page of lines room to add up exactly. Past it a figure would print with
+// cents it was never given.
+export const MAX_TYPED_NUMBER = 999_999_999_999;
+
 export function getDecimalSeparator(numberFormat: InvoiceNumberFormat) {
   return SEPARATORS[numberFormat].decimal;
 }
@@ -44,7 +52,9 @@ export function roundToDecimals(value: number, decimals: number): number {
 }
 
 // A figure with grouped digits and a fixed number of decimals, without a sign:
-// "1.234,56" or "1,235". Callers place the sign and the currency.
+// "1.234,56" or "1,235". Callers place the sign and the currency. One too
+// large for toFixed to write in digits (from a script or an import; a field
+// stops at `MAX_TYPED_NUMBER`) is still written in digits.
 export function formatNumber(
   value: number,
   {
@@ -52,14 +62,31 @@ export function formatNumber(
     decimals
   }: { numberFormat: InvoiceNumberFormat; decimals: number }
 ): string {
-  const [whole, fraction] = roundToDecimals(Math.abs(value), decimals)
-    .toFixed(decimals)
-    .split(".");
+  const rounded = roundToDecimals(Math.abs(value), decimals);
+  const [whole, fraction] = (
+    rounded >= 1e21
+      ? `${toPlainString(rounded)}.${"0".repeat(decimals)}`
+      : rounded.toFixed(decimals)
+  ).split(".");
   const grouped = groupDigits(whole, numberFormat);
 
   return fraction
     ? `${grouped}${SEPARATORS[numberFormat].decimal}${fraction}`
     : grouped;
+}
+
+// A number in plain digits, where String() would write an exponent: 4e-7 is
+// "0.0000004" and 1e21 "1000000000000000000000".
+export function toPlainString(value: number): string {
+  const text = String(Math.abs(value));
+  const sign = value < 0 ? "-" : "";
+
+  if (!text.includes("e")) return `${sign}${text}`;
+  if (!text.includes("e-")) return `${sign}${BigInt(Math.abs(value))}`;
+
+  const [mantissa, exponent] = text.split("e-");
+
+  return `${sign}0.${"0".repeat(Number(exponent) - 1)}${mantissa.replace(".", "")}`;
 }
 
 // A number as it was entered, with the format's decimal separator and no
@@ -68,5 +95,7 @@ export function formatPlainNumber(
   value: number | string,
   numberFormat: InvoiceNumberFormat
 ): string {
-  return String(value).replace(".", SEPARATORS[numberFormat].decimal);
+  const plain = typeof value === "number" ? toPlainString(value) : value;
+
+  return plain.replace(".", SEPARATORS[numberFormat].decimal);
 }

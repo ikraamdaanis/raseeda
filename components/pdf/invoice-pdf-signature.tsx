@@ -1,4 +1,5 @@
-import { Image as PDFImage, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Image as PDFImage, StyleSheet, View } from "@react-pdf/renderer";
+import { PdfText } from "~/components/pdf/invoice-pdf-text";
 import {
   POINTS_PER_MM,
   SIGNATURE_HEIGHT_MM,
@@ -45,14 +46,14 @@ export function InvoicePdfSignature({
       <View style={styles.block}>
         <PDFImage src={imageUrl} style={styles.image} />
         {caption.trim() && (
-          <Text
+          <PdfText
             style={{
               ...styles.caption,
               ...pdfRoleStyle(theme, "termsContent", { textAlign: "center" })
             }}
           >
             {caption}
-          </Text>
+          </PdfText>
         )}
       </View>
     </View>

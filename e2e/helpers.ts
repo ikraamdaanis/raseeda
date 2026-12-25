@@ -287,3 +287,51 @@ export function libraryRow(page: Page, name: string) {
     name: new RegExp(`^${escaped}`)
   });
 }
+
+// Calls one function of the editor's on-device API (`window.raseeda`), found
+// by its shape so the suite doesn't carry the app's name. A rejection comes
+// back as its message under `error`, since a test may be after just that.
+export async function callApi(
+  page: Page,
+  method: string,
+  ...args: unknown[]
+): Promise<{ value: unknown } | { error: string }> {
+  return await page.evaluate(
+    async ([name, parameters]) => {
+      // Typed as Window[], which the guard below can't narrow from.
+      const api = (Object.values(window) as unknown[]).find(
+        (
+          value: unknown
+        ): value is Record<string, (...args: unknown[]) => Promise<unknown>> =>
+          typeof value === "object" &&
+          value !== null &&
+          "createInvoice" in value &&
+          typeof value.createInvoice === "function"
+      );
+
+      if (!api) throw new Error("The automation API isn't on the page");
+
+      try {
+        return { value: await api[name](...parameters) };
+      } catch (error) {
+        return {
+          error: error instanceof Error ? error.message : String(error)
+        };
+      }
+    },
+    [method, args] as const
+  );
+}
+
+// Stores an invoice through the on-device API and opens it in the editor.
+export async function createAndOpenInvoice(page: Page, invoice: unknown) {
+  const created = await callApi(page, "createInvoice", invoice);
+
+  if ("error" in created) throw new Error(created.error);
+
+  const opened = await callApi(page, "openInvoice", created.value);
+
+  if ("error" in opened) throw new Error(opened.error);
+
+  return String(created.value);
+}

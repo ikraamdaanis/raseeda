@@ -325,6 +325,10 @@ export type InvoiceSummaryRow = {
   value: string;
   percentage?: number;
   note?: string;
+  // The amount paid as a figure of its own, written as a total is
+  // ("$500.00 USD"), under the row's plain label: a layout's amount line says the date paid beside
+  // it, so the row's "(20 Dec 2026)" would be a second date (issue #288).
+  figure?: { label: string; value: string };
   isVisible: boolean;
   isTotal: boolean;
 };

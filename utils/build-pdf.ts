@@ -1,29 +1,99 @@
 import { getImageBlob } from "~/db";
 import type { Invoice } from "~/types";
+import { readJpegOrientation, sniffImageFormat } from "~/utils/image-format";
 import { isDirectImageUrl } from "~/utils/is-direct-image-url";
 
+// A re-encoded photo's quality: high enough that a logo's edges stay clean.
+const JPEG_QUALITY = 0.92;
+
+// Enough of a file to tell its format and, for a JPEG, read the orientation
+// in its Exif segment, which comes before the picture.
+const HEAD_LENGTH = 256 * 1024;
+
 // react-pdf can only decode PNG and JPEG. Any other image format the uploader
-// accepts (WebP, GIF, ...) is silently dropped from the PDF, so re-encode it as
-// PNG first.
+// accepts (WebP, GIF, ...) is silently dropped from the PDF, so it's
+// re-encoded as PNG first, which keeps its transparency. The format is read
+// from the image's bytes: its type is only what its file name claimed.
+// react-pdf also draws a JPEG's pixels as they're stored, so a photo a phone
+// stored sideways (issue #294) is drawn again the way the browser shows it.
 async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
-  if (blob.type === "image/png" || blob.type === "image/jpeg") return blob;
+  const head = new Uint8Array(await blob.slice(0, HEAD_LENGTH).arrayBuffer());
+  const format = sniffImageFormat(head);
 
-  const bitmap = await createImageBitmap(blob);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  if (format === "png") return blob;
+  if (format === "jpeg" && readJpegOrientation(head) === 1) return blob;
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(pngBlob => {
-      if (pngBlob) {
-        resolve(pngBlob);
-      } else {
-        reject(new Error("Failed to convert the image to PNG"));
-      }
-    }, "image/png");
-  });
+  try {
+    return await encodeImage(
+      blob,
+      format === "jpeg" ? "image/jpeg" : "image/png"
+    );
+  } catch {
+    // What the browser can't draw prints as no image, as it shows in the
+    // editor, rather than failing the whole PDF.
+    return blob;
+  }
+}
+
+// The longest side of a re-encoded image, in pixels. The logo prints 96pt
+// square, cropped to fill it, and the signature in a box 5cm wide: at 300
+// dots to the inch that is 400 pixels for the logo's shorter side and 591
+// for the signature's width, so this keeps a logo five times as wide as it
+// is tall sharp in print. It also keeps the canvas (4.2 megapixels at most)
+// well inside what a phone allows: iOS Safari gives a blank canvas past 16.7
+// megapixels, which a phone's own photos exceed.
+const MAX_IMAGE_SIDE = 2048;
+
+// The image as the browser draws it, no larger than print needs, encoded
+// again. It's decoded as an <img>, which browsers have long turned by its
+// Exif orientation (CSS `image-orientation: from-image`, the default) and
+// draw that way on a canvas. createImageBitmap's turning of a blob is newer
+// (its `from-image` came in Safari 16 and Firefox 111) and Safari 15 got it
+// wrong.
+async function encodeImage(blob: Blob, type: string): Promise<Blob> {
+  const url = URL.createObjectURL(blob);
+
+  try {
+    const image = new Image();
+
+    image.src = url;
+    await image.decode();
+
+    const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+
+    if (longestSide === 0) throw new Error("The image has no size");
+
+    const scale = Math.min(1, MAX_IMAGE_SIDE / longestSide);
+    const canvas = document.createElement("canvas");
+
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+    const context = canvas.getContext("2d");
+
+    // With no context nothing is drawn, and the canvas would encode as a
+    // blank picture.
+    if (!context) throw new Error("The browser gave no canvas to draw on");
+
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        encoded => {
+          if (encoded) {
+            resolve(encoded);
+          } else {
+            reject(new Error("Failed to convert the image"));
+          }
+        },
+        type,
+        JPEG_QUALITY
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 // The PDF engine is most of the editor's code, so it stays out of the

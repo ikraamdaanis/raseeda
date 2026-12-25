@@ -169,6 +169,69 @@ test("the command palette finds a saved document by its type", async ({
   await expect(beta.getByText("Receipt", { exact: true })).toBeVisible();
 });
 
+test("the command palette's arrows step through documents of the same name", async ({
+  page
+}) => {
+  await gotoEditorSettled(page);
+  await page.evaluate(async () => {
+    const api: unknown = Reflect.get(window, "raseeda");
+    const createInvoice: unknown = api && Reflect.get(api, "createInvoice");
+
+    if (typeof createInvoice !== "function") throw new Error("No API");
+
+    for (const [seller, documentType] of [
+      ["First", "invoice"],
+      ["Second", "quote"],
+      ["Third", "invoice"],
+      ["Left open", "invoice"]
+    ]) {
+      await createInvoice({
+        documentType,
+        number: "INV-0001",
+        client: { content: "Acme" },
+        seller: { content: seller }
+      });
+    }
+  });
+  await expect(page.getByLabel("From details")).toHaveValue("Left open");
+  await pressShortcut(page, "Mod+k");
+
+  const palette = page.getByRole("dialog", { name: "Quick actions" });
+  const rows = palette.getByRole("option", { name: /^Open INV-0001 · Acme/ });
+  const selected = palette.getByRole("option", { selected: true });
+
+  await palette.getByRole("combobox").fill("Acme");
+  await expect(rows).toHaveCount(3);
+
+  // Other commands that match come first: down to the first document.
+  await expect(async () => {
+    await page.keyboard.press("ArrowDown");
+    await expect(rows.nth(0)).toHaveAttribute("aria-selected", "true", {
+      timeout: 250
+    });
+  }).toPass({ timeout: 10_000 });
+
+  await expect(selected).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(selected).toHaveCount(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(2)).toHaveAttribute("aria-selected", "true");
+  await expect(selected).toHaveCount(1);
+
+  // Back up to the quote, the one row that can be told from the others.
+  for (let presses = 0; presses < 2; presses++) {
+    if ((await selected.textContent())?.includes("Quote")) break;
+
+    await page.keyboard.press("ArrowUp");
+  }
+
+  await expect(selected).toContainText("Quote");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByLabel("From details")).toHaveValue("Second");
+});
+
 test("an all-invoice library shows no document types", async ({ page }) => {
   await gotoEditorReady(page, "Alpha title");
   await nameInvoice(page, "Alpha");
@@ -357,6 +420,31 @@ test("one row's menu after another acts on the row it's on", async ({
   await panel.getByRole("button", { name: "Actions for Charlie" }).click();
   await page.getByRole("menuitem", { name: "Rename…" }).click();
   await expect(rename.getByRole("textbox")).toHaveValue("Charlie");
+});
+
+test("confirming Rename without a change leaves an automatic name automatic", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Kept automatic");
+  await page.getByLabel("To details").fill("Acme");
+  await expect(invoiceNameField(page)).toHaveValue("INV-0001 · Acme");
+
+  const panel = await openLibrary(page);
+  const rename = page.getByRole("dialog", { name: "Rename Invoice" });
+
+  await panel
+    .getByRole("button", { name: "Actions for INV-0001 · Acme" })
+    .click();
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await expect(rename.getByRole("textbox")).toHaveValue("INV-0001 · Acme");
+  await rename.getByRole("textbox").press("Enter");
+
+  await expect(rename).toBeHidden();
+  await expect(page.getByText("Invoice renamed")).toHaveCount(0);
+
+  await page.getByLabel("To details").fill("Globex");
+
+  await expect(invoiceNameField(page)).toHaveValue("INV-0001 · Globex");
 });
 
 test("Cmd/Ctrl+O opens the panel on its documents with focus in its search", async ({

@@ -12,8 +12,9 @@ import {
 import { useDeferredPart } from "~/hooks/use-deferred-part";
 import { useIsPreview } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
+import { usePrintedLanguage } from "~/stores/invoice-selectors";
 import { useInvoiceStore } from "~/stores/invoice-store";
-import type { Invoice } from "~/types";
+import type { Invoice, LabelLanguage } from "~/types";
 import { formatInvoiceDate } from "~/utils/format-invoice-date";
 import {
   readInvoiceDate,
@@ -55,12 +56,17 @@ export function InvoiceDateField({
   style?: CSSProperties;
   allowsRange?: boolean;
   canClear?: boolean;
-  formatValue?: (value: string, dateFormat: Invoice["dateFormat"]) => string;
+  formatValue?: (
+    value: string,
+    dateFormat: Invoice["dateFormat"],
+    language: LabelLanguage
+  ) => string;
   presets?: { label: string; value: string; isSelected: boolean }[];
   triggerClassName?: string;
   onSelect: (isoDate: string) => void;
 }) {
   const dateFormat = useInvoiceStore(state => state.dateFormat);
+  const language = usePrintedLanguage();
   const [open, setOpen] = useState(false);
   const [rangeStart, setRangeStart] = useState<Date | null>(null);
   const calendarPart = useDeferredPart(CALENDAR, {
@@ -70,7 +76,7 @@ export function InvoiceDateField({
   const isPreview = useIsPreview();
   const selected = readInvoiceDate(value) ?? undefined;
   const selectedRange = readInvoiceDateRange(value) ?? undefined;
-  const text = value ? formatValue(value, dateFormat) : "";
+  const text = value ? formatValue(value, dateFormat, language) : "";
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
@@ -136,6 +142,7 @@ export function InvoiceDateField({
         {text || placeholder}
       </PopoverTrigger>
       <PopoverContent
+        aria-label={label}
         align="start"
         className="w-auto p-0 max-md:max-h-(--available-height) max-md:overflow-y-auto"
       >

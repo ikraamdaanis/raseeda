@@ -36,6 +36,7 @@ import { useSecondCurrency } from "~/hooks/use-second-currency";
 import { useShownSections } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
 import {
+  useAmountPaid,
   useCurrencyConversionSlice,
   useDocumentType,
   useMoneyFormat,
@@ -115,7 +116,9 @@ export function FormTotals() {
           label: "Second currency",
           onAdd: () => {
             flushSync(secondCurrency.add);
-            document.getElementById(SECOND_CURRENCY_ID)?.focus();
+            document
+              .getElementById(SECOND_CURRENCY_ID)
+              ?.focus({ preventScroll: true });
           }
         }
       ];
@@ -160,7 +163,10 @@ export function FormTotals() {
         </div>
       </RowFigureContext.Provider>
       {secondCurrency.isOn && (
-        <div className="border-border flex flex-col gap-4 border-t pt-5">
+        <div
+          data-form-part="secondCurrency"
+          className="border-border flex flex-col gap-4 border-t pt-5"
+        >
           <CurrencyControls
             part="second"
             classNames={{
@@ -258,6 +264,7 @@ function RowGroup({
 
   return (
     <div
+      data-form-part={section}
       className={cn(
         "flex flex-col gap-3",
         formEnterClassName,
@@ -369,7 +376,7 @@ function RowNote({
   );
 }
 
-function FeesControl({ name }: { row: InvoiceSummaryRow; name: string }) {
+function FeesControl({ name }: { name: string }) {
   const { fees, setFees } = usePricingSlice();
   const money = useMoneyFormat();
 
@@ -392,8 +399,11 @@ function FeesBelow({ row }: { row: InvoiceSummaryRow }) {
   return <RowNote value={row.value} />;
 }
 
-function PaidControl({ name }: { row: InvoiceSummaryRow; name: string }) {
+// At rest the box reads what the row prints, which on a receipt with no
+// amount typed is the total; focused, it holds the amount typed.
+function PaidControl({ name }: { name: string }) {
   const { amountPaid, setAmountPaid } = usePricingSlice();
+  const printedAmount = useAmountPaid();
   const money = useMoneyFormat();
 
   return (
@@ -405,7 +415,7 @@ function PaidControl({ name }: { row: InvoiceSummaryRow; name: string }) {
       money={money}
       decimals={money.decimals}
       min={0}
-      display={formatCurrency(amountPaid, money)}
+      display={formatCurrency(printedAmount, money)}
       showMarker
     />
   );
@@ -427,7 +437,7 @@ function PaidBelow({ row }: { row: InvoiceSummaryRow }) {
       <FormField id={dateId} title="Date paid">
         <InvoiceDateField
           value={paidDate}
-          label="Payment date"
+          label="Date paid"
           placeholder="Pick a date"
           canClear
           triggerClassName={dateTriggerClassName}
@@ -651,6 +661,7 @@ function ExchangeRate() {
 
   return (
     <section
+      data-form-part="exchangeRate"
       aria-labelledby={`${rateId}-heading`}
       className="border-border flex flex-col gap-4 border-t pt-5"
     >

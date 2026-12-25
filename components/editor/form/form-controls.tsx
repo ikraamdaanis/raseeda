@@ -118,6 +118,7 @@ export function FormArea({
     <AreaLabelsContext.Provider value={printedLabels}>
       <section
         data-field-area={area}
+        data-form-part={area}
         aria-labelledby={headingId}
         className={cn(formSectionClassName, formEnterClassName, className)}
       >
@@ -556,7 +557,8 @@ export function FormSwitch({
 
 /**
  * The parts of an area that are switched off, each a button that turns it on
- * where it prints, from `useAddableParts`, and slides the form to it.
+ * where it prints, from `useAddableParts`, and slides the form to it: the
+ * element whose `data-form-part` is the part's id.
  */
 export function FormAddParts({
   parts
@@ -568,7 +570,10 @@ export function FormAddParts({
   return (
     <div className="flex flex-wrap gap-2">
       {parts.map(part => (
-        <FormAddButton key={part.id} onClick={() => addAndReveal(part.onAdd)}>
+        <FormAddButton
+          key={part.id}
+          onClick={() => addAndReveal(part.id, part.onAdd)}
+        >
           {part.label}
         </FormAddButton>
       ))}

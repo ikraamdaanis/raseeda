@@ -110,6 +110,28 @@ test("a removed row comes back, and the table flashes", async ({ page }) => {
   );
 });
 
+// Preview prints the title as text, which can't take focus.
+test("undoing a field Preview prints as text flashes it", async ({ page }) => {
+  await gotoEditorSettled(page);
+  await page.getByLabel("Invoice title").fill("Changed");
+  await page
+    .getByRole("group", { name: "Mode" })
+    .getByRole("button", { name: "Preview" })
+    .click();
+
+  const title = page.locator('[data-paper] [data-field="title"]');
+
+  await expect(title).toHaveText("Changed");
+
+  await pressShortcut(page, UNDO);
+
+  await expect(title).toHaveText("Invoice");
+  await expect(page.locator('[data-field-area="title"]')).toHaveAttribute(
+    "data-history-flash",
+    ""
+  );
+});
+
 test("a part added on the page goes again with undo", async ({ page }) => {
   await gotoEditorReady(page);
 
