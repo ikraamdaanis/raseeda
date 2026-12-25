@@ -333,6 +333,18 @@ describe("data backup/restore", () => {
     expect(await getAllImages()).toHaveLength(1);
   });
 
+  it("says in plain words that a file's image can't be read", async () => {
+    const corrupt = buildImageExport("@@not-base64@@");
+
+    expect(() => parseExportText(JSON.stringify(corrupt))).toThrow(
+      "An image in this file is damaged, so nothing was imported."
+    );
+    await expect(executeImport(corrupt)).rejects.toThrow(
+      "An image in this file is damaged, so nothing was imported."
+    );
+    expect(await getAllImages()).toHaveLength(0);
+  });
+
   it("reports and imports only the images that are actually new", async () => {
     await saveImage(
       "shared",
@@ -385,7 +397,7 @@ describe("data backup/restore", () => {
   });
 
   it("still imports an export made under the app's former name", async () => {
-    const legacy = buildImageExport("data:image/png;base64,AAAA");
+    const legacy = buildImageExport("AAAA");
     legacy.meta = { ...legacy.meta, appName: "billsend" };
 
     const parsed = await parseExportFile(toFile(legacy));

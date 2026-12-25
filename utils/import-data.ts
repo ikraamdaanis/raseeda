@@ -123,7 +123,12 @@ export function parseExportText(text: string): ExportFile {
     throw new Error(`This is not a valid ${APP_NAME} export: ${firstError}`);
   }
 
-  return result.data as unknown as ExportFile;
+  const exportFile = result.data as unknown as ExportFile;
+
+  // Said here, when the file is chosen, rather than once Import is pressed.
+  for (const image of exportFile.images) base64ToArrayBuffer(image.data);
+
+  return exportFile;
 }
 
 export async function analyzeImport(
@@ -181,8 +186,20 @@ function toValidDate(value: string): Date {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+// An image's bytes from the text an export keeps them as. Text that isn't
+// base64 (a file edited by hand, or cut short) is said in plain words rather
+// than with the browser's own error.
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
-  const binary = atob(base64);
+  let binary: string;
+
+  try {
+    binary = atob(base64);
+  } catch {
+    throw new Error(
+      "An image in this file is damaged, so nothing was imported."
+    );
+  }
+
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
