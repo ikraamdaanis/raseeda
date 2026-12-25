@@ -30,8 +30,9 @@ export function useAddableParts(
 
 /**
  * The faint slot where an area's switched-off parts would print, in Edit mode
- * only. One part is named ("+ Logo"); more open a short menu of them ("+
- * Add"). Picking one turns it on in its place; its own × hides it again.
+ * only. One part is named ("+ Logo", read out as "Add logo", with a part's
+ * initials kept: "Add PO number"); more open a short menu of them ("+ Add").
+ * Picking one turns it on in its place; its own × hides it again.
  */
 export function AddPartSlot({
   areaName,
@@ -53,7 +54,7 @@ export function AddPartSlot({
     return (
       <button
         type="button"
-        aria-label={`Add ${onlyPart.label.toLowerCase()}`}
+        aria-label={`Add ${onlyPart.label.replace(/^[A-Z](?=[a-z])/, initial => initial.toLowerCase())}`}
         onClick={onlyPart.onAdd}
         className={cn(slotClassName, className)}
       >

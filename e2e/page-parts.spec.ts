@@ -129,6 +129,27 @@ test("the agent guide names every slot a part is added from", async ({
   }
 });
 
+// A one-part slot is named in a sentence, its part's initials left as they are.
+test("the PO number's slot keeps the capitals of PO", async ({ page }) => {
+  await gotoEditorReady(page);
+
+  // The only detail that's off, so its slot names it.
+  await page.evaluate(async () => {
+    await Reflect.get(window, "raseeda").createInvoice({
+      sections: { poNumber: false, supplyDate: true, servicePeriod: true }
+    });
+  });
+
+  const paper = page.locator("[data-paper]");
+
+  await expect(
+    paper.getByRole("button", { name: "Add PO number", exact: true })
+  ).toBeVisible();
+  await expect(
+    paper.getByRole("button", { name: "Add shipping", exact: true })
+  ).toBeVisible();
+});
+
 test("the logo hides with its × and comes back from its slot", async ({
   page
 }) => {
