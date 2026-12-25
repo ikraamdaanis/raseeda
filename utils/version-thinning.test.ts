@@ -102,7 +102,7 @@ describe("selectVersionsToDelete", () => {
   it("keeps the newest of the days before when a day is busy", () => {
     const versions = versionsAt([
       ...Array.from({ length: 100 }, (_, i) => subSeconds(NOW, i * 20)),
-      ...Array.from({ length: 29 }, (_, i) => subDays(NOW, i + 2))
+      ...Array.from({ length: 28 }, (_, i) => subDays(NOW, i + 2))
     ]);
     const kept = keptOf(versions);
     const older = kept.filter(version => Number(version.id.slice(1)) >= 100);
@@ -130,5 +130,70 @@ describe("selectVersionsToDelete", () => {
     expect(kept.slice(0, 48)).toEqual(
       Array.from({ length: 48 }, (_, i) => `v${i}`)
     );
+  });
+
+  it("keeps a few of the weeks before when a busy day follows months of history (issue #301)", () => {
+    const versions = [
+      ...Array.from({ length: 35 }, (_, i) => ({
+        id: `today${i}`,
+        createdAt: subMinutes(NOW, i)
+      })),
+      ...Array.from({ length: 29 }, (_, i) => ({
+        id: `day${i}`,
+        createdAt: subMinutes(subDays(NOW, i + 1), 5)
+      })),
+      ...Array.from({ length: 16 }, (_, i) => ({
+        id: `week${i}`,
+        createdAt: subDays(NOW, 30 + i * 7)
+      }))
+    ];
+    const kept = keptOf(versions).map(version => version.id);
+
+    expect(kept).toEqual([
+      ...Array.from({ length: 30 }, (_, i) => `today${i}`),
+      ...Array.from({ length: 15 }, (_, i) => `day${i}`),
+      ...Array.from({ length: 5 }, (_, i) => `week${i}`)
+    ]);
+  });
+
+  it("keeps the newest ten safety copies of a day when it made more (issue #301)", () => {
+    const versions = [
+      ...Array.from({ length: 60 }, (_, i) => ({
+        id: `edit${i}`,
+        createdAt: subMinutes(NOW, i),
+        reason: "opened" as const
+      })),
+      ...Array.from({ length: 80 }, (_, i) => ({
+        id: `safety${i}`,
+        createdAt: subMinutes(NOW, 120 + i),
+        reason: "beforeRemoval" as const
+      }))
+    ];
+    const kept = keptOf(versions).map(version => version.id);
+
+    expect(kept).toEqual([
+      ...Array.from({ length: 40 }, (_, i) => `edit${i}`),
+      ...Array.from({ length: 10 }, (_, i) => `safety${i}`)
+    ]);
+  });
+
+  it("never keeps more than 50, whatever the day was like", () => {
+    const versions = [
+      ...Array.from({ length: 80 }, (_, i) => ({
+        id: `safety${i}`,
+        createdAt: subMinutes(NOW, i),
+        reason: "beforeRestore" as const
+      })),
+      ...Array.from({ length: 28 }, (_, i) => ({
+        id: `day${i}`,
+        createdAt: subDays(NOW, i + 2)
+      }))
+    ];
+    const kept = keptOf(versions).map(version => version.id);
+
+    expect(kept).toEqual([
+      ...Array.from({ length: 30 }, (_, i) => `safety${i}`),
+      ...Array.from({ length: 20 }, (_, i) => `day${i}`)
+    ]);
   });
 });
