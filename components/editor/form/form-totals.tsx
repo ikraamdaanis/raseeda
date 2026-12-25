@@ -36,6 +36,7 @@ import { useSecondCurrency } from "~/hooks/use-second-currency";
 import { useShownSections } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
 import {
+  useAmountPaid,
   useCurrencyConversionSlice,
   useDocumentType,
   useMoneyFormat,
@@ -392,8 +393,11 @@ function FeesBelow({ row }: { row: InvoiceSummaryRow }) {
   return <RowNote value={row.value} />;
 }
 
+// At rest the box reads what the row prints, which on a receipt with no
+// amount typed is the total; focused, it holds the amount typed.
 function PaidControl({ name }: { row: InvoiceSummaryRow; name: string }) {
   const { amountPaid, setAmountPaid } = usePricingSlice();
+  const printedAmount = useAmountPaid();
   const money = useMoneyFormat();
 
   return (
@@ -405,7 +409,7 @@ function PaidControl({ name }: { row: InvoiceSummaryRow; name: string }) {
       money={money}
       decimals={money.decimals}
       min={0}
-      display={formatCurrency(amountPaid, money)}
+      display={formatCurrency(printedAmount, money)}
       showMarker
     />
   );

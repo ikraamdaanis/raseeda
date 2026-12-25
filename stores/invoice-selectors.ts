@@ -242,6 +242,11 @@ export function useCurrencyConversionSlice() {
   );
 }
 
+// The amount paid as it prints: on a receipt with none typed, the total.
+export function useAmountPaid() {
+  return useInvoiceStore(state => calculateInvoiceTotals(state).amountPaid);
+}
+
 // The invoice's grand total, recomputed from the pricing inputs, so a
 // component re-renders only when the total changes, not on every edit.
 export function useInvoiceTotal() {

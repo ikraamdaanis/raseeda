@@ -597,6 +597,28 @@ test("New invoice from the list opens the next invoice at its top", async ({
   );
 });
 
+test("a receipt's Amount paid reads the total until one is typed, as it prints (issue #283)", async ({
+  page
+}) => {
+  await page.goto("/create");
+
+  const form = page.getByRole("form", { name: "Invoice" });
+
+  await form.getByRole("button", { name: /^Type, language and paper/ }).tap();
+  await form.getByLabel("Type", { exact: true }).selectOption("receipt");
+  await form.getByRole("textbox", { name: "Unit Price, item 1" }).fill("500");
+
+  const paid = form
+    .getByRole("region", { name: "Totals" })
+    .getByRole("textbox", { name: "Amount paid", exact: true });
+
+  await expect(paid).toHaveValue("$500.00");
+
+  await paid.fill("200");
+  await paid.blur();
+  await expect(paid).toHaveValue("$200.00");
+});
+
 test("the setup choices sit in the form", async ({ page }) => {
   await page.goto("/create");
 
