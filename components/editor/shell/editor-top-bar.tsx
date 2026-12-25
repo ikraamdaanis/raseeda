@@ -77,8 +77,9 @@ export function EditorTopBar({
 }
 
 // The name is edited where it sits: click it, type, and it's saved on Enter or
-// when you click away; Escape keeps the old name. An empty or unchanged name
-// isn't saved. Naming a new invoice that isn't in the library yet adds it under
+// when you click away; Escape keeps the old name. An Enter or Escape that an
+// input method takes to confirm or drop composed text does neither. An empty
+// or unchanged name isn't saved. Naming a new invoice that isn't in the library yet adds it under
 // that name.
 function InvoiceName() {
   const { renameCurrent, currentDocumentId: documentId } = useInvoiceDocument();
@@ -132,6 +133,7 @@ function InvoiceName() {
         }}
         onChange={event => setDraft({ documentId, text: event.target.value })}
         onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "Enter") event.currentTarget.blur();
 
           if (event.key === "Escape") {

@@ -296,6 +296,34 @@ test("duplicating with the name focused leaves the copy's name automatic", async
   await expect(field).toHaveValue("INV-0002 · Globex");
 });
 
+test("Enter that confirms composed text doesn't save the name", async ({
+  page
+}) => {
+  await gotoEditorReady(page, "Composed name");
+
+  const field = invoiceNameField(page);
+
+  await field.click();
+  await field.fill("請求書");
+  // The Enter an input method takes to confirm what's being composed.
+  await field.evaluate(input =>
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        isComposing: true,
+        bubbles: true
+      })
+    )
+  );
+
+  await expect(field).toBeFocused();
+
+  await field.press("Enter");
+
+  await expect(field).not.toBeFocused();
+  await expect(field).toHaveValue("請求書");
+});
+
 test("Duplicate As makes a quote into an invoice and leaves the quote", async ({
   page
 }) => {
