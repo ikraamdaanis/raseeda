@@ -177,7 +177,7 @@ function TwoColumnParties({ invoice, model }: PartProps) {
 // The seller on the left and the client on the right, each under its label,
 // then the line saying what is owed.
 function SideBySideParties({ invoice, model }: PartProps) {
-  const amountLine = getAmountDueLine(model);
+  const amountLine = getAmountDueLine(model, invoice.documentType);
 
   return (
     <View style={partStyles.sideBySide}>
@@ -244,7 +244,7 @@ function PartiesWithAmount({ invoice, model }: PartProps) {
 // What is owed as a block: the total's label, the figure, then the due date.
 function AmountBlock({ invoice, model }: PartProps) {
   const theme = invoice.theme;
-  const amountDue = getAmountDue(model);
+  const amountDue = getAmountDue(model, invoice.documentType);
 
   if (!amountDue) return null;
 

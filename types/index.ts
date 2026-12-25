@@ -325,6 +325,9 @@ export type InvoiceSummaryRow = {
   value: string;
   percentage?: number;
   note?: string;
+  // The amount paid as a figure of its own, written as a total is
+  // ("$500.00 USD"), for a receipt's amount line.
+  figure?: string;
   isVisible: boolean;
   isTotal: boolean;
 };

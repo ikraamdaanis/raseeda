@@ -359,6 +359,13 @@ function buildSummaryRows(input: {
         conversion,
         convertedAmount: input.converted.amountPaid
       }),
+      figure: formatInvoiceTotal({
+        amount: input.amountPaid,
+        convertedAmount: input.converted.amountPaid,
+        money,
+        currencyCode: input.currencyCode,
+        conversion
+      }),
       isVisible: hasPayment,
       isTotal: false
     },
