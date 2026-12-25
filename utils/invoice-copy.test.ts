@@ -70,6 +70,36 @@ describe("nextInvoiceNumber", () => {
   it("leaves a number with no digits alone", () => {
     expect(nextInvoiceNumber("Draft", ["Draft"])).toBe("Draft");
   });
+
+  it("counts on the number before a year it ends in (issue #280)", () => {
+    expect(nextInvoiceNumber("12/2026", [])).toBe("13/2026");
+    expect(nextInvoiceNumber("FV/12/2026", ["FV/14/2026"])).toBe("FV/15/2026");
+    expect(nextInvoiceNumber("INV-012-2026", [])).toBe("INV-013-2026");
+    expect(nextInvoiceNumber("9.1999", [])).toBe("10.1999");
+    expect(nextInvoiceNumber("7/2026/UK", ["8/2026/UK"])).toBe("9/2026/UK");
+  });
+
+  it("counts on the number before a month and a year (issue #280)", () => {
+    expect(nextInvoiceNumber("12/03/2026", [])).toBe("13/03/2026");
+    expect(nextInvoiceNumber("FV 4/11/2026", ["FV 6/11/2026"])).toBe(
+      "FV 7/11/2026"
+    );
+  });
+
+  it("keeps another year's numbers out of the series (issue #280)", () => {
+    expect(nextInvoiceNumber("3/2026", ["40/2025", "4/2026"])).toBe("5/2026");
+  });
+
+  it("still counts on a last run that isn't a year, or is the only run", () => {
+    expect(nextInvoiceNumber("RE-2026-012", [])).toBe("RE-2026-013");
+    expect(nextInvoiceNumber("2024/007", [])).toBe("2024/008");
+    expect(nextInvoiceNumber("2026-012", [])).toBe("2026-013");
+    expect(nextInvoiceNumber("INV-2026", [])).toBe("INV-2027");
+    expect(nextInvoiceNumber("2026", [])).toBe("2027");
+    expect(nextInvoiceNumber("A12B2026", [])).toBe("A12B2027");
+    expect(nextInvoiceNumber("12/3026", [])).toBe("12/3027");
+    expect(nextInvoiceNumber("5/13/2026", [])).toBe("5/14/2026");
+  });
 });
 
 describe("numberNewDocument", () => {
