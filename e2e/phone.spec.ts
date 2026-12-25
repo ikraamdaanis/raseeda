@@ -338,7 +338,11 @@ for (const layout of [
     const paper = page.locator("[data-paper]");
     const targets = [
       { on: paper.getByRole("img", { name: "Invoice logo" }), area: "logo" },
-      { on: paper.getByText(/^Exchange rate: /), area: "pricing" },
+      {
+        on: paper.getByText(/^Exchange rate: /),
+        area: "pricing",
+        field: "currencyConversion.rate"
+      },
       {
         on: paper.getByRole("img", { name: "Payment QR code" }),
         area: "paymentDetails"
@@ -365,6 +369,13 @@ for (const layout of [
         page.locator(`[data-phone-form] [data-field-area="${target.area}"]`),
         `the ${target.area} part`
       ).toBeInViewport();
+
+      // The exchange rate line opens at the rate, not at the top of Totals.
+      if ("field" in target) {
+        await expect(
+          page.locator(`[data-phone-form] [data-field="${target.field}"]`)
+        ).toBeFocused();
+      }
     }
 
     // A totals label opens at itself, not at the tax rate under it.

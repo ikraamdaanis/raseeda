@@ -89,6 +89,7 @@ export function InvoiceExchangeRate() {
     return (
       <p
         data-field-area="pricing"
+        data-form-part="exchangeRate"
         className="text-paper-foreground mt-3 text-right text-sm"
         style={style}
       >

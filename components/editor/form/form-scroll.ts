@@ -77,11 +77,16 @@ export function addAndReveal(partId: string, add: () => void) {
 
 /**
  * Opens the form at a part the Page tab was tapped on: the field with the same
- * `data-field` path, else the part's first field, else just the part, scrolled
- * into view. Run straight after the form renders, inside the tap, so a phone
- * still brings up its keyboard for the focused field.
+ * `data-field` path, else the first field of the part's section the tap named
+ * (`data-form-part`), else the part's first field, else just the part,
+ * scrolled into view. Run straight after the form renders, inside the tap, so
+ * a phone still brings up its keyboard for the focused field.
  */
-export function focusFormTarget(target: { field?: string; area?: string }) {
+export function focusFormTarget(target: {
+  field?: string;
+  area?: string;
+  part?: string;
+}) {
   const form = getForm();
 
   if (!form) return;
@@ -91,11 +96,18 @@ export function focusFormTarget(target: { field?: string; area?: string }) {
         `[data-field="${CSS.escape(target.field)}"]`
       )
     : null;
-  const area = target.area
+  const part = target.part
     ? form.querySelector<HTMLElement>(
-        `[data-field-area="${CSS.escape(target.area)}"]`
+        `[data-form-part="${CSS.escape(target.part)}"]`
       )
     : null;
+  const area =
+    part ??
+    (target.area
+      ? form.querySelector<HTMLElement>(
+          `[data-field-area="${CSS.escape(target.area)}"]`
+        )
+      : null);
   const focusable =
     field ??
     area?.querySelector<HTMLElement>(

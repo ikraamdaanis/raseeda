@@ -38,11 +38,30 @@ test("a click on a rate's % sign lands in the rate", async ({ page }) => {
   await gotoEditorReady(page);
 
   const rate = page.getByLabel("Tax percentage");
-  const sign = rate.locator("xpath=following-sibling::span");
+  const sign = rate.locator("xpath=following-sibling::label");
 
   await expect(sign).toHaveText("%");
   await sign.click();
   await expect(rate).toBeFocused();
+});
+
+// Its wrapper is one element in both modes, so the box isn't built afresh.
+test("a rate's box is the same one after a look at Preview", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const rate = page.getByLabel("Tax percentage");
+  const mode = page.getByRole("group", { name: "Mode" });
+
+  // A rate, so the row prints and Preview keeps it.
+  await setNumber(rate, "20");
+  await rate.evaluate(input => input.setAttribute("data-kept", ""));
+  await mode.getByRole("button", { name: "Preview" }).click();
+  await expect(rate).toHaveAttribute("readonly");
+  await mode.getByRole("button", { name: "Edit" }).click();
+
+  await expect(rate).toHaveAttribute("data-kept", "");
 });
 
 test("tax prints once a rate is typed, 0% included", async ({ page }) => {
