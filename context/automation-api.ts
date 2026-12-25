@@ -271,6 +271,9 @@ const api = {
     );
     const result = await executeImport(parsed);
 
+    // The open blank, still untouched, moves past the numbers that came in.
+    await documentActions.renumberNewDocument();
+
     return result;
   }
 };

@@ -1279,6 +1279,15 @@ async function renumberUntouched(session: Session) {
   }
 }
 
+// The library gained documents the session didn't make (an import): the open
+// document, when it's a new one nobody has touched, takes its number afresh,
+// since one of them may have the number it was given.
+function renumberNewDocument(): Promise<void> {
+  return enqueue(async () => {
+    if (current) await renumberUntouched(current);
+  });
+}
+
 // Opens the database, sweeps the logos nothing references (nothing in memory
 // can point at one yet), then opens the invoice this tab had open, or the last
 // one opened, or else a blank.
@@ -1398,6 +1407,7 @@ export const documentActions = {
   duplicateCurrent,
   renameCurrent,
   changeDocumentType,
+  renumberNewDocument,
   deleteFromLibrary,
   deleteEverything,
   keepDeletedCopy,

@@ -1132,6 +1132,29 @@ describe("library actions", () => {
     });
   });
 
+  it("renumbers an untouched new invoice once the library gains documents (issue #285)", async () => {
+    const page = await loadPage();
+
+    expect(page.invoice().number).toBe("INV-0001");
+
+    await page.saveInvoice(storedInvoice({ id: "imported" }));
+    await page.renumberNewDocument();
+
+    expect(page.invoice().number).toBe("INV-0002");
+    expect(page.history.useInvoiceHistory.getState().canUndo).toBe(false);
+
+    page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
+    await page.saveInvoice(
+      storedInvoice({
+        id: "later",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "INV-0002" }
+      })
+    );
+    await page.renumberNewDocument();
+
+    expect(page.invoice().number).toBe("INV-0002");
+  });
+
   it("gives a blank's number back when its type is changed back (issue #279)", async () => {
     const page = await loadPage();
 
