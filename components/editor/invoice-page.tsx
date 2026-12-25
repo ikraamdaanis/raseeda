@@ -147,11 +147,11 @@ function TwoColumnParties() {
       className="mt-2 flex justify-between"
       style={{ gap: DETAILS_COLUMN_GAP * PX_PER_PT }}
     >
-      <div className="flex flex-1 flex-col gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <InvoiceClientDetails />
         <InvoiceShipping />
       </div>
-      <div className="flex flex-1 flex-col items-start">
+      <div className="flex min-w-0 flex-1 flex-col items-start">
         <InvoiceDetails />
       </div>
     </div>
@@ -167,10 +167,10 @@ function SideBySideParties() {
         className="mt-6 flex justify-between"
         style={{ gap: DETAILS_COLUMN_GAP * PX_PER_PT }}
       >
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <InvoiceSellerDetails />
         </div>
-        <div className="flex flex-1 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           <InvoiceClientDetails />
           <InvoiceShipping />
         </div>

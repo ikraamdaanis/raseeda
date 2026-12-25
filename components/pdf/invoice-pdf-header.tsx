@@ -115,7 +115,6 @@ export function InvoicePdfParty({
         style={pdfRoleStyle(theme, "sectionContent", {
           lineHeight: PDF_ROW_LINE_HEIGHT
         })}
-        wholeWords
       />
     </View>
   );

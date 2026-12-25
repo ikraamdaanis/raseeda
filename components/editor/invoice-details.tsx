@@ -345,6 +345,7 @@ function DetailRow({
           data-field={row.id}
           value={row.value}
           onChange={setValue}
+          wrapsInPreview
           className="leading-paper-row h-[unset]! w-full py-0"
           style={valueStyle}
           placeholder={placeholders.value}

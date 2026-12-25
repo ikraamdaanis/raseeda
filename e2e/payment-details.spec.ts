@@ -53,7 +53,10 @@ test("Preview shows only the ways to pay that have a detail", async ({
     .getByRole("button", { name: "Preview" })
     .click();
 
-  await expect(page.getByLabel("Venmo detail")).toHaveValue("@jane-designs");
+  // Preview prints a detail as text, wrapped as the PDF wraps it.
+  await expect(page.locator('[data-paper] [data-field$=".detail"]')).toHaveText(
+    ["@jane-designs"]
+  );
   await expect(page.getByLabel("Zelle detail")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Add a way to pay" })

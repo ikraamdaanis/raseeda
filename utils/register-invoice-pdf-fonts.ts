@@ -43,6 +43,7 @@ import schibsted400 from "~/styles/pdf-fonts/schibsted-grotesk-400.woff?url";
 import schibsted500 from "~/styles/pdf-fonts/schibsted-grotesk-500.woff?url";
 import schibsted600 from "~/styles/pdf-fonts/schibsted-grotesk-600.woff?url";
 import schibsted700 from "~/styles/pdf-fonts/schibsted-grotesk-700.woff?url";
+import { breakWhereThePageDoes } from "~/utils/pdf-line-breaks";
 
 interface PdfFontWeight {
   src: string;
@@ -120,8 +121,13 @@ export const PDF_FONT_FAMILIES: PdfFontFamily[] = [
 
 let registered = false;
 
-/** Register all invoice fonts for PDF export. Safe to call multiple times. */
+/**
+ * Register all invoice fonts for PDF export, and how their text breaks into
+ * lines. Safe to call multiple times.
+ */
 export function registerInvoicePdfFonts() {
+  Font.registerHyphenationCallback(breakWhereThePageDoes);
+
   if (typeof window === "undefined" || registered) {
     return;
   }

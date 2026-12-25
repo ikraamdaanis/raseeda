@@ -1,6 +1,5 @@
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
-import { keepWordsWhole } from "~/components/pdf/invoice-pdf-text";
 import type {
   CurrencyConversion,
   Invoice,
@@ -229,10 +228,7 @@ export function InvoicePdfItemsTable({
             style={isLastItem ? styles.tableLastRow : styles.tableRow}
           >
             <View style={[styles.tableCell, descriptionWidth]}>
-              <Text
-                style={pdfRoleStyle(theme, "tableRowLeft")}
-                hyphenationCallback={keepWordsWhole}
-              >
+              <Text style={pdfRoleStyle(theme, "tableRowLeft")}>
                 {row.description}
               </Text>
             </View>
