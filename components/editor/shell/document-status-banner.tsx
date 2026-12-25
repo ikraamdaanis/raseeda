@@ -140,14 +140,19 @@ function nameCharacters(characters: string[]) {
   return more > 0 ? `${named} and ${more} more` : named;
 }
 
+function nameFonts(fonts: InvoiceFont[]) {
+  return fonts.map(fontName).join(" and ");
+}
+
 function fontName(font: InvoiceFont) {
   return INVOICE_FONTS.find(definition => definition.id === font)?.name ?? font;
 }
 
-// The PDF has no font fallback, so a character the invoice's font has no
-// glyph for prints as junk, though the page shows it in a system font. This
-// names them once, with the fonts that print them a click away, and sets
-// apart those no invoice font has (emoji, scripts none covers).
+// A character the invoice's font has no glyph for prints in another invoice
+// font (issue #318), and the page shows it in a system font. This names them
+// once, with the font the PDF uses and the fonts that print the whole
+// invoice a click away, and sets apart those no invoice font has (emoji,
+// scripts none covers).
 function FontCoverageNote() {
   const gaps = useFontCoverageGaps();
   const { theme, selectFont } = useStyleChoices();
@@ -160,10 +165,10 @@ function FontCoverageNote() {
     <Banner tone="warning">
       {gaps.characters.length > 0 && (
         <>
-          {`${fontName(theme.font)} can’t print ${nameCharacters(gaps.characters)}, so the PDF would show them wrong.`}{" "}
+          {`${fontName(theme.font)} can’t print ${nameCharacters(gaps.characters)}, so the PDF sets them in ${nameFonts(gaps.fallbacks)}.`}{" "}
           {fonts.length > 0 && (
             <>
-              Switch to{" "}
+              For one font throughout, switch to{" "}
               {fonts.map((font, index) => (
                 <Fragment key={font}>
                   {index > 0 && (index === fonts.length - 1 ? " or " : ", ")}

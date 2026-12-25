@@ -12,6 +12,7 @@ import type {
 } from "~/types";
 import { layoutColumns } from "~/utils/layout-columns";
 import { measurePdfText } from "~/utils/measure-pdf-text";
+import { withFallbackFonts } from "~/utils/pdf-fallback-fonts";
 import { breakBeforeCurrency } from "~/utils/pdf-money-breaks";
 import {
   PDF_PAGE_PADDING,
@@ -417,7 +418,10 @@ export function InvoicePdfItemsTable({
                   textWidth={getColumnTextWidth("unitPrice")}
                 >
                   <Text
-                    style={pdfRoleStyle(theme, "tableRowCenter")}
+                    style={withFallbackFonts(
+                      pdfRoleStyle(theme, "tableRowCenter"),
+                      row.unitPrice
+                    )}
                     hyphenationCallback={breakBeforeCurrency}
                   >
                     {row.unitPrice}
@@ -439,7 +443,10 @@ export function InvoicePdfItemsTable({
                 textWidth={getColumnTextWidth("amount")}
               >
                 <Text
-                  style={pdfRoleStyle(theme, "tableRowRight")}
+                  style={withFallbackFonts(
+                    pdfRoleStyle(theme, "tableRowRight"),
+                    row.amount
+                  )}
                   hyphenationCallback={breakBeforeCurrency}
                 >
                   {row.amount}
@@ -451,7 +458,10 @@ export function InvoicePdfItemsTable({
                   textWidth={getColumnTextWidth("convertedAmount")}
                 >
                   <Text
-                    style={pdfRoleStyle(theme, "tableRowRight")}
+                    style={withFallbackFonts(
+                      pdfRoleStyle(theme, "tableRowRight"),
+                      row.convertedAmount ?? ""
+                    )}
                     hyphenationCallback={breakBeforeCurrency}
                   >
                     {row.convertedAmount}

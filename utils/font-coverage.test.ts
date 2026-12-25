@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { INVOICE_FONTS } from "~/consts/invoice-fonts";
-import { fontHasCharacters, getFontCoverageGaps } from "~/utils/font-coverage";
+import {
+  fontHasCharacters,
+  getFallbackFonts,
+  getFontCoverageGaps
+} from "~/utils/font-coverage";
 
 // Polish, Czech, Turkish, Romanian, Hungarian, German and the Nordic letters.
 const LATIN_EXTENDED =
@@ -49,6 +53,7 @@ describe("getFontCoverageGaps", () => {
     expect(getFontCoverageGaps("schibsted-grotesk", "Αθήνα / Москва")).toEqual({
       characters: ["Α", "θ", "ή", "ν", "α", "М", "о", "с", "к", "в", "а"],
       unprintable: [],
+      fallbacks: ["inter"],
       fonts: ["inter", "ibm-plex-sans", "jetbrains-mono"]
     });
   });
@@ -57,7 +62,34 @@ describe("getFontCoverageGaps", () => {
     expect(getFontCoverageGaps("inter", "株式会社 🚀 Москва")).toEqual({
       characters: [],
       unprintable: ["株", "式", "会", "社", "🚀"],
+      fallbacks: [],
       fonts: []
     });
+  });
+});
+
+describe("getFallbackFonts", () => {
+  it("is empty when the font draws the text", () => {
+    expect(getFallbackFonts("schibsted-grotesk", "Café Zoë")).toEqual([]);
+    expect(getFallbackFonts("inter", "Москва Αθήνα")).toEqual([]);
+  });
+
+  it("keeps to the font's own kind where one of it has the script", () => {
+    expect(getFallbackFonts("schibsted-grotesk", "Москва Αθήνα")).toEqual([
+      "inter"
+    ]);
+    expect(getFallbackFonts("libre-baskerville", "Москва")).toEqual(["lora"]);
+    expect(getFallbackFonts("geist-mono", "Αθήνα")).toEqual(["jetbrains-mono"]);
+  });
+
+  it("adds a font only for what none before it draws", () => {
+    expect(getFallbackFonts("libre-baskerville", "Москва Αθήνα")).toEqual([
+      "lora",
+      "inter"
+    ]);
+  });
+
+  it("is empty for what no invoice font draws", () => {
+    expect(getFallbackFonts("inter", "株式会社 🚀")).toEqual([]);
   });
 });

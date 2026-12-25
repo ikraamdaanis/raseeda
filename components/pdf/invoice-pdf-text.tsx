@@ -2,6 +2,7 @@ import { Text } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
+import { withFallbackFonts } from "~/utils/pdf-fallback-fonts";
 import { breakToFit } from "~/utils/pdf-line-breaks";
 
 // How wide, in points, the column the text sits in is. react-pdf breaks a
@@ -40,7 +41,8 @@ function getOwnWidth(style: Style) {
 }
 
 // The PDF's text. A word wider than its column breaks to fit it, and any
-// other stays whole (`breakToFit`).
+// other stays whole (`breakToFit`). What its font can't draw is set in one
+// that can (`withFallbackFonts`).
 export function PdfText({
   style,
   minPresenceAhead,
@@ -54,7 +56,11 @@ export function PdfText({
 
   return (
     <Text
-      style={style}
+      style={
+        typeof children === "string"
+          ? withFallbackFonts(style, children)
+          : style
+      }
       minPresenceAhead={minPresenceAhead}
       hyphenationCallback={breakToFit(style, columnWidth)}
     >
