@@ -401,7 +401,8 @@ function findField(path: string): HTMLElement | null {
 }
 
 // Puts focus and the caret back in the field a step changed and scrolls it
-// into view. With no field to go to (a switch, a removed row), or when focus
+// into view. With no field to go to (a switch, a removed row), with one that
+// can't take focus, or when focus
 // should stay where it is (a phone's menu, where it would raise the keyboard
 // under the menu), the part of the page that changed flashes instead.
 function showChange(
@@ -414,9 +415,11 @@ function showChange(
   requestAnimationFrame(() => {
     const field = focus && movesFocus ? findField(focus.field) : null;
 
-    if (focus && field) {
-      field.focus({ preventScroll: true });
+    field?.focus({ preventScroll: true });
 
+    // A field printed as text (Preview's title, a payment link) can't take
+    // focus, so its part of the page flashes like any other change.
+    if (focus && field && document.activeElement === field) {
       if (
         (field instanceof HTMLInputElement ||
           field instanceof HTMLTextAreaElement) &&

@@ -21,13 +21,15 @@ export function InvoiceInput({
   // Preview reads like the PDF: no placeholders, no editing highlight.
   const isPreview = useIsPreview();
 
+  // It takes the input's text size classes for their line height, so a field
+  // of a single line is as tall in both modes.
   if (isPreview && wrapsInPreview) {
     return (
       <p
         id={props.id}
         data-field={dataField}
         className={cn(
-          "text-paper-foreground w-full min-w-0 border border-transparent wrap-anywhere",
+          "text-paper-foreground w-full min-w-0 border border-transparent text-base wrap-anywhere md:text-sm",
           className
         )}
         style={props.style}

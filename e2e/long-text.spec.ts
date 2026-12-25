@@ -125,3 +125,62 @@ test("Preview wraps a long title clear of the PAID stamp", async ({ page }) => {
     stampBox?.x ?? 0
   );
 });
+
+// A field Preview prints as text takes the room its input took, so nothing
+// under it moves when the mode changes.
+test("a wrapped field is as tall in Preview as its input", async ({ page }) => {
+  await gotoEditorSettled(page);
+  await page.evaluate(
+    async data => {
+      const api = Reflect.get(window, "raseeda");
+
+      await api.createInvoice(data);
+    },
+    {
+      number: "INV-0043",
+      seller: { content: "Marlow Studio" },
+      items: [{ description: "Design", quantity: 1, unitPrice: 50 }],
+      paymentDetails: {
+        bankName: "Harbour Bank",
+        paymentLink: "https://pay.example.com/inv-0043",
+        methods: [{ id: "m", name: "PayPal", detail: "pay@marlow.example" }]
+      },
+      sections: { paymentDetails: true }
+    }
+  );
+  await expect(page.locator("[data-paper] textarea").first()).toHaveValue(
+    /Marlow Studio/
+  );
+
+  const fields = [
+    "number",
+    "paymentDetails.bankName",
+    "paymentDetails.paymentLink",
+    "paymentDetails.methods.m.detail"
+  ];
+
+  async function heights() {
+    return await page.evaluate(
+      paths =>
+        paths.map(
+          path =>
+            document
+              .querySelector(`[data-paper] [data-field="${path}"]`)
+              ?.getBoundingClientRect().height
+        ),
+      fields
+    );
+  }
+
+  const editing = await heights();
+
+  await page
+    .getByRole("group", { name: "Mode" })
+    .getByRole("button", { name: "Preview" })
+    .click();
+  await expect(
+    page.locator('[data-paper] p[data-field="paymentDetails.bankName"]')
+  ).toHaveText("Harbour Bank");
+
+  expect(await heights()).toEqual(editing);
+});
