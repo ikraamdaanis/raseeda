@@ -1504,11 +1504,10 @@ describe("library actions", () => {
     });
     await settle(3000);
 
-    const today = format(new Date(), "yyyy-MM-dd");
-
+    // The day it was applied on, which the wait may have run past.
     expect(page.invoice()).toMatchObject({
-      invoiceDate: today,
-      dueDate: format(addDays(new Date(), 14), "yyyy-MM-dd"),
+      invoiceDate: format(now, "yyyy-MM-dd"),
+      dueDate: format(addDays(now, 14), "yyyy-MM-dd"),
       amountPaid: 0,
       paidDate: ""
     });
