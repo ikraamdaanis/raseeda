@@ -437,7 +437,7 @@ function PaidBelow({ row }: { row: InvoiceSummaryRow }) {
       <FormField id={dateId} title="Date paid">
         <InvoiceDateField
           value={paidDate}
-          label="Payment date"
+          label="Date paid"
           placeholder="Pick a date"
           canClear
           triggerClassName={dateTriggerClassName}

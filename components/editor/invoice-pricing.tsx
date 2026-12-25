@@ -798,7 +798,7 @@ function PaidDateInput() {
       (
       <InvoiceDateField
         value={paidDate}
-        label="Payment date"
+        label="Date paid"
         placeholder="date paid"
         style={labelStyle}
         canClear

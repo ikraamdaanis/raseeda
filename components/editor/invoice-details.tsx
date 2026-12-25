@@ -328,7 +328,7 @@ function DetailRow({
       {dateValue !== null ? (
         <InvoiceDateField
           value={dateValue}
-          label={row.label || placeholders.label}
+          label={row.label.trim() || placeholders.label}
           placeholder={placeholders.value}
           style={valueStyle}
           allowsRange={row.id === "supplyDate" || row.id === "servicePeriod"}

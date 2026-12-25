@@ -197,7 +197,7 @@ function describeAction(
         area: "pricing"
       };
     case "paidDate":
-      return { label: "Payment date", area: "pricing" };
+      return { label: "Date paid", area: "pricing" };
     case "paymentDetails":
       return {
         label: next.paymentDetails.label.trim() || "Payment details",

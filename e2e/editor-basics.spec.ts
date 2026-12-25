@@ -223,6 +223,27 @@ test("every popover is announced by name", async ({ page }) => {
   ).toBeVisible();
 });
 
+// A label of only spaces prints nothing, so it names nothing either, and the
+// paid date's calendar is named as its field is (issue #315).
+test("a date's calendar has a name whatever its label holds", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+  await page.evaluate(async () => {
+    await Reflect.get(window, "raseeda").createInvoice({
+      labels: { paymentDue: "   " },
+      sections: { amountPaid: true }
+    });
+  });
+
+  await page.getByRole("button", { name: /^Due date, / }).click();
+  await expect(page.getByRole("dialog", { name: "Due date" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^Date paid, / }).click();
+  await expect(page.getByRole("dialog", { name: "Date paid" })).toBeVisible();
+});
+
 test("a banner over a fitted page leaves its zoom alone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await gotoEditorReady(page);
