@@ -69,6 +69,8 @@ export function InvoicePdfPaymentDetails({ invoice }: { invoice: Invoice }) {
   // Labels and values share the body text style, so they read as one block.
   const labelStyle = pdfRoleStyle(theme, "termsContent", styles.fieldLabel);
   const valueStyle = pdfRoleStyle(theme, "termsContent", styles.fieldValue);
+  // A link inside a text is blue unless told its colour.
+  const linkStyle = { ...styles.link, color: valueStyle.color };
   const qrCaption = getPrintedWord("scanToPay", getPrintedLanguage(invoice));
   // What the code beside the rows and a row's label take from its value.
   const besideValueWidth =
@@ -103,7 +105,7 @@ export function InvoicePdfPaymentDetails({ invoice }: { invoice: Invoice }) {
                   <PdfColumn width={rowWidth => rowWidth - besideValueWidth}>
                     <PdfText style={valueStyle}>
                       {row.href ? (
-                        <Link src={row.href} style={styles.link}>
+                        <Link src={row.href} style={linkStyle}>
                           {row.value}
                         </Link>
                       ) : (
