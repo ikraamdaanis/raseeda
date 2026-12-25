@@ -192,6 +192,27 @@ describe("prepareTemplateInvoice", () => {
     expect(invoice.dueDate).toBe("2026-12-02");
   });
 
+  it("restarts a due date that would be past when the issue date can't be read (issue #302)", () => {
+    for (const invoiceDate of ["", "January 2026"]) {
+      const invoice = prepareTemplateInvoice(
+        invoiceWith({ invoiceDate, dueDate: "2026-02-28" }),
+        today
+      );
+
+      expect(invoice.invoiceDate).toBe("2026-11-02");
+      expect(invoice.dueDate).toBe("2026-12-02");
+    }
+  });
+
+  it("keeps a due date in words, or one still to come (issue #302)", () => {
+    for (const dueDate of ["On receipt", "", "2026-11-02", "2027-01-31"]) {
+      expect(
+        prepareTemplateInvoice(invoiceWith({ invoiceDate: "", dueDate }), today)
+          .dueDate
+      ).toBe(dueDate);
+    }
+  });
+
   it("starts with nothing paid", () => {
     const invoice = prepareTemplateInvoice(
       invoiceWith({ amountPaid: 120, paidDate: "2026-01-12" }),
@@ -282,6 +303,25 @@ describe("prepareInvoiceCopy", () => {
     });
 
     expect(copy.dueDate).toBe("");
+  });
+
+  it("restarts a due date that would be past when the issue date can't be read (issue #302)", () => {
+    const copy = prepareInvoiceCopy({
+      invoice: invoiceWith({ invoiceDate: "", dueDate: "2026-02-28" }),
+      documentType: "invoice",
+      library: [],
+      today: new Date(2026, 10, 2)
+    });
+
+    expect(copy.dueDate).toBe("2026-12-02");
+    expect(
+      prepareInvoiceCopy({
+        invoice: invoiceWith({ invoiceDate: "", dueDate: "On receipt" }),
+        documentType: "invoice",
+        library: [],
+        today: new Date(2026, 10, 2)
+      }).dueDate
+    ).toBe("On receipt");
   });
 
   it("makes a quote into an invoice with the same content and invoice labels", () => {

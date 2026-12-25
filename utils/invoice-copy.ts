@@ -252,7 +252,8 @@ export function numberNewDocument({
 // invoice's and a proforma's "Due date") it keeps the original's span from
 // today; otherwise it starts as a new blank of the type would, since a
 // quote's "Valid until" isn't a receipt's "Date paid" or an invoice's terms,
-// and a credit note prints no due date to keep.
+// and a credit note prints no due date to keep. With no span to read, it
+// keeps the due date unless that's a date before the copy's own.
 function copyDueDate({
   invoice,
   documentType,
@@ -277,10 +278,20 @@ function copyDueDate({
   const start = readInvoiceDate(invoice.invoiceDate);
   const end = readInvoiceDate(invoice.dueDate);
 
-  if (!start || !end) return invoice.dueDate;
+  if (start && end) {
+    return (
+      addDaysToIsoDate(invoiceDate, differenceInCalendarDays(end, start)) ??
+      invoice.dueDate
+    );
+  }
+
+  // No span to keep (an issue date that's empty or in words). A due date in
+  // words ("On receipt") or still to come stays, but one already past on the
+  // day the copy is dated restarts as a new blank's would.
+  const isPast = end !== null && format(end, "yyyy-MM-dd") < invoiceDate;
 
   return (
-    addDaysToIsoDate(invoiceDate, differenceInCalendarDays(end, start)) ??
+    (isPast ? addDaysToIsoDate(invoiceDate, after.dueDays) : null) ??
     invoice.dueDate
   );
 }
