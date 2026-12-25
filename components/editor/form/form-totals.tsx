@@ -1,4 +1,3 @@
-import { IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { createContext, useContext, useId } from "react";
 import { flushSync } from "react-dom";
@@ -14,7 +13,6 @@ import {
   FormSwitch,
   formEnterClassName,
   formFieldClassName,
-  formIconButtonClassName,
   formLabelClassName
 } from "~/components/editor/form/form-controls";
 import { useAddableParts } from "~/components/editor/invoice-add-part";
@@ -25,7 +23,6 @@ import {
   CurrencyControls,
   SECOND_CURRENCY_ID
 } from "~/components/editor/invoice-total-currency";
-import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { formatCurrency } from "~/consts/currencies";
@@ -88,8 +85,6 @@ export function FormTotals() {
   const invoice = useSummaryInputs();
   const sections = useShownSections();
   const conversion = useCurrencyConversion();
-  const { currencyConversion, setCurrencyConversion } =
-    useCurrencyConversionSlice();
   const addableParts = useAddableParts("totals");
   const secondCurrency = useSecondCurrency();
   const { labels, setLabels, tax } = usePricingSlice();
@@ -122,17 +117,6 @@ export function FormTotals() {
           }
         }
       ];
-  const rateParts =
-    conversion && !currencyConversion.showRate
-      ? [
-          {
-            id: "exchangeRate",
-            label: "Exchange rate",
-            onAdd: () =>
-              setCurrencyConversion(prev => ({ ...prev, showRate: true }))
-          }
-        ]
-      : [];
 
   return (
     <FormArea
@@ -179,7 +163,7 @@ export function FormTotals() {
         </div>
       )}
       <ExchangeRate />
-      <FormAddParts parts={[...addableParts, ...currencyParts, ...rateParts]} />
+      <FormAddParts parts={[...addableParts, ...currencyParts]} />
     </FormArea>
   );
 }
@@ -639,7 +623,8 @@ function TaxRows({ rows }: { rows: InvoiceSummaryRow[] }) {
 }
 
 // The rate every amount is converted at, once there's a second currency: the
-// rate, whose it is and from when, as the line under the totals prints them.
+// rate, whether its line prints under the totals, and if it does whose rate it
+// is and from when.
 function ExchangeRate() {
   const conversion = useCurrencyConversion();
   const { currencyConversion, numberFormat, setCurrencyConversion } =
@@ -649,7 +634,7 @@ function ExchangeRate() {
   const sourceId = useId();
   const dateId = useId();
 
-  if (!conversion || !currencyConversion.showRate) return null;
+  if (!conversion) return null;
 
   const missing =
     currencyConversion.rate > 0
@@ -665,21 +650,9 @@ function ExchangeRate() {
       aria-labelledby={`${rateId}-heading`}
       className="border-border flex flex-col gap-4 border-t pt-5"
     >
-      <div className="flex min-h-9 items-center gap-3">
-        <h3 id={`${rateId}-heading`} className="flex-1 font-semibold">
-          Exchange rate
-        </h3>
-        <Button
-          variant="ghost"
-          aria-label="Hide exchange rate"
-          onClick={() =>
-            setCurrencyConversion(prev => ({ ...prev, showRate: false }))
-          }
-          className={cn(formIconButtonClassName, "-mr-2")}
-        >
-          <IconX aria-hidden="true" className="size-5" />
-        </Button>
-      </div>
+      <h3 id={`${rateId}-heading`} className="font-semibold">
+        Exchange rate
+      </h3>
       <FormField
         id={rateId}
         title={`${conversion.toCode} per 1 ${conversion.fromCode}`}
@@ -703,35 +676,47 @@ function ExchangeRate() {
           className={cn(formFieldClassName, "tabular-nums")}
         />
       </FormField>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-        <FormField id={sourceId} title="Source">
-          <FormInput
-            id={sourceId}
-            data-field="currencyConversion.source"
-            value={currencyConversion.source}
-            onChange={value =>
-              setCurrencyConversion(prev => ({ ...prev, source: value }))
-            }
-            placeholder="e.g. Central bank"
-          />
-        </FormField>
-        <FormField id={dateId} title="Date">
-          <InvoiceDateField
-            value={currencyConversion.date}
-            label="Exchange rate date"
-            placeholder="Pick a date"
-            canClear
-            triggerClassName={dateTriggerClassName}
-            onSelect={date =>
-              setCurrencyConversion(prev => ({ ...prev, date }))
-            }
-          />
-        </FormField>
-      </div>
-      {missing.length > 0 && (
-        <p className="text-base/6 text-pretty text-amber-700 dark:text-amber-500">
-          {`Add the rate’s ${missing.join(" and ")}: tax invoices that show a converted amount usually have to say whose rate it is and from when.`}
-        </p>
+      <FormSwitch
+        label="Show the rate under the totals"
+        description="Tax invoices usually have to show it."
+        checked={currencyConversion.showRate}
+        onCheckedChange={showRate =>
+          setCurrencyConversion(prev => ({ ...prev, showRate }))
+        }
+      />
+      {currencyConversion.showRate && (
+        <>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+            <FormField id={sourceId} title="Source">
+              <FormInput
+                id={sourceId}
+                data-field="currencyConversion.source"
+                value={currencyConversion.source}
+                onChange={value =>
+                  setCurrencyConversion(prev => ({ ...prev, source: value }))
+                }
+                placeholder="e.g. Central bank"
+              />
+            </FormField>
+            <FormField id={dateId} title="Date">
+              <InvoiceDateField
+                value={currencyConversion.date}
+                label="Exchange rate date"
+                placeholder="Pick a date"
+                canClear
+                triggerClassName={dateTriggerClassName}
+                onSelect={date =>
+                  setCurrencyConversion(prev => ({ ...prev, date }))
+                }
+              />
+            </FormField>
+          </div>
+          {missing.length > 0 && (
+            <p className="text-base/6 text-pretty text-amber-700 dark:text-amber-500">
+              {`Add the rate’s ${missing.join(" and ")}: tax invoices that show a converted amount usually have to say whose rate it is and from when.`}
+            </p>
+          )}
+        </>
       )}
     </section>
   );

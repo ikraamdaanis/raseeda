@@ -1,9 +1,13 @@
 import { IconPlus, IconX } from "@tabler/icons-react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { CustomCurrencyDialog } from "~/components/dialogs/custom-currency-dialog";
-import { inspectorFieldClassName } from "~/components/editor/shell/inspector/inspector-controls";
+import { useExchangeRateField } from "~/components/editor/invoice-exchange-rate";
+import {
+  InspectorSwitch,
+  inspectorFieldClassName
+} from "~/components/editor/shell/inspector/inspector-controls";
 import {
   Popover,
   PopoverContent,
@@ -18,6 +22,7 @@ import {
   normalizeCurrency,
   resolveCurrencyCode
 } from "~/consts/currencies";
+import { useCurrencyConversion } from "~/hooks/use-currency-conversion";
 import { useSecondCurrency } from "~/hooks/use-second-currency";
 import { useIsPreview } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
@@ -199,8 +204,8 @@ function CustomCurrency({
   );
 }
 
-// The currency, then the second one the amounts are also shown in, as the
-// total's popover lists them.
+// The currency, then the second one the amounts are also shown in and its
+// rate, as the total's popover lists them.
 function CurrencyRows({
   onCustom
 }: {
@@ -215,7 +220,55 @@ function CurrencyRows({
       <SecondCurrencyRows
         onCustom={() => onCustom("second")}
         classNames={POPOVER_CLASS_NAMES}
-      />
+      >
+        <ExchangeRateRows />
+      </SecondCurrencyRows>
+    </>
+  );
+}
+
+// The rate the second currency is worked out at, and whether its line prints
+// under the totals: with the line off, this is where the rate is set.
+function ExchangeRateRows() {
+  const conversion = useCurrencyConversion();
+  const { currencyConversion, setCurrencyConversion } =
+    useCurrencyConversionSlice();
+  const { onChange, ...rateInput } = useExchangeRateField();
+  const rateId = useId();
+
+  if (!conversion) return null;
+
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={rateId} className={POPOVER_CLASS_NAMES.label}>
+          {`Rate, ${conversion.toCode} per 1 ${conversion.fromCode}`}
+        </label>
+        <input
+          id={rateId}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          data-field="currencyConversion.rate"
+          {...rateInput}
+          onChange={event => onChange(event.target.value)}
+          className={cn(POPOVER_CLASS_NAMES.field, "tabular-nums")}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <InspectorSwitch
+          label="Show the rate under the totals"
+          checked={currencyConversion.showRate}
+          onCheckedChange={showRate =>
+            setCurrencyConversion(prev => ({ ...prev, showRate }))
+          }
+        />
+        {!currencyConversion.showRate && (
+          <p className="text-muted-foreground text-xs text-pretty">
+            Tax invoices usually have to show it.
+          </p>
+        )}
+      </div>
     </>
   );
 }
@@ -243,14 +296,17 @@ function InvoiceCurrencySelect({
 }
 
 // The second currency every amount is also shown in (never the invoice's): a
-// quiet link until one is added, then its own picker with a way to remove it.
-// Focus follows, to the new picker or back to the link.
+// quiet link until one is added, then its own picker, anything passed to go
+// with it, and a way to remove it. Focus follows, to the new picker or back to
+// the link.
 function SecondCurrencyRows({
   onCustom,
-  classNames
+  classNames,
+  children
 }: {
   onCustom: () => void;
   classNames: { field: string; label: string; action?: string };
+  children?: ReactNode;
 }) {
   const { currency, currencyCode } = useCurrencySlice();
   const { currencyConversion, setSecondCurrency } =
@@ -269,7 +325,7 @@ function SecondCurrencyRows({
   }
 
   return secondCurrency.isOn ? (
-    <div className="flex flex-col gap-1">
+    <div className={cn("flex flex-col", children ? "gap-3" : "gap-1")}>
       <CurrencySelect
         id={SECOND_CURRENCY_ID}
         label="Also show in"
@@ -280,6 +336,7 @@ function SecondCurrencyRows({
         onCustom={onCustom}
         classNames={classNames}
       />
+      {children}
       <button
         type="button"
         onClick={handleRemove}

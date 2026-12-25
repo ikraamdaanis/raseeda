@@ -610,6 +610,36 @@ test("adding a second currency keeps the form on its picker", async ({
   expect(await isInFormView(picker)).toBe(true);
 });
 
+test("the exchange rate is still typed with its line left off the page", async ({
+  page
+}) => {
+  await page.goto("/create");
+
+  const totals = page.getByRole("region", { name: "Totals" });
+
+  await totals
+    .getByRole("button", { name: "Second currency", exact: true })
+    .tap();
+
+  const rate = totals.locator('[data-field="currencyConversion.rate"]');
+  const source = totals.getByRole("textbox", { name: "Source" });
+
+  await expect(source).toBeVisible();
+  await totals
+    .getByRole("switch", { name: "Show the rate under the totals" })
+    .tap();
+  await expect(source).toHaveCount(0);
+
+  await rate.fill("1.5");
+  await rate.blur();
+  await expect(rate).toHaveValue("1.50");
+
+  await showPage(page);
+  await expect(
+    page.locator("[data-paper]").getByText(/^Exchange rate: /)
+  ).toHaveCount(0);
+});
+
 // With a rate per line, tax also adds a rate to every line (issue #309).
 test("adding tax with a rate per line takes the form to the tax row", async ({
   page

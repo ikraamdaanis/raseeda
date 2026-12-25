@@ -65,7 +65,8 @@ export function useExchangeRateField() {
 // The rate under the totals, typed into the line as it prints: "Exchange
 // rate: 1 GBP = 1.2875 USD (Bank of England rate, 30 Oct 2026)". The brackets
 // and comma hug the fields beside them, as they do in print. Its × leaves the
-// line out of print; the totals' slot brings it back.
+// line out of print, as does the note's button; the totals' slot brings it
+// back, and the rate is still set from the total's currency popover.
 export function InvoiceExchangeRate() {
   const conversion = useCurrencyConversion();
   const {
@@ -82,6 +83,10 @@ export function InvoiceExchangeRate() {
     remove: ["align"]
   });
   const rateInput = useExchangeRateField();
+
+  function hideLine() {
+    setCurrencyConversion(prev => ({ ...prev, showRate: false }));
+  }
 
   if (!conversion || !currencyConversion.showRate) return null;
 
@@ -122,12 +127,7 @@ export function InvoiceExchangeRate() {
         className="text-paper-foreground flex flex-wrap items-center justify-end gap-x-1 text-sm"
         style={style}
       >
-        <RemoveSectionButton
-          label="Hide exchange rate"
-          onClick={() =>
-            setCurrencyConversion(prev => ({ ...prev, showRate: false }))
-          }
-        />
+        <RemoveSectionButton label="Hide exchange rate" onClick={hideLine} />
         <span>{`${getPrintedWord("exchangeRate", language)}: 1 ${conversion.fromCode} =`}</span>
         <InvoiceInput
           aria-label={`Exchange rate, ${conversion.toCode} per ${conversion.fromCode}`}
@@ -169,7 +169,14 @@ export function InvoiceExchangeRate() {
       </div>
       {missing.length > 0 && (
         <p className="text-right text-xs text-pretty text-amber-700">
-          {`Add the rate’s ${missing.join(" and ")}: tax invoices that show a converted amount usually have to say whose rate it is and from when.`}
+          {`Add the rate’s ${missing.join(" and ")}: tax invoices that show a converted amount usually have to say whose rate it is and from when.`}{" "}
+          <button
+            type="button"
+            onClick={hideLine}
+            className="focus-visible:ring-ring relative rounded-sm underline underline-offset-2 outline-none hover:text-amber-800 focus-visible:ring-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+          >
+            Hide this line
+          </button>
         </p>
       )}
     </div>
