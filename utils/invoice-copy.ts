@@ -147,6 +147,13 @@ function isSameSeries(number: string, other: string) {
   );
 }
 
+// Whether a number is still in its type's sample series: the sample's
+// prefix and then digits, as "INV-0007" is on an invoice and "QUO-0003" on a
+// quote. A number given another shape ("ACME-0007", "12/2026") isn't.
+export function isInSampleSeries(number: string, documentType: DocumentType) {
+  return isSameSeries(number, DOCUMENT_TYPE_DEFAULTS[documentType].number);
+}
+
 // The number a copy of another type starts with: the next one in the series
 // of the newest document of that type, since each type keeps its own series
 // (a quote's number on an invoice would break the invoices' sequence). A

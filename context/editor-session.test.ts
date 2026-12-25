@@ -1,6 +1,10 @@
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBlankInvoice, invoiceDefault } from "~/stores/invoice-store";
+import {
+  createBlankDocument,
+  createBlankInvoice,
+  invoiceDefault
+} from "~/stores/invoice-store";
 import type { Invoice, InvoiceDocument } from "~/types";
 
 // Spies that outlive the module reset each page load makes.
@@ -1183,7 +1187,7 @@ describe("library actions", () => {
     });
   });
 
-  it("keeps a stored document's number through a type change and back (issue #279)", async () => {
+  it("moves a reopened document's sample-series number with its type (issue #279)", async () => {
     const page = await loadPage();
 
     page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
@@ -1203,7 +1207,7 @@ describe("library actions", () => {
     expect(page.invoice()).toMatchObject({
       documentType: "quote",
       title: "Quote",
-      number: "INV-0001"
+      number: "QUO-0001"
     });
 
     await page.changeDocumentType("invoice");
@@ -1212,6 +1216,111 @@ describe("library actions", () => {
       documentType: "invoice",
       number: "INV-0001"
     });
+
+    await page.changeDocumentType("quote");
+    await page.flushNow();
+    await page.newDocument("quote");
+
+    expect(page.invoice().number).toBe("QUO-0002");
+  });
+
+  it("keeps a reopened document's own-shaped number through a type change (issue #279)", async () => {
+    const page = await loadPage();
+
+    await page.saveInvoice(
+      storedInvoice({
+        id: "own",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "ACME-0007" }
+      })
+    );
+    await page.saveInvoice(
+      storedInvoice({
+        id: "dated",
+        invoiceData: { ...structuredClone(invoiceDefault), number: "12/2026" }
+      })
+    );
+    await page.openInvoice("own");
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "quote",
+      number: "ACME-0007"
+    });
+
+    await page.openInvoice("dated");
+    await page.changeDocumentType("receipt");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "receipt",
+      number: "12/2026"
+    });
+  });
+
+  it("moves a Duplicate As copy's number when its type is changed (issue #279)", async () => {
+    const page = await loadPage();
+
+    await page.saveInvoice(
+      storedInvoice({
+        id: "offer",
+        invoiceData: {
+          ...createBlankDocument("quote"),
+          number: "OFFER-2026-07"
+        }
+      })
+    );
+    page.edit().setClient(client => ({ ...client, content: "Acme Ltd" }));
+    await page.flushNow();
+    await page.duplicateCurrent("quote");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "quote",
+      number: "OFFER-2026-08"
+    });
+
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "invoice",
+      number: "INV-0002"
+    });
+  });
+
+  it("runs type changes made in a row one after the other (issue #279)", async () => {
+    const page = await loadPage();
+    const toQuote = page.changeDocumentType("quote");
+    const toReceipt = page.changeDocumentType("receipt");
+
+    await Promise.all([toQuote, toReceipt]);
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "receipt",
+      number: "REC-0001"
+    });
+  });
+
+  it("forgets a number typed under a type once the typing is undone (issue #279)", async () => {
+    const page = await loadPage();
+
+    await page.changeDocumentType("quote");
+    await vi.advanceTimersByTimeAsync(1000);
+    page.edit().setNumber("Q-9");
+    await vi.advanceTimersByTimeAsync(1000);
+    await page.changeDocumentType("invoice");
+
+    expect(page.invoice().number).toBe("INV-0001");
+
+    page.history.undoInvoiceChange({ movesFocus: false });
+    page.history.undoInvoiceChange({ movesFocus: false });
+    page.history.undoInvoiceChange({ movesFocus: false });
+
+    expect(page.invoice()).toMatchObject({
+      documentType: "invoice",
+      number: "INV-0001"
+    });
+
+    await page.changeDocumentType("quote");
+
+    expect(page.invoice().number).toBe("QUO-0001");
   });
 
   it("keeps a typed number through a type change, and each type's own (issue #279)", async () => {
