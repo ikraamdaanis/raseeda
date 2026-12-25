@@ -198,6 +198,31 @@ test.describe("a first visit's side panels", () => {
   });
 });
 
+// A popover is a dialog to a screen reader, which reads its name as it opens
+// (issue #315).
+test("every popover is announced by name", async ({ page }) => {
+  await gotoEditorReady(page);
+
+  await page.getByRole("button", { name: "Download", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Download" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /change currency$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Currency" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^Due date, / }).click();
+  await expect(page.getByRole("dialog", { name: "Due date" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await documentsPanel(page)
+    .getByRole("button", { name: /^View options/ })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "View options" })
+  ).toBeVisible();
+});
+
 test("a banner over a fitted page leaves its zoom alone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await gotoEditorReady(page);

@@ -88,6 +88,7 @@ export function LibraryViewOptions({
         )}
       </PopoverTrigger>
       <PopoverContent
+        aria-label="View options"
         align="start"
         className="w-64 gap-3 p-3 max-md:w-[min(20rem,calc(100vw-2rem))] max-md:gap-5 max-md:p-4"
       >

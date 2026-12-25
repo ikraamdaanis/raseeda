@@ -89,6 +89,7 @@ export function DownloadPopover() {
         {isNarrow ? <IconDownload aria-hidden="true" /> : "Download"}
       </PopoverTrigger>
       <PopoverContent
+        aria-label="Download"
         align="end"
         className="w-72 gap-3 p-3 max-md:w-[min(20rem,calc(100vw-2rem))] max-md:gap-4 max-md:p-4"
       >

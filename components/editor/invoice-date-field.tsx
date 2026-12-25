@@ -142,6 +142,7 @@ export function InvoiceDateField({
         {text || placeholder}
       </PopoverTrigger>
       <PopoverContent
+        aria-label={label}
         align="start"
         className="w-auto p-0 max-md:max-h-(--available-height) max-md:overflow-y-auto"
       >

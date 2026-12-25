@@ -92,7 +92,7 @@ export function InvoiceTotalCurrency({
         >
           <span data-testid="total-value">{value}</span>
         </PopoverTrigger>
-        <PopoverContent align="end" className="gap-3 p-3">
+        <PopoverContent aria-label="Currency" align="end" className="gap-3 p-3">
           <CurrencyRows onCustom={handleCustom} />
         </PopoverContent>
       </Popover>
