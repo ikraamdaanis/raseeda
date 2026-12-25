@@ -84,4 +84,46 @@ describe("the PDF's totals", () => {
     },
     60_000
   );
+
+  // The rate line has no margin under it as a row has, so the card's foot
+  // closed 4pt under it where the band's box, and the page, leave 9 (issue
+  // #292).
+  it("leaves the card's foot as much room under the rate line as the band's box", async () => {
+    const gapUnderRate = async (layout: InvoiceLayout) => {
+      const { runs, find } = await readTotals({
+        ...invoiceDefault,
+        theme: { ...invoiceDefault.theme, layout },
+        currency: "€",
+        currencyCode: "EUR",
+        items: [
+          { id: "a", description: "Work", quantity: 1, unit: "", unitPrice: 9 }
+        ],
+        currencyConversion: {
+          ...invoiceDefault.currencyConversion,
+          currency: "$",
+          currencyCode: "USD",
+          rate: 1.08,
+          date: "2026-11-26",
+          showRate: true
+        },
+        notes: { label: "Notes", content: "Thank you." },
+        sections: {
+          ...DEFAULT_INVOICE_SECTIONS,
+          currencyConversion: true,
+          notes: true
+        }
+      });
+      const rate = runs.find(run => run.text.startsWith("Exchange rate"));
+
+      if (!rate) throw new Error("The PDF doesn't print the rate line");
+
+      return find("Notes").top - rate.bottom;
+    };
+
+    // The card's border is the one point between them.
+    expect(await gapUnderRate("card")).toBeCloseTo(
+      (await gapUnderRate("band")) + 1,
+      1
+    );
+  }, 60_000);
 });

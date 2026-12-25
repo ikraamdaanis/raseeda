@@ -72,7 +72,8 @@ const styles = StyleSheet.create({
     paddingBottom: 4
   },
   // The editor's box at the PDF's 0.75 scale; the last row's own margin
-  // makes up the rest of the bottom. The rate line has no margin under it.
+  // makes up the rest of the bottom. The rate line has no margin under it,
+  // so a box or a card's foot that ends on it has the whole padding.
   box: {
     alignItems: "flex-end",
     maxWidth: "100%",
@@ -137,7 +138,8 @@ export function InvoicePdfTotals({
               {
                 backgroundColor: invoice.tableSettings.backgroundColor,
                 borderColor: invoice.tableSettings.borderColor
-              }
+              },
+              hasRate ? styles.boxWithRate : {}
             ]
           : styles.totalSection
       }
