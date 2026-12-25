@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { constants, inflateSync } from "node:zlib";
 import { expect, test } from "./fixtures";
 import { gotoEditorReady } from "./helpers";
 
@@ -330,4 +331,67 @@ test("prints a photo as stored when the browser gives no canvas", async ({
     topLeft: "red",
     bottomRight: "blue"
   });
+});
+
+// raseeda put a colour of its own behind the logo, peach in the PDF and grey
+// in the editor, which showed through a logo's transparent corners. And the
+// black that a PNG keeps under its transparent pixels printed as a dark line
+// along the logo's edge.
+test("prints nothing of its own around a logo with transparent corners", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 1024;
+    canvas.height = 1024;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) throw new Error("The browser has no canvas");
+
+    context.fillStyle = "#faf8f3";
+    context.arc(512, 512, 512, 0, Math.PI * 2);
+    context.fill();
+
+    const blob = await new Promise<Blob | null>(resolve =>
+      canvas.toBlob(resolve, "image/png")
+    );
+
+    if (!blob) throw new Error("The browser can't encode a PNG");
+
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(bytes)
+  });
+  await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change logo" })).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)"
+  );
+
+  const pdf = await getPdf(page);
+
+  // The logo is the first image, its colours apart from its alpha.
+  const image = pdf
+    .toString("latin1")
+    .match(/\/Subtype \/Image[^]*?\/ColorSpace \/DeviceRGB[^]*?stream\r?\n/);
+
+  if (image?.index === undefined) throw new Error("The PDF holds no logo");
+
+  const colours = inflateSync(pdf.subarray(image.index + image[0].length), {
+    finishFlush: constants.Z_SYNC_FLUSH
+  });
+
+  // The corner is transparent, and holds the logo's own colour, not black, to
+  // within a canvas's rounding.
+  for (const [index, value] of [0xfa, 0xf8, 0xf3].entries()) {
+    expect(Math.abs(colours[index] - value)).toBeLessThanOrEqual(3);
+  }
 });

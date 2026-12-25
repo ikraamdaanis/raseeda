@@ -45,8 +45,7 @@ const styles = StyleSheet.create({
     width: LOGO_SIZE,
     height: LOGO_SIZE,
     objectFit: "cover",
-    borderRadius: 4,
-    backgroundColor: "#FFF3E8"
+    borderRadius: 4
   },
   logoRight: {
     marginLeft: LOGO_MARGIN
