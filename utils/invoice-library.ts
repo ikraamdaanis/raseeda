@@ -24,6 +24,7 @@ import type {
   SortDirection
 } from "~/types";
 import { calculateInvoiceTotals } from "~/utils/calculate-invoice-totals";
+import { toMatchable } from "~/utils/match-words";
 import { readInvoiceDate } from "~/utils/read-invoice-date";
 
 // Sorting, filtering and grouping for the invoices panel's list, kept pure so
@@ -82,6 +83,31 @@ export function getClientName(document: InvoiceDocument): string {
     .find(Boolean);
 
   return firstLine ?? NO_CLIENT;
+}
+
+// "PEMBEE LTD" and "Pembee Ltd" are one client, matched as client suggestions
+// are (`getContactSuggestions`): without case or accents.
+export function isSameClient(name: string, otherName: string): boolean {
+  return toMatchable(name) === toMatchable(otherName);
+}
+
+// Each client once, by its matchable name, written as its most recently edited
+// invoice has it.
+function getClientLabels(documents: InvoiceDocument[]): Map<string, string> {
+  const newest = new Map<string, { name: string; updated: number }>();
+
+  documents.forEach(document => {
+    const name = getClientName(document);
+    const key = toMatchable(name);
+    const updated = toTime(document.updatedAt) ?? 0;
+    const existing = newest.get(key);
+
+    if (!existing || updated > existing.updated) {
+      newest.set(key, { name, updated });
+    }
+  });
+
+  return new Map([...newest].map(([key, { name }]) => [key, name]));
 }
 
 export function getInvoiceTotal(document: InvoiceDocument): number {
@@ -194,7 +220,8 @@ export function filterInvoices(
     document =>
       matchesSearch(document, query) &&
       inDateRange(getInvoiceDate(document), view.dateRange, now) &&
-      (view.client === null || getClientName(document) === view.client) &&
+      (view.client === null ||
+        isSameClient(getClientName(document), view.client)) &&
       (view.currency === null ||
         normalizeCurrency(document.invoiceData.currency) === view.currency) &&
       (view.documentType === null ||
@@ -286,6 +313,8 @@ export function groupInvoices(
     return documents.length > 0 ? [{ key: "all", label: "", documents }] : [];
   }
 
+  const clientLabels =
+    group === "client" ? getClientLabels(documents) : new Map<string, string>();
   const groups = new Map<
     string,
     { key: string; label: string; documents: InvoiceDocument[] }
@@ -295,12 +324,16 @@ export function groupInvoices(
     const date = getInvoiceDate(document);
     const key =
       group === "client"
-        ? getClientName(document)
+        ? toMatchable(getClientName(document))
         : date
           ? format(date, "yyyy-MM")
           : "no-date";
     const label =
-      group === "client" ? key : date ? format(date, "MMMM yyyy") : "No date";
+      group === "client"
+        ? (clientLabels.get(key) ?? key)
+        : date
+          ? format(date, "MMMM yyyy")
+          : "No date";
     const existing = groups.get(key);
 
     if (existing) existing.documents.push(document);
@@ -312,7 +345,7 @@ export function groupInvoices(
 
 // "No client yet" comes last, after every named client.
 export function listClients(documents: InvoiceDocument[]): string[] {
-  return [...new Set(documents.map(getClientName))].sort(
+  return [...getClientLabels(documents).values()].sort(
     (a, b) =>
       Number(a === NO_CLIENT) - Number(b === NO_CLIENT) ||
       textCollator.compare(a, b)

@@ -227,6 +227,59 @@ describe("invoice library", () => {
   });
 });
 
+describe("a client written in different capitals", () => {
+  const mixed = [
+    makeDocument({
+      id: "old",
+      client: "Pembee Ltd",
+      invoiceDate: "2026-07-01",
+      price: 600
+    }),
+    makeDocument({
+      id: "new",
+      client: "PEMBEE LTD\nBolton",
+      invoiceDate: "2026-10-01",
+      price: 700
+    }),
+    makeDocument({
+      id: "other",
+      client: "Pembee Labs",
+      invoiceDate: "2026-08-01",
+      price: 800
+    })
+  ];
+
+  it("is one group, named as its latest edited invoice has it", () => {
+    for (const direction of ["asc", "desc"] as const) {
+      const groups = groupInvoices(
+        sortInvoices(mixed, "updated", direction),
+        "client"
+      );
+      const group = groups.find(({ label }) => label === "PEMBEE LTD");
+
+      expect(groups).toHaveLength(2);
+      expect(group?.documents.map(({ id }) => id).sort()).toEqual([
+        "new",
+        "old"
+      ]);
+    }
+  });
+
+  it("is listed once and filtered together, in either spelling", () => {
+    expect(listClients(mixed)).toEqual(["Pembee Labs", "PEMBEE LTD"]);
+
+    for (const client of ["Pembee Ltd", "PEMBEE LTD"]) {
+      expect(
+        filterInvoices(mixed, {
+          query: "",
+          view: { ...DEFAULT_LIBRARY_VIEW, client },
+          now: NOW
+        }).map(({ id }) => id)
+      ).toEqual(["old", "new"]);
+    }
+  });
+});
+
 describe("document types in the library", () => {
   const mixed = [
     ...documents,
