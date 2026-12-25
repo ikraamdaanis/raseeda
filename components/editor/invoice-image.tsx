@@ -88,11 +88,11 @@ export function InvoiceImage() {
             aria-describedby={hintId}
             className={cn(
               "rounded-surface focus-visible:ring-ring flex aspect-square h-32 min-w-32 cursor-pointer items-center justify-center overflow-hidden outline-none focus-visible:ring-2",
-              isDragging
-                ? "bg-brand-100 border-brand-500 border-2 border-dashed"
-                : imageUrl
-                  ? "bg-paper-muted"
-                  : "border-paper-border hover:border-paper-muted-foreground hover:bg-paper-muted focus-visible:bg-paper-muted border border-dashed transition-colors"
+              isDragging &&
+                "bg-brand-100 border-brand-500 border-2 border-dashed",
+              !isDragging &&
+                !imageUrl &&
+                "border-paper-border hover:border-paper-muted-foreground hover:bg-paper-muted focus-visible:bg-paper-muted border border-dashed transition-colors"
             )}
           >
             {imageUrl ? (
