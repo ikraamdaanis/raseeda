@@ -19,6 +19,7 @@ import type { InvoiceDocument, InvoiceFont, InvoiceLibraryView } from "~/types";
 import {
   countActiveFilters,
   DEFAULT_LIBRARY_VIEW,
+  isSameClient,
   LIBRARY_DATE_RANGES,
   LIBRARY_GROUPS,
   LIBRARY_SORTS,
@@ -51,7 +52,13 @@ export function LibraryViewOptions({
   const activeFilters = countActiveFilters(view);
   // A filter stays listed after its last invoice changes, so it still shows
   // what it is set to and can be cleared.
-  const clients = withChosen(listClients(invoices), view.client);
+  const listedClients = listClients(invoices);
+  // The chosen client may be stored in other capitals than it's listed in.
+  const chosenClient =
+    listedClients.find(
+      client => view.client !== null && isSameClient(client, view.client)
+    ) ?? view.client;
+  const clients = withChosen(listedClients, chosenClient);
   const currencies = withChosen(listCurrencies(invoices), view.currency);
   const documentTypes = withChosen(
     listDocumentTypes(invoices),
@@ -200,7 +207,7 @@ export function LibraryViewOptions({
         <OptionGroup label="Client" htmlFor="library-client">
           <NativeSelect
             id="library-client"
-            value={view.client ?? ""}
+            value={chosenClient ?? ""}
             onChange={event => update({ client: event.target.value || null })}
             className={fieldClassName}
           >
