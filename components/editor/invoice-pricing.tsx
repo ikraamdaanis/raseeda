@@ -599,21 +599,32 @@ const PERCENTAGE_INPUT_CLASS_NAME =
 
 // A rate's box is only as wide as its digits, so its % sign is part of the
 // target: pointing at the sign highlights the box and a click on it lands in
-// the box. Preview has nothing to edit, so there the sign is plain text.
+// the box. Preview has nothing to edit, so there the sign is plain text and
+// the wrapper no label: a phone's browser gives a label the taps that land
+// near it, which on the read-only page belong to the rows around it (issue
+// #311).
 function PercentageField({ children }: { children: ReactNode }) {
   const isPreview = useIsPreview();
   const theme = useTheme();
   const labelSettings = getRoleSettings(theme, "totalsLabel");
 
+  const sign = (
+    <span style={getTextStyles({ settings: labelSettings })}>%</span>
+  );
+
+  if (isPreview) {
+    return (
+      <span className="flex items-center">
+        {children}
+        {sign}
+      </span>
+    );
+  }
+
   return (
-    <label
-      className={cn(
-        "flex items-center",
-        !isPreview && "group/percentage cursor-text"
-      )}
-    >
+    <label className="group/percentage flex cursor-text items-center">
       {children}
-      <span style={getTextStyles({ settings: labelSettings })}>%</span>
+      {sign}
     </label>
   );
 }

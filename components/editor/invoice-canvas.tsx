@@ -302,11 +302,15 @@ function findTappedPart(
     };
   }
 
-  if (!(target instanceof HTMLElement)) return null;
+  // A code or an icon is drawn in SVG, so not every target is an HTMLElement.
+  if (!(target instanceof Element)) return null;
 
   const area = target.closest<HTMLElement>("[data-field-area]");
 
-  if (!area || area === target) return null;
+  // A part that's one piece (a logo, a line of text) is its own target; a
+  // part's box takes the taps that land between its pieces, which name
+  // nothing.
+  if (!area || (area === target && area.childElementCount > 0)) return null;
 
   return { area: area.dataset.fieldArea };
 }

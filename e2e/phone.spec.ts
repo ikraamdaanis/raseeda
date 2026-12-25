@@ -250,6 +250,135 @@ test("tapping a label on the page focuses its field in the form", async ({
   await expect(toLabel).toBeInViewport();
 });
 
+// A 1x1 transparent PNG.
+const PNG_BYTES = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+  "base64"
+);
+
+// Every part of the page that isn't a field: a logo, the amount line or block
+// some layouts lead with, the exchange rate line and the payment code.
+function invoiceWithEveryPart(layout: string) {
+  return {
+    title: "Invoice",
+    number: "INV-0042",
+    seller: { content: "Marlow Studio" },
+    client: { content: "Fernhill Press" },
+    currency: "€",
+    currencyCode: "EUR",
+    items: [{ description: "Design work", quantity: 10, unitPrice: 80 }],
+    tax: { percentage: 20, exempt: false, note: "", perLine: false },
+    fees: 12,
+    discounts: 10,
+    currencyConversion: {
+      currency: "$",
+      currencyCode: "USD",
+      rate: 1.1,
+      date: "2026-12-20",
+      source: "ECB",
+      showRate: true
+    },
+    paymentDetails: {
+      accountName: "Marlow Studio",
+      iban: "DE89370400440532013000"
+    },
+    sections: {
+      logo: true,
+      discounts: true,
+      tax: true,
+      fees: true,
+      currencyConversion: true,
+      paymentDetails: true,
+      paymentQrCode: true
+    },
+    theme: { layout }
+  };
+}
+
+// Taps the middle of something on the page, as a finger would, wherever the
+// tap lands in the stack of elements there.
+async function tapOnPage(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+
+  const box = await target.boundingBox();
+
+  if (!box) throw new Error("Nothing to tap");
+
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+for (const layout of [
+  "classic",
+  "ledger",
+  "columns",
+  "band",
+  "strip",
+  "card"
+]) {
+  // Issue #311.
+  test(`in ${layout}, tapping a part of the page that isn't a field opens its part of the form`, async ({
+    page
+  }) => {
+    await page.goto("/create");
+    await expect(page.getByRole("form", { name: "Invoice" })).toBeVisible({
+      timeout: 30_000
+    });
+    await page.evaluate(async data => {
+      await Reflect.get(window, "raseeda").createInvoice(data);
+    }, invoiceWithEveryPart(layout));
+    await page.locator('[data-phone-form] input[name="logo"]').setInputFiles({
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: PNG_BYTES
+    });
+    await expect(
+      page.locator("[data-phone-form]").getByRole("img", { name: /logo/i })
+    ).toBeVisible();
+
+    const paper = page.locator("[data-paper]");
+    const targets = [
+      { on: paper.getByRole("img", { name: "Invoice logo" }), area: "logo" },
+      { on: paper.getByText(/^Exchange rate: /), area: "pricing" },
+      {
+        on: paper.getByRole("img", { name: "Payment QR code" }),
+        area: "paymentDetails"
+      },
+      ...(layout === "ledger" || layout === "band" || layout === "strip"
+        ? [
+            {
+              on: paper
+                .locator(
+                  'p[data-field-area="pricing"], [data-field-area="pricing"] > p'
+                )
+                .first(),
+              area: "pricing"
+            }
+          ]
+        : [])
+    ];
+
+    for (const target of targets) {
+      await showPage(page);
+      await tapOnPage(page, target.on);
+
+      await expect(
+        page.locator(`[data-phone-form] [data-field-area="${target.area}"]`),
+        `the ${target.area} part`
+      ).toBeInViewport();
+    }
+
+    // A totals label opens at itself, not at the tax rate under it.
+    for (const label of ["discounts", "tax", "fees"]) {
+      await showPage(page);
+      await tapOnPage(page, paper.locator(`[data-field="labels.${label}"]`));
+
+      await expect(
+        page.locator(`[data-phone-form] [data-field="labels.${label}"]`)
+      ).toBeFocused();
+    }
+  });
+}
+
 test("a totals row is typed in its own box, shown once", async ({ page }) => {
   await page.goto("/create");
 
