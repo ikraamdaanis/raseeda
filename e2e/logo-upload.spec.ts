@@ -78,34 +78,38 @@ test("removing the logo clears it from the preview", async ({ page }) => {
   await expect(page.getByRole("img", { name: "Invoice logo" })).toHaveCount(0);
 });
 
-// A red and blue picture, 60 by 30, drawn and encoded by the browser: red
-// on the left, blue on the right.
-async function encodePicture(page: Page, type: string) {
-  const bytes = await page.evaluate(async imageType => {
-    const canvas = document.createElement("canvas");
+// A red and blue picture, twice as wide as it is tall (60 by 30 unless
+// told), drawn and encoded by the browser: red on the left, blue on the
+// right.
+async function encodePicture(page: Page, type: string, height = 30) {
+  const bytes = await page.evaluate(
+    async ({ imageType, side }) => {
+      const canvas = document.createElement("canvas");
 
-    canvas.width = 60;
-    canvas.height = 30;
+      canvas.width = side * 2;
+      canvas.height = side;
 
-    const context = canvas.getContext("2d");
+      const context = canvas.getContext("2d");
 
-    if (!context) throw new Error("The browser has no canvas");
+      if (!context) throw new Error("The browser has no canvas");
 
-    context.fillStyle = "#ff0000";
-    context.fillRect(0, 0, 30, 30);
-    context.fillStyle = "#0000ff";
-    context.fillRect(30, 0, 30, 30);
+      context.fillStyle = "#ff0000";
+      context.fillRect(0, 0, side, side);
+      context.fillStyle = "#0000ff";
+      context.fillRect(side, 0, side, side);
 
-    const blob = await new Promise<Blob | null>(resolve =>
-      canvas.toBlob(resolve, imageType, 1)
-    );
+      const blob = await new Promise<Blob | null>(resolve =>
+        canvas.toBlob(resolve, imageType, 1)
+      );
 
-    if (!blob || blob.type !== imageType) {
-      throw new Error(`The browser can't encode ${imageType}`);
-    }
+      if (!blob || blob.type !== imageType) {
+        throw new Error(`The browser can't encode ${imageType}`);
+      }
 
-    return Array.from(new Uint8Array(await blob.arrayBuffer()));
-  }, type);
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    },
+    { imageType: type, side: height }
+  );
 
   return Buffer.from(bytes);
 }
@@ -263,3 +267,67 @@ for (const { orientation, printed } of [
     expect(await readPrintedJpeg(page, await getPdf(page))).toEqual(printed);
   });
 }
+
+// A phone's photo is tens of megapixels, more than a phone's browser gives a
+// canvas, which then encodes as a blank picture. Print needs far fewer: the
+// picture is drawn no larger than 2048 pixels on its longer side.
+test("prints a large sideways photo upright, at a size print needs", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const jpeg = await encodePicture(page, "image/jpeg", 2500);
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "photo.jpg",
+    mimeType: "image/jpeg",
+    buffer: withExifOrientation(jpeg, 6)
+  });
+  await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
+
+  expect(await readPrintedJpeg(page, await getPdf(page))).toEqual({
+    width: 1024,
+    height: 2048,
+    topLeft: "red",
+    bottomRight: "blue"
+  });
+});
+
+// A browser out of canvas memory hands back no context. Nothing can be drawn
+// then, so the photo prints as it's stored rather than as a black box.
+test("prints a photo as stored when the browser gives no canvas", async ({
+  page
+}) => {
+  await gotoEditorReady(page);
+
+  const jpeg = await encodePicture(page, "image/jpeg");
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "photo.jpg",
+    mimeType: "image/jpeg",
+    buffer: withExifOrientation(jpeg, 6)
+  });
+  await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
+
+  const pdf = await page.evaluate(async () => {
+    const getContext = Reflect.get(HTMLCanvasElement.prototype, "getContext");
+
+    Reflect.set(HTMLCanvasElement.prototype, "getContext", () => null);
+
+    try {
+      const api = Reflect.get(window, "raseeda");
+      const blob: Blob = await api.getPdf();
+
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    } finally {
+      Reflect.set(HTMLCanvasElement.prototype, "getContext", getContext);
+    }
+  });
+
+  expect(await readPrintedJpeg(page, Buffer.from(pdf))).toEqual({
+    width: 60,
+    height: 30,
+    topLeft: "red",
+    bottomRight: "blue"
+  });
+});

@@ -30,6 +30,13 @@ export function readJpegOrientation(bytes: Uint8Array) {
   // Each segment is a marker (0xFF and its kind) and a length that counts
   // itself. The orientation is in the Exif segment, ahead of the picture.
   while (offset + 4 <= view.byteLength && view.getUint8(offset) === 0xff) {
+    // Any number of 0xFF fill bytes may come before a marker's kind.
+    if (view.getUint8(offset + 1) === 0xff) {
+      offset += 1;
+
+      continue;
+    }
+
     const marker = view.getUint8(offset + 1);
     const length = view.getUint16(offset + 2);
     const start = offset + 4;

@@ -86,6 +86,24 @@ describe("readJpegOrientation", () => {
     expect(readJpegOrientation(jpegWithOrientation(value, "II"))).toBe(value);
   });
 
+  it("reads past fill bytes before a segment's marker", () => {
+    const jpeg = jpegWithOrientation(6, "MM");
+    const exifStart = 8;
+
+    expect(
+      readJpegOrientation(
+        bytes(
+          ...jpeg.subarray(0, 2),
+          0xff,
+          0xff,
+          ...jpeg.subarray(2, exifStart),
+          0xff,
+          ...jpeg.subarray(exifStart)
+        )
+      )
+    ).toBe(6);
+  });
+
   it("takes a JPEG that doesn't say as upright", () => {
     expect(
       readJpegOrientation(bytes(0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xda))

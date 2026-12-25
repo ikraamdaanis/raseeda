@@ -35,29 +35,65 @@ async function toPdfSafeImageBlob(blob: Blob): Promise<Blob> {
   }
 }
 
-// The image as the browser draws it, encoded again. createImageBitmap turns
-// a photo by its Exif orientation unless told otherwise, in every browser.
-async function encodeImage(blob: Blob, type: string): Promise<Blob> {
-  const bitmap = await createImageBitmap(blob);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
-  bitmap.close();
+// The longest side of a re-encoded image, in pixels. The logo prints 96pt
+// square, cropped to fill it, and the signature in a box 5cm wide: at 300
+// dots to the inch that is 400 pixels for the logo's shorter side and 591
+// for the signature's width, so this keeps a logo five times as wide as it
+// is tall sharp in print. It also keeps the canvas (4.2 megapixels at most)
+// well inside what a phone allows: iOS Safari gives a blank canvas past 16.7
+// megapixels, which a phone's own photos exceed.
+const MAX_IMAGE_SIDE = 2048;
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      encoded => {
-        if (encoded) {
-          resolve(encoded);
-        } else {
-          reject(new Error("Failed to convert the image"));
-        }
-      },
-      type,
-      JPEG_QUALITY
-    );
-  });
+// The image as the browser draws it, no larger than print needs, encoded
+// again. It's decoded as an <img>, which browsers have long turned by its
+// Exif orientation (CSS `image-orientation: from-image`, the default) and
+// draw that way on a canvas. createImageBitmap's turning of a blob is newer
+// (its `from-image` came in Safari 16 and Firefox 111) and Safari 15 got it
+// wrong.
+async function encodeImage(blob: Blob, type: string): Promise<Blob> {
+  const url = URL.createObjectURL(blob);
+
+  try {
+    const image = new Image();
+
+    image.src = url;
+    await image.decode();
+
+    const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+
+    if (longestSide === 0) throw new Error("The image has no size");
+
+    const scale = Math.min(1, MAX_IMAGE_SIDE / longestSide);
+    const canvas = document.createElement("canvas");
+
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+    const context = canvas.getContext("2d");
+
+    // With no context nothing is drawn, and the canvas would encode as a
+    // blank picture.
+    if (!context) throw new Error("The browser gave no canvas to draw on");
+
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        encoded => {
+          if (encoded) {
+            resolve(encoded);
+          } else {
+            reject(new Error("Failed to convert the image"));
+          }
+        },
+        type,
+        JPEG_QUALITY
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 // The PDF engine is most of the editor's code, so it stays out of the
