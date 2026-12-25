@@ -17,7 +17,11 @@ exposeAutomationApi();
 const { raseeda } = globalThis as unknown as {
   raseeda: {
     createInvoice: (data: unknown) => Promise<string>;
-    getInvoice: (id: string) => Promise<{
+    getInvoice: (id?: string) => Promise<{
+      number: string;
+      tax: { percentage: number | null; exempt: boolean };
+      items: unknown[];
+      fees: number;
       documentType: string;
       dueDate: string;
       title: string;
@@ -29,6 +33,7 @@ const { raseeda } = globalThis as unknown as {
       theme: { font: string; accent: string };
       sections: Record<string, boolean>;
     }>;
+    openInvoice: (id?: string) => Promise<void>;
     listInvoices: () => Promise<{ id: string; documentType: string }[]>;
   };
 };
@@ -236,5 +241,67 @@ describe("automation API parts given in part", () => {
 
     expect(invoice.theme).toEqual({ ...blank.theme, accent: "#0f766e" });
     expect(invoice.sections).toEqual({ ...blank.sections, notes: true });
+  });
+});
+
+describe("automation API values of the wrong type (issue #287)", () => {
+  beforeEach(async () => {
+    await deleteAllData();
+  });
+
+  it("reads a number given for text as its digits", async () => {
+    const id = await raseeda.createInvoice({ number: 42, title: 2026 });
+
+    expect(await raseeda.getInvoice(id)).toMatchObject({
+      number: "42",
+      title: "2026"
+    });
+  });
+
+  it("gives text that isn't text a new invoice's", async () => {
+    const id = await raseeda.createInvoice({
+      documentType: "quote",
+      number: { series: "A" },
+      title: true
+    });
+
+    expect(await raseeda.getInvoice(id)).toMatchObject({
+      number: "QUO-0001",
+      title: "Quote"
+    });
+  });
+
+  it("gives a part that isn't an object a new invoice's", async () => {
+    const blank = await raseeda.getInvoice(await raseeda.createInvoice({}));
+    const id = await raseeda.createInvoice({
+      tax: "20",
+      seller: "Acme Ltd",
+      theme: 7,
+      items: "Design work"
+    });
+    const invoice = await raseeda.getInvoice(id);
+
+    expect(invoice.tax).toEqual(blank.tax);
+    expect(invoice.seller).toEqual(blank.seller);
+    expect(invoice.theme).toEqual(blank.theme);
+    expect(invoice.items).toHaveLength(blank.items.length);
+  });
+
+  it("still reads a figure given as text", async () => {
+    const id = await raseeda.createInvoice({ fees: "20" });
+
+    expect((await raseeda.getInvoice(id)).fees).toBe(20);
+  });
+
+  it("says there's no such invoice when the id is left out or isn't one", async () => {
+    await expect(raseeda.getInvoice()).rejects.toThrow(
+      'No invoice with the id "undefined"'
+    );
+    await expect(raseeda.openInvoice()).rejects.toThrow(
+      /^No invoice with the id/
+    );
+    await expect(raseeda.getInvoice("missing")).rejects.toThrow(
+      'No invoice with the id "missing"'
+    );
   });
 });

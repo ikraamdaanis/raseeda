@@ -1,4 +1,11 @@
-import { isNil, isPlainObject, mergeWith, omitBy, pick } from "lodash-es";
+import {
+  isNil,
+  isPlainObject,
+  mapValues,
+  mergeWith,
+  omitBy,
+  pick
+} from "lodash-es";
 import { APP_NAME } from "~/consts/app";
 import { normalizeCurrency, resolveCurrencyCode } from "~/consts/currencies";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
@@ -57,10 +64,13 @@ function summarize(document: InvoiceDocument) {
   };
 }
 
-async function requireInvoice(id: string): Promise<InvoiceDocument> {
-  const document = await getInvoice(id);
+// An id left out, or one that isn't text, names no invoice either: the same
+// error, rather than whatever the database makes of it.
+async function requireInvoice(id: unknown): Promise<InvoiceDocument> {
+  const document =
+    typeof id === "string" && id ? await getInvoice(id) : undefined;
 
-  if (!document) throw new Error(`No invoice with the id "${id}"`);
+  if (!document) throw new Error(`No invoice with the id "${String(id)}"`);
 
   return document;
 }
@@ -90,6 +100,29 @@ const OBJECT_PARTS = [
 // into it by position.
 function keepGivenArray(_blankValue: unknown, givenValue: unknown) {
   return Array.isArray(givenValue) ? givenValue : undefined;
+}
+
+// What a script gave for a key, read against a new invoice's value for it,
+// or undefined where it's the wrong kind of value and so counts as left out:
+// text may be given as a number (`number: 42` is "42"), and a part or a list
+// only as one. Left to the stored-data schema, `tax: "20"` would print a
+// "Tax 0%" row and `number: 42` the number "1", its fallbacks for a damaged
+// record. Figures and switches are left to the schema, which reads "20" as 20.
+function readGiven(blankValue: unknown, given: unknown): unknown {
+  if (typeof blankValue === "string") {
+    if (typeof given === "string") return given;
+
+    return typeof given === "number" && Number.isFinite(given)
+      ? String(given)
+      : undefined;
+  }
+
+  if (Array.isArray(blankValue))
+    return Array.isArray(given) ? given : undefined;
+  if (isPlainObject(blankValue))
+    return isPlainObject(given) ? given : undefined;
+
+  return given;
 }
 
 // The invoice named, or the open one (with edits still in the save delay)
@@ -164,6 +197,8 @@ const api = {
   // as text. `language` ("en", "de", "fr", "es", "it", "nl", "pt", "pl") sets
   // every printed label from that language's preset; labels, a title or
   // headings given are laid over it. Left out, the labels are English.
+  // A value of the wrong kind counts as left out, except text given as a
+  // number, which is read as its digits (`readGiven`).
   async createInvoice(data: unknown) {
     stopCounting();
 
@@ -171,8 +206,6 @@ const api = {
       throw new TypeError("Invoice data must be an object");
     }
 
-    // A key given as undefined or null counts as left out.
-    const known = omitBy(pick(data, INVOICE_DATA_KEYS), isNil);
     const documentType = readDocumentType(Reflect.get(data, "documentType"));
     const language = readLabelLanguage(Reflect.get(data, "language"));
     // A blank of the type and language asked for, so a quote left without a
@@ -181,6 +214,14 @@ const api = {
       ...STORED_INVOICE_FORMATS,
       language
     });
+    // A key given as undefined or null counts as left out, and so does a
+    // value of the wrong kind (`readGiven`).
+    const known = omitBy(
+      mapValues(pick(data, INVOICE_DATA_KEYS), (given: unknown, key) =>
+        readGiven(Reflect.get(blank, key), given)
+      ),
+      isNil
+    );
     // An issue date given with no due date moves the due date with it, the
     // type's days after.
     const dueDate =
