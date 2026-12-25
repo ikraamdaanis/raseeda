@@ -388,3 +388,62 @@ for (const layout of ["ledger", "columns", "band", "strip", "card"]) {
     );
   });
 }
+
+// Typing the bank rows is what makes a code printable, so the foot goes from
+// two columns to stacked mid-word. The field being typed in has to live
+// through that (issue #290).
+for (const layout of ["ledger", "band"]) {
+  test(`the ${layout} layout keeps the field being typed in when a payment QR code appears`, async ({
+    page
+  }) => {
+    await openWithPdf(page, {
+      currency: "€",
+      currencyCode: "EUR",
+      items: [{ description: "Work", quantity: 1, unitPrice: 1000 }],
+      sections: { paymentDetails: true, paymentQrCode: true, notes: true },
+      theme: { layout }
+    });
+
+    const paper = page.locator("[data-paper]");
+    const accountName = paper.locator(
+      "[data-field='paymentDetails.accountName']"
+    );
+    const iban = paper.locator("[data-field='paymentDetails.iban']");
+    const code = page.getByRole("img", { name: "Payment QR code" });
+
+    await paper.getByRole("button", { name: "More bank fields" }).click();
+    await expect(
+      paper.getByRole("button", { name: "More bank fields" })
+    ).toHaveCount(0);
+
+    // The code appears on the IBAN's last character.
+    await accountName.click();
+    await accountName.pressSequentially(BANK.accountName);
+    await expect(accountName).toBeFocused();
+    await iban.click();
+
+    for (const character of BANK.iban) {
+      await page.keyboard.type(character);
+      await expect(iban).toBeFocused();
+    }
+
+    await expect(iban).toHaveValue(BANK.iban);
+    await expect(code).toBeVisible();
+
+    // It goes with the account name and is back on the name's first letter.
+    await accountName.fill("");
+    await expect(code).toHaveCount(0);
+    await expect(accountName).toBeFocused();
+
+    for (const character of BANK.accountName) {
+      await page.keyboard.type(character);
+      await expect(accountName).toBeFocused();
+    }
+
+    await expect(accountName).toHaveValue(BANK.accountName);
+    await expect(code).toBeVisible();
+    await expect(
+      paper.getByRole("button", { name: "More bank fields" })
+    ).toHaveCount(0);
+  });
+}

@@ -293,17 +293,17 @@ function StackedFoot() {
 // Payment details on the left, the notes and what follows them on the right.
 // A payment QR code sits beside the bank rows, which half the page can't
 // hold in full (an IBAN is cut short), so with one the foot is stacked
-// (issue #290).
+// (issue #290). Typing a bank row is what makes a code printable, so both
+// arrangements are the same elements and only the classes change: the field
+// being typed in is never taken off the page.
 function TwoColumnFoot() {
   const hasQrCode = useInvoiceStore(
     state => getPrintedSections(state).paymentQrCode
   );
 
-  if (hasQrCode) return <StackedFoot />;
-
   return (
     <div
-      className="grid grid-cols-2 items-start"
+      className={cn(!hasQrCode && "grid grid-cols-2 items-start")}
       style={{ columnGap: DETAILS_COLUMN_GAP * PX_PER_PT }}
     >
       <div className="min-w-0">
