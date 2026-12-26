@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 // Once the editor has loaded, the service worker holds everything a PDF needs,
 // so one can be made with no network (issue #228).
 
+test.use({ serviceWorkers: "allow" });
+
 test.beforeEach(async ({ context }) => {
   // Keeps the tests out of the usage counts.
   await context.route("**/api/event", route => route.abort());

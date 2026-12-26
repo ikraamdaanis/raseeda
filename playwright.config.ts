@@ -22,6 +22,9 @@ export default defineConfig({
   reporter: isCi ? [["html"], ["github"], ["list"]] : [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,
+    // The built site's service worker would answer from its cache what a test
+    // holds back or fails. The offline tests turn it on.
+    serviceWorkers: "block",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure"

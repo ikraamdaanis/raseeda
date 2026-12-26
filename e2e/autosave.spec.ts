@@ -214,6 +214,7 @@ test("switching invoices mid-debounce keeps the edit in its own invoice", async 
   await gotoEditorReady(page, "First title");
   await nameInvoice(page, "First invoice");
   await clickFileMenuItem(page, "New Invoice");
+  await expect(page.getByLabel("Invoice title")).toHaveValue("Invoice");
   await page.getByLabel("Invoice title").fill("Second title");
   await nameInvoice(page, "Second invoice");
 
