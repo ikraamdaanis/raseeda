@@ -86,8 +86,9 @@ function requireReactCompiler(): Plugin {
   };
 }
 
-// Fails the build when the homepage, or the script every page loads, brings in
-// the invoice schema and zod, which only the editor needs (issue #327).
+// Fails the build when any page but the editor, or the script every page loads,
+// brings in the invoice schema and zod, which only the editor needs (issue
+// #327).
 function keepSchemaOffSitePages(): Plugin {
   return {
     name: "keep-schema-off-site-pages",
@@ -101,8 +102,10 @@ function keepSchemaOffSitePages(): Plugin {
         chunks.filter(
           chunk =>
             chunk.isEntry ||
-            chunk.moduleIds.some(id =>
-              id.includes("/components/home/editor-preview.tsx")
+            chunk.moduleIds.some(
+              id =>
+                id.includes("/app/routes/") &&
+                !id.includes("/app/routes/create.tsx")
             )
         )
       );
