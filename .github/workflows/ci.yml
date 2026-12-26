@@ -61,14 +61,14 @@ jobs:
         run: bun run test
 
   e2e:
-    name: E2E (Playwright, ${{ matrix.shard }} of 3)
+    name: E2E (Playwright, ${{ matrix.shard }} of 4)
     # Playwright's WebKit build links against Ubuntu 24.04's libraries (ICU 74),
     # so it won't launch on ubuntu-latest once that moves to 26.04.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -110,7 +110,7 @@ jobs:
       # Builds the site and serves it as Cloudflare does, so the tests load
       # what visitors get and none waits for a cold dev server.
       - name: Run E2E tests
-        run: bunx playwright test --shard=${{ matrix.shard }}/3
+        run: bunx playwright test --shard=${{ matrix.shard }}/4
 
       - name: Upload report
         if: ${{ !cancelled() }}
