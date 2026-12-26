@@ -2,7 +2,7 @@
 # which Node 22 doesn't have.
 FROM node:26-bookworm
 
-# Match CI: Playwright runs one worker with retries, as the e2e job does.
+# Match CI: Playwright builds the site and retries, as the e2e job does.
 # localhost resolves to ::1 first in the container, so without ipv4first the
 # build's prerender server listens on ::1 while its fetches go to 127.0.0.1.
 ENV CI=1
