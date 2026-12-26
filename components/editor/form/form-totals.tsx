@@ -269,25 +269,14 @@ function RowGroup({
 
 /**
  * A row's own box, where its figure would be. An amount reads with its
- * currency at rest; a rate carries its % inside the box. Tapping a
- * right-aligned figure would put the caret before it, so it's selected and
- * typing replaces it.
+ * currency at rest; a rate carries its % inside the box.
  */
 function RowNumberBox({
   suffix,
   ...props
 }: Parameters<typeof FormNumberInput>[0] & { suffix?: string }) {
   return (
-    <div
-      className="relative col-start-2 w-32"
-      onFocus={event => {
-        const input = event.target;
-
-        if (input instanceof HTMLInputElement) {
-          requestAnimationFrame(() => input.select());
-        }
-      }}
-    >
+    <div className="relative col-start-2 w-32">
       <FormNumberInput
         {...props}
         className={cn("text-right", suffix && "pr-8")}
