@@ -1,10 +1,7 @@
 import { IconPhotoUp, IconReplace, IconTrash } from "@tabler/icons-react";
 import type { FileRejection } from "react-dropzone";
 import Dropzone from "react-dropzone";
-import {
-  ContactSuggestion,
-  SuggestionList
-} from "~/components/editor/field-suggestions";
+import { ContactSuggestionList } from "~/components/editor/field-suggestions";
 import {
   FormAddParts,
   FormArea,
@@ -130,15 +127,7 @@ export function FormLogo() {
 
 export function FormSeller() {
   const { seller, setSeller } = useSellerSlice();
-  const {
-    suggestions,
-    isShown,
-    activeIndex,
-    listId,
-    pick,
-    onType,
-    fieldProps
-  } = useSellerSuggestions();
+  const { isShown, listProps, onType, fieldProps } = useSellerSuggestions();
   const title = seller.label.trim() || "From";
 
   return (
@@ -165,19 +154,9 @@ export function FormSeller() {
           placeholder={seller.placeholder}
         />
         {isShown && (
-          <SuggestionList
-            listId={listId}
+          <ContactSuggestionList
+            {...listProps}
             label="Your details from past invoices"
-            suggestions={suggestions}
-            activeIndex={activeIndex}
-            pick={pick}
-            getKey={suggestion => suggestion.name}
-            renderSuggestion={suggestion => (
-              <ContactSuggestion
-                name={suggestion.name}
-                content={suggestion.content}
-              />
-            )}
           />
         )}
       </div>
@@ -188,15 +167,7 @@ export function FormSeller() {
 export function FormClient() {
   const { client, setClient } = useClientSlice();
   const addableParts = useAddableParts("shipping");
-  const {
-    suggestions,
-    isShown,
-    activeIndex,
-    listId,
-    pick,
-    onType,
-    fieldProps
-  } = useClientSuggestions();
+  const { isShown, listProps, onType, fieldProps } = useClientSuggestions();
   const title = client.label.trim() || "To";
 
   return (
@@ -223,19 +194,9 @@ export function FormClient() {
           placeholder={client.placeholder}
         />
         {isShown && (
-          <SuggestionList
-            listId={listId}
+          <ContactSuggestionList
+            {...listProps}
             label="Clients from past invoices"
-            suggestions={suggestions}
-            activeIndex={activeIndex}
-            pick={pick}
-            getKey={suggestion => suggestion.name}
-            renderSuggestion={suggestion => (
-              <ContactSuggestion
-                name={suggestion.name}
-                content={suggestion.content}
-              />
-            )}
           />
         )}
       </div>

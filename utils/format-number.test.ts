@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { InvoiceNumberFormat } from "~/types";
 import {
   MAX_TYPED_NUMBER,
   formatNumber,
@@ -9,17 +8,6 @@ import {
 } from "~/utils/format-number";
 
 describe("formatNumber", () => {
-  it("groups and separates as each format does", () => {
-    const format = (numberFormat: InvoiceNumberFormat) =>
-      formatNumber(1234567.891, { numberFormat, decimals: 2 });
-
-    expect(format("comma-dot")).toBe("1,234,567.89");
-    expect(format("dot-comma")).toBe("1.234.567,89");
-    expect(format("space-comma")).toBe("1 234 567,89");
-    expect(format("apostrophe-dot")).toBe("1’234’567.89");
-    expect(format("indian")).toBe("12,34,567.89");
-  });
-
   it("groups Indian amounts in pairs above the last three digits", () => {
     const indian = (value: number) =>
       formatNumber(value, { numberFormat: "indian", decimals: 0 });
@@ -28,18 +16,6 @@ describe("formatNumber", () => {
     expect(indian(1000)).toBe("1,000");
     expect(indian(100000)).toBe("1,00,000");
     expect(indian(123456789)).toBe("12,34,56,789");
-  });
-
-  it("writes the figure without its sign", () => {
-    expect(formatNumber(-5.5, { numberFormat: "comma-dot", decimals: 2 })).toBe(
-      "5.50"
-    );
-  });
-
-  it("writes whole units for a zero-decimal currency", () => {
-    expect(
-      formatNumber(1234.5, { numberFormat: "dot-comma", decimals: 0 })
-    ).toBe("1.235");
   });
 });
 

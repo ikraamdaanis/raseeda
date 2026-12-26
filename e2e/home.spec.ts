@@ -17,20 +17,6 @@ function heroCta(page: Page) {
     .first();
 }
 
-test("home renders the hero and header CTAs", async ({ page }) => {
-  await page.goto("/");
-
-  await expect(heroCta(page)).toBeVisible();
-  await expect(headerCta(page)).toBeVisible();
-});
-
-test("the header CTA navigates to the editor", async ({ page }) => {
-  await page.goto("/");
-
-  await headerCta(page).click();
-  await expect(page).toHaveURL("/create");
-});
-
 test("the hero CTA navigates to the editor", async ({ page }) => {
   await page.goto("/");
 

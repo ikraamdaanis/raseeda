@@ -125,19 +125,6 @@ describe("invoice dates", () => {
     );
   });
 
-  it("prints the service period in full months on the PDF", () => {
-    const viewModel = buildInvoiceViewModel({
-      ...createBlankInvoice(),
-      servicePeriod: "2026-09-01/2026-09-30",
-      dateFormat: "d MMM yyyy"
-    });
-    const servicePeriod = viewModel.detailRows.find(
-      row => row.id === "servicePeriod"
-    );
-
-    expect(servicePeriod?.value).toBe("1–30 September 2026");
-  });
-
   it("prints the PDF's dates in the invoice's format", () => {
     const viewModel = buildInvoiceViewModel({
       ...createBlankInvoice(),

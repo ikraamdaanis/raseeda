@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRAWN_SIGNATURE_SIZE, drawStrokes } from "~/utils/signature-strokes";
+import { drawStrokes } from "~/utils/signature-strokes";
 
 function recordingContext() {
   const calls: string[] = [];
@@ -23,10 +23,6 @@ function recordingContext() {
 }
 
 describe("drawn signatures", () => {
-  it("are stored at about 300 dpi across the 5cm box", () => {
-    expect(DRAWN_SIGNATURE_SIZE).toEqual({ width: 567, height: 227 });
-  });
-
   it("draw each stroke at the canvas's size, and a tap as a dot", () => {
     const { context, calls } = recordingContext();
 

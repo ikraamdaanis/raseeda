@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { subscribeWithSelector } from "zustand/middleware";
 import type { InvoiceNameSource } from "~/types";
 
 // The open invoice's identity and save state, mirrored from the editor
@@ -51,6 +50,6 @@ const documentDefault: DocumentState = {
   copyReview: null
 };
 
-export const useDocumentStore = create<DocumentState>()(
-  subscribeWithSelector(() => ({ ...documentDefault }))
-);
+export const useDocumentStore = create<DocumentState>()(() => ({
+  ...documentDefault
+}));

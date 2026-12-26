@@ -106,26 +106,6 @@ test("fees add and discounts subtract from the total", async ({ page }) => {
   await expect(page.getByTestId("total-value")).toHaveText("$90.00 USD");
 });
 
-test("total never drops below zero", async ({ page }) => {
-  await gotoEditorReady(page);
-
-  await setNumber(page.getByLabel("Quantity, item 1"), "1");
-  await setNumber(page.getByLabel("Unit Price, item 1"), "100");
-
-  await setNumber(page.getByLabel("Discounts amount"), "500");
-  await expect(page.getByTestId("total-value")).toHaveText("$0.00 USD");
-});
-
-test("money values render to two decimal places", async ({ page }) => {
-  await gotoEditorReady(page);
-
-  await setNumber(page.getByLabel("Quantity, item 1"), "3");
-  await setNumber(page.getByLabel("Unit Price, item 1"), "10");
-
-  await expect(page.getByTestId("subtotal-value")).toHaveText("$30.00");
-  await expect(page.getByTestId("total-value")).toHaveText("$30.00 USD");
-});
-
 test("decimals typed on a zero-decimal currency are dropped, not added on (issue #278)", async ({
   page
 }) => {

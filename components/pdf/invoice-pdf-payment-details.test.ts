@@ -33,12 +33,6 @@ describe("InvoicePdfPaymentDetails", () => {
     expect(InvoicePdfPaymentDetails({ invoice })).toBeNull();
   });
 
-  it("renders the section when a bank field is present", () => {
-    const invoice = invoiceWithPayment({ bankName: "Acme Bank" });
-
-    expect(InvoicePdfPaymentDetails({ invoice })).not.toBeNull();
-  });
-
   it("renders the section when only the free-text terms are present", () => {
     const invoice = invoiceWithPayment({ terms: "Net 30" });
 

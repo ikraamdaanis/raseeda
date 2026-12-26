@@ -15,7 +15,6 @@ import {
   TooltipContent,
   TooltipTrigger
 } from "~/components/ui/tooltip";
-import { formatCurrency } from "~/consts/currencies";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import { TAX_RATE_DECIMALS } from "~/consts/tax";
 import { useCurrencyConversion } from "~/hooks/use-currency-conversion";
@@ -137,9 +136,8 @@ function HideRowButton({
   );
 }
 
-// A currency amount typed straight onto the page. At rest it reads like every
-// other total ("$1,200.00"), or as `display` when the PDF prints something
-// else there (a deduction as "-$50.00"); focused it shows the raw number being
+// A currency amount typed straight onto the page. At rest it reads as the PDF
+// prints it (a deduction as "-$50.00"); focused it shows the raw number being
 // typed, so thousands separators and padded decimals never get in the way.
 function MoneyInput({
   label,
@@ -154,7 +152,7 @@ function MoneyInput({
   // The data-field path, for undo to find the field again.
   field: string;
   amount: number;
-  display?: string;
+  display: string;
   money: MoneyFormat;
   style: CSSProperties;
   onChange: (value: number) => void;
@@ -168,7 +166,7 @@ function MoneyInput({
       money={money}
       decimals={money.decimals}
       min={0}
-      display={display ?? formatCurrency(amount, money)}
+      display={display}
       showMarker
       className="field-sizing-content min-w-20 text-right"
       style={style}
@@ -178,7 +176,7 @@ function MoneyInput({
 }
 
 // What each row is called, for its label's placeholder and aria-label.
-const ROW_NAMES = {
+export const ROW_NAMES = {
   subtotal: "Subtotal",
   discounts: "Discounts",
   fees: "Fees",
@@ -217,12 +215,13 @@ const ROW_INPUTS: Partial<
 };
 
 // The rows that are a section of their own, hidden with their own ×.
-const ROW_SECTIONS: Partial<Record<keyof typeof ROW_NAMES, InvoiceSectionKey>> =
-  {
-    discounts: "discounts",
-    fees: "fees",
-    amountPaid: "amountPaid"
-  };
+export const ROW_SECTIONS: Partial<
+  Record<keyof typeof ROW_NAMES, InvoiceSectionKey>
+> = {
+  discounts: "discounts",
+  fees: "fees",
+  amountPaid: "amountPaid"
+};
 
 // The totals rows: the PDF's summary rows, and while editing every row whose
 // section is on, even at 0. Two columns, as in the PDF: the labels

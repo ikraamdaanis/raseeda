@@ -2,10 +2,8 @@ import {
   AddPartSlot,
   useAddableParts
 } from "~/components/editor/invoice-add-part";
-import { InvoiceLatePayment } from "~/components/editor/invoice-late-payment";
-import { InvoiceNotes } from "~/components/editor/invoice-notes";
 import { InvoiceSignature } from "~/components/editor/invoice-signature";
-import { InvoiceTerms } from "~/components/editor/invoice-terms";
+import { InvoiceTextSection } from "~/components/editor/invoice-text-section";
 import { useShownSections } from "~/hooks/use-shown-sections";
 import { useSectionsSlice } from "~/stores/invoice-selectors";
 
@@ -24,19 +22,17 @@ export function InvoiceFooterSections() {
     <>
       {sections.notes && (
         <div className="mt-6">
-          <InvoiceNotes onRemove={() => setSection("notes", false)} />
+          <InvoiceTextSection field="notes" />
         </div>
       )}
       {sections.terms && (
         <div className="mt-6">
-          <InvoiceTerms onRemove={() => setSection("terms", false)} />
+          <InvoiceTextSection field="terms" />
         </div>
       )}
       {sections.latePayment && (
         <div className="mt-6">
-          <InvoiceLatePayment
-            onRemove={() => setSection("latePayment", false)}
-          />
+          <InvoiceTextSection field="latePayment" />
         </div>
       )}
       {sections.signature && (

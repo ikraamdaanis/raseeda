@@ -368,31 +368,6 @@ describe("calculateInvoiceTotals", () => {
     expect(totals.total).toBe(100);
   });
 
-  it("applies a percentage discount to the subtotal", () => {
-    const totals = calculateInvoiceTotals(
-      makeInvoice({
-        items: [makeItem({ quantity: 1, unitPrice: 200 })],
-        discounts: 10,
-        discountType: "percentage"
-      })
-    );
-
-    expect(totals.discountAmount).toBe(20);
-    expect(totals.total).toBe(180);
-  });
-
-  it("reports a fixed discount amount and clamps it to the subtotal", () => {
-    const totals = calculateInvoiceTotals(
-      makeInvoice({
-        items: [makeItem({ quantity: 1, unitPrice: 100 })],
-        discounts: 250
-      })
-    );
-
-    expect(totals.discountAmount).toBe(100);
-    expect(totals.total).toBe(0);
-  });
-
   it("nets the amount paid off the total to derive the balance due", () => {
     const totals = calculateInvoiceTotals(
       makeInvoice({

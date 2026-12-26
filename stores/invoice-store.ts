@@ -8,7 +8,8 @@ import {
   DEFAULT_INVOICE_DATE_FORMAT,
   DEFAULT_INVOICE_SECTIONS,
   DEFAULT_INVOICE_THEME,
-  DEFAULT_PAYMENT_LABELS,
+  DEFAULT_LABELS,
+  DEFAULT_PAYMENT_DETAILS,
   DEFAULT_TABLE_SETTINGS,
   STORED_INVOICE_FORMATS
 } from "~/schema/invoice";
@@ -88,23 +89,7 @@ export const invoiceDefault: Invoice = {
     }
   ],
   tableSettings: DEFAULT_TABLE_SETTINGS,
-  labels: {
-    invoiceNumber: "Invoice No.",
-    invoiceDate: "Date",
-    paymentDue: "Due date",
-    poNumber: "PO number",
-    servicePeriod: "Service period",
-    supplyDate: "Date of supply",
-    subtotal: "Subtotal",
-    tax: "Tax",
-    fees: "Fees",
-    discounts: "Discounts",
-    total: "Total",
-    amountPaid: "Amount paid",
-    balanceDue: "Balance due",
-    refersTo: "Refers to invoice",
-    paidBy: "Paid by"
-  },
+  labels: DEFAULT_LABELS,
   tax: {
     percentage: null,
     exempt: false,
@@ -133,22 +118,7 @@ export const invoiceDefault: Invoice = {
     image: "",
     caption: ""
   },
-  paymentDetails: {
-    label: "Payment details",
-    labels: DEFAULT_PAYMENT_LABELS,
-    methods: [],
-    bankName: "",
-    accountName: "",
-    accountNumber: "",
-    routingNumber: "",
-    iban: "",
-    bic: "",
-    sortCode: "",
-    paymentLink: "",
-    qrCodeContent: "sepa",
-    upiId: "",
-    terms: ""
-  },
+  paymentDetails: { ...DEFAULT_PAYMENT_DETAILS, methods: [] },
   pdfSettings: {
     backgroundColor: "#ffffff"
   },

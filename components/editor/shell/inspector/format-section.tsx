@@ -20,7 +20,7 @@ import { recordHistoryAction } from "~/stores/invoice-history";
 import {
   useAmountFormatSlice,
   useDetailsSlice,
-  useDocumentTypeSlice,
+  useDocumentType,
   useLabelLanguageSlice,
   useMoneyFormat,
   usePaperSizeSlice,
@@ -149,7 +149,7 @@ function CurrencyPositionRow() {
 // What kind of document it is. Changing it swaps the title and the labels
 // still on the old type's defaults; renamed ones stay as typed.
 function DocumentTypeRow() {
-  const { documentType } = useDocumentTypeSlice();
+  const documentType = useDocumentType();
 
   return (
     <InspectorRow label="Type" htmlFor="inspector-document-type">

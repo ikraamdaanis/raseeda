@@ -6,7 +6,6 @@ import { InvoicePdfItemsTable } from "~/components/pdf/invoice-pdf-items-table";
 import { InvoicePdfPageNumber } from "~/components/pdf/invoice-pdf-page-number";
 import { InvoicePdfPaymentDetails } from "~/components/pdf/invoice-pdf-payment-details";
 import { InvoicePdfSignature } from "~/components/pdf/invoice-pdf-signature";
-import { InvoicePdfTerms } from "~/components/pdf/invoice-pdf-terms";
 import { PdfColumn } from "~/components/pdf/invoice-pdf-text";
 import { InvoicePdfTextSection } from "~/components/pdf/invoice-pdf-text-section";
 import { InvoicePdfTotals } from "~/components/pdf/invoice-pdf-totals";
@@ -208,19 +207,6 @@ describe("a section heading", () => {
     );
 
     expect(heading?.children).toBe("Notes");
-    expect(heading?.minPresenceAhead).toBeGreaterThan(0);
-  });
-
-  it("keeps to the first lines of the terms", () => {
-    const heading = headingOf(
-      InvoicePdfTerms({
-        invoice: {
-          ...invoiceDefault,
-          terms: { ...invoiceDefault.terms, content: "Pay within 30 days." }
-        }
-      })
-    );
-
     expect(heading?.minPresenceAhead).toBeGreaterThan(0);
   });
 

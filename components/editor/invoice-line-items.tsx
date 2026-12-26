@@ -801,14 +801,6 @@ function TableCell({
     settings: getRoleSettings(theme, column.rowRole)
   });
 
-  function handleTextChange(value: string) {
-    const itemField = column.cell.itemField;
-
-    if (column.cell.kind !== "text" || !itemField) return;
-
-    updateItem(index, itemField, value);
-  }
-
   const cellLabel = columnLabel || column.headerPlaceholder;
 
   if (column.cell.kind === "tax" && canEditLineRates) {
@@ -864,10 +856,6 @@ function TableCell({
     );
   }
 
-  const focusId =
-    index === 0 && column.id === "description"
-      ? "invoice-field-table"
-      : undefined;
   const fieldLabel = `${cellLabel}, item ${index + 1}`;
   const dataField = `items.${item.id}.${column.cell.itemField}`;
 
@@ -890,7 +878,6 @@ function TableCell({
           decimals={isPrice ? money.decimals : QUANTITY_DECIMALS}
           display={isPrice ? viewRow.unitPrice : undefined}
           showMarker={isPrice}
-          placeholder={column.cell.placeholder}
           className={column.cell.inputClassName}
           style={rowStyle}
         />
@@ -904,7 +891,6 @@ function TableCell({
     return (
       <div role="cell" className={column.cell.wrapperClassName}>
         <DescriptionCell
-          id={focusId}
           label={fieldLabel}
           item={item}
           index={index}
@@ -918,21 +904,15 @@ function TableCell({
     );
   }
 
-  const inputValue =
-    column.cell.itemField === "description" || column.cell.itemField === "unit"
-      ? item[column.cell.itemField]
-      : "";
-
   return (
     <div role="cell" className={column.cell.wrapperClassName}>
       <InvoiceInput
-        id={focusId}
         aria-label={fieldLabel}
         data-field={dataField}
-        value={inputValue}
+        value={item.unit}
         placeholder={column.cell.placeholder}
-        wrapsInPreview={column.cell.itemField === "unit"}
-        onChange={handleTextChange}
+        wrapsInPreview
+        onChange={value => updateItem(index, "unit", value)}
         className={column.cell.inputClassName}
         style={rowStyle}
       />
@@ -945,7 +925,6 @@ function TableCell({
 // describes. Picking one fills the description, unit and unit price as one
 // undo step and leaves the quantity.
 function DescriptionCell({
-  id,
   label,
   item,
   index,
@@ -955,7 +934,6 @@ function DescriptionCell({
   style,
   updateItem
 }: {
-  id: string | undefined;
   label: string;
   item: InvoiceItem;
   index: number;
@@ -965,20 +943,15 @@ function DescriptionCell({
   style: CSSProperties;
   updateItem: UpdateItem;
 }) {
-  const {
-    suggestions,
-    isShown,
-    activeIndex,
-    listId,
-    pick,
-    onType,
-    fieldProps
-  } = useLineItemSuggestions({ item, index, updateItem });
+  const { isShown, listProps, onType, fieldProps } = useLineItemSuggestions({
+    item,
+    index,
+    updateItem
+  });
 
   return (
     <>
       <InvoiceTextArea
-        id={id}
         aria-label={label}
         {...fieldProps}
         data-field={`items.${item.id}.description`}
@@ -993,11 +966,8 @@ function DescriptionCell({
       />
       {isShown && (
         <SuggestionList
-          listId={listId}
+          {...listProps}
           label="Items from past invoices"
-          suggestions={suggestions}
-          activeIndex={activeIndex}
-          pick={pick}
           getKey={suggestion => suggestion.description}
           renderSuggestion={suggestion => (
             <span className="flex items-baseline gap-3">

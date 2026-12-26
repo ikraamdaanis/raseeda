@@ -20,7 +20,6 @@
     "check-unused": "knip",
     "check-types": "tsc --noEmit",
     "check-types:e2e": "tsc --noEmit -p e2e/tsconfig.json",
-    "preview": "vite preview",
     "render:home": "bun --preload ./scripts/vite-url-imports.ts scripts/render-homepage-invoices.tsx",
     "encode:home": "bun scripts/encode-homepage-avif.ts",
     "subset:preview-fonts": "bun scripts/subset-preview-fonts.ts",

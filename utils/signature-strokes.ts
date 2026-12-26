@@ -12,7 +12,7 @@ const SIGNATURE_INK = "#1a1a1a";
 const CSS_PIXELS_PER_MM = 96 / 25.4;
 
 // The stored PNG's size: three times the signature box's CSS pixels.
-export const DRAWN_SIGNATURE_SIZE = {
+const DRAWN_SIGNATURE_SIZE = {
   width: Math.round(
     SIGNATURE_WIDTH_MM * CSS_PIXELS_PER_MM * DRAWN_SIGNATURE_SCALE
   ),

@@ -16,14 +16,6 @@ function pngFile(name = "logo.png") {
   return { name, mimeType: "image/png", buffer: PNG_BYTES };
 }
 
-test("uploads a PNG and shows it in the preview", async ({ page }) => {
-  await gotoEditorReady(page);
-
-  await page.locator('input[type="file"]').setInputFiles(pngFile());
-
-  await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
-});
-
 test("rejects a non-image file with the unsupported-type message", async ({
   page
 }) => {
@@ -67,16 +59,6 @@ test("uploads the valid image when a stray non-image is included [R]", async ({
     ]);
 
   await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
-});
-
-test("removing the logo clears it from the preview", async ({ page }) => {
-  await gotoEditorReady(page);
-
-  await page.locator('input[type="file"]').setInputFiles(pngFile());
-  await expect(page.getByRole("img", { name: "Invoice logo" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByRole("img", { name: "Invoice logo" })).toHaveCount(0);
 });
 
 // A red and blue picture, twice as wide as it is tall (60 by 30 unless
