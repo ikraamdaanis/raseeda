@@ -8,8 +8,8 @@ import {
   InspectorSwitch,
   ResetColoursButton
 } from "~/components/editor/shell/inspector/inspector-controls";
+import { DEFAULT_TABLE_SETTINGS } from "~/consts/invoice-defaults";
 import { cn } from "~/lib/utils";
-import { DEFAULT_TABLE_SETTINGS } from "~/schema/invoice";
 import { useTableSettingsSlice } from "~/stores/invoice-selectors";
 import type { TableSettings } from "~/types";
 import { getAmountColumnLabel } from "~/utils/table-columns";

@@ -1,7 +1,7 @@
 import {
   DEFAULT_INVOICE_THEME,
   DEFAULT_TABLE_SETTINGS
-} from "~/schema/invoice";
+} from "~/consts/invoice-defaults";
 import type { InvoicePreset } from "~/types";
 
 // The named looks an invoice can take in one step (issue #272), the first of

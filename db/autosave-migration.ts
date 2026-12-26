@@ -1,6 +1,6 @@
 import type { Transaction } from "dexie";
 import { isEqual } from "lodash-es";
-import { STORED_INVOICE_FORMATS } from "~/schema/invoice";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
 import {
   CURRENT_INVOICE_SCHEMA_VERSION,
   migrateInvoiceData

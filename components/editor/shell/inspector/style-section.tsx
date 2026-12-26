@@ -17,6 +17,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from "~/components/ui/dropdown-menu";
+import { DEFAULT_INVOICE_THEME } from "~/consts/invoice-defaults";
 import type { InvoiceFontCategory } from "~/consts/invoice-fonts";
 import {
   FONT_WEIGHT_OPTIONS,
@@ -24,7 +25,6 @@ import {
   INVOICE_FONTS
 } from "~/consts/invoice-fonts";
 import { cn } from "~/lib/utils";
-import { DEFAULT_INVOICE_THEME } from "~/schema/invoice";
 import { useThemeSlice } from "~/stores/invoice-selectors";
 import type { InvoiceFont, InvoiceSize } from "~/types";
 import { getContrastWithWhite } from "~/utils/contrast";

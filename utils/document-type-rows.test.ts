@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { invoiceSchema, STORED_INVOICE_FORMATS } from "~/schema/invoice";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
+import { invoiceSchema } from "~/schema/invoice";
 import { createBlankDocument } from "~/stores/invoice-store";
 import type { DocumentType, Invoice } from "~/types";
 import { buildInvoiceViewModel } from "~/utils/build-invoice-view-model";

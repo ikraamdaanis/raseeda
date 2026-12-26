@@ -1,12 +1,12 @@
 import { isPlainObject } from "lodash-es";
 import { z } from "zod";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
 import { LABEL_LANGUAGES } from "~/consts/label-presets";
 import "~/lib/configure-zod";
 import {
   invoiceItemSchema,
   invoiceSchema,
-  paymentMethodSchema,
-  STORED_INVOICE_FORMATS
+  paymentMethodSchema
 } from "~/schema/invoice";
 import { createBlankDocument } from "~/stores/invoice-store";
 import { SITE_URL } from "~/utils/site-meta";

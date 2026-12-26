@@ -4,13 +4,15 @@ import { subscribeWithSelector } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
 import {
+  DEFAULT_INVOICE_THEME,
+  DEFAULT_TABLE_SETTINGS,
+  STORED_INVOICE_FORMATS
+} from "~/consts/invoice-defaults";
+import {
   DEFAULT_CURRENCY_CONVERSION,
   DEFAULT_INVOICE_DATE_FORMAT,
   DEFAULT_INVOICE_SECTIONS,
-  DEFAULT_INVOICE_THEME,
-  DEFAULT_PAYMENT_LABELS,
-  DEFAULT_TABLE_SETTINGS,
-  STORED_INVOICE_FORMATS
+  DEFAULT_PAYMENT_LABELS
 } from "~/schema/invoice";
 import {
   CURRENT_INVOICE_SCHEMA_VERSION,

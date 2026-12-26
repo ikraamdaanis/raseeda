@@ -16,10 +16,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { LayoutPicture } from "~/components/editor/shell/inspector/layout-picture";
 import { buttonVariants } from "~/components/ui/button";
+import { DEFAULT_INVOICE_THEME } from "~/consts/invoice-defaults";
 import { FONT_WEIGHT_OPTIONS } from "~/consts/invoice-fonts";
 import { PRESETS } from "~/consts/invoice-presets";
 import { cn } from "~/lib/utils";
-import { DEFAULT_INVOICE_THEME } from "~/schema/invoice";
 
 // Static replicas of the editor for the homepage, built from the editor's own
 // chrome and role styles at its native pixel size, then scaled down as a

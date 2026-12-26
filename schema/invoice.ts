@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  DEFAULT_COLUMN_LABELS,
+  DEFAULT_INVOICE_THEME,
+  DEFAULT_TABLE_COLUMNS,
+  DEFAULT_TABLE_SETTINGS,
+  STORED_INVOICE_FORMATS
+} from "~/consts/invoice-defaults";
 import { getAvailableFontWeights } from "~/consts/invoice-fonts";
 import "~/lib/configure-zod";
 
@@ -49,16 +56,6 @@ export const INVOICE_LAYOUTS = [
   "strip",
   "card"
 ] as const;
-
-// A new invoice starts in Schibsted Grotesk, the app's own face.
-export const DEFAULT_INVOICE_THEME = {
-  layout: "classic",
-  font: "schibsted-grotesk",
-  fontWeight: "Normal",
-  size: "medium",
-  accent: "#1a1a1a",
-  textColor: "#1a1a1a"
-} as const;
 
 // A stored invoice with no usable theme was drawn in Geist, the default
 // before Schibsted Grotesk, so repairing it keeps Geist rather than
@@ -118,15 +115,6 @@ export const CURRENCY_POSITIONS = ["before", "after"] as const;
 // The page the PDF and the canvas are cut to: A4 (595.28 x 841.89 pt) or US
 // Letter (612 x 792 pt), wider and shorter.
 export const INVOICE_PAPER_SIZES = ["A4", "Letter"] as const;
-
-// What an invoice stored before these settings existed reads as, so it
-// prints exactly as it did. A new blank invoice takes the browser's locale
-// instead (utils/locale-defaults.ts).
-export const STORED_INVOICE_FORMATS = {
-  numberFormat: "comma-dot",
-  currencyPosition: "before",
-  paperSize: "A4"
-} as const;
 
 // Which optional parts of the invoice are switched on. Switching one off hides
 // it in the editor and the PDF, and leaves out its money from the totals, but
@@ -215,24 +203,6 @@ export const DEFAULT_CURRENCY_CONVERSION = {
   date: "",
   source: "",
   showRate: true
-} as const;
-
-const DEFAULT_COLUMN_LABELS = {
-  description: "Item",
-  quantity: "Quantity",
-  unit: "Unit",
-  unitPrice: "Unit Price",
-  tax: "",
-  amount: ""
-} as const;
-
-const DEFAULT_TABLE_COLUMNS = { quantityAndPrice: true, unit: true } as const;
-
-export const DEFAULT_TABLE_SETTINGS = {
-  columnLabels: DEFAULT_COLUMN_LABELS,
-  columns: DEFAULT_TABLE_COLUMNS,
-  backgroundColor: "#f9fafb",
-  borderColor: "#e5e7eb"
 } as const;
 
 function contactSchema(defaultLabel: string) {

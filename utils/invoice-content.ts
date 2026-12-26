@@ -1,8 +1,6 @@
 import { isEqual, omit, pick } from "lodash-es";
-import {
-  STORED_INVOICE_FORMATS,
-  STORED_INVOICE_THEME_FALLBACK
-} from "~/schema/invoice";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
+import { STORED_INVOICE_THEME_FALLBACK } from "~/schema/invoice";
 import { invoiceDefault } from "~/stores/invoice-store";
 import type { BlankDefaults, Invoice } from "~/types";
 import { applyDocumentType } from "~/utils/document-type";

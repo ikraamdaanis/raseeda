@@ -1,6 +1,6 @@
 import { currencyOptions } from "~/consts/currencies";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
 import { REGION_CURRENCIES } from "~/consts/region-currencies";
-import { STORED_INVOICE_FORMATS } from "~/schema/invoice";
 import type {
   CurrencyPosition,
   Invoice,

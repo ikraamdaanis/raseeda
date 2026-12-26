@@ -10,9 +10,9 @@ import {
 import { APP_NAME } from "~/consts/app";
 import { normalizeCurrency, resolveCurrencyCode } from "~/consts/currencies";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
 import { documentActions } from "~/context/editor-session";
 import { createInvoice, getAllInvoices, getInvoice } from "~/db";
-import { STORED_INVOICE_FORMATS } from "~/schema/invoice";
 import {
   CURRENT_INVOICE_SCHEMA_VERSION,
   migrateInvoiceData

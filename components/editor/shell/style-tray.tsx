@@ -14,13 +14,13 @@ import {
 } from "~/components/editor/shell/inspector/style-section";
 import { TableColumnSwitches } from "~/components/editor/shell/inspector/table-section";
 import { Button } from "~/components/ui/button";
-import { useEditorUi } from "~/context/editor-ui-context";
-import { useInvoiceDocument } from "~/context/invoice-document-context";
-import { cn } from "~/lib/utils";
 import {
   DEFAULT_INVOICE_THEME,
   DEFAULT_TABLE_SETTINGS
-} from "~/schema/invoice";
+} from "~/consts/invoice-defaults";
+import { useEditorUi } from "~/context/editor-ui-context";
+import { useInvoiceDocument } from "~/context/invoice-document-context";
+import { cn } from "~/lib/utils";
 import { recordHistoryAction } from "~/stores/invoice-history";
 import { useTableSettingsSlice } from "~/stores/invoice-selectors";
 
