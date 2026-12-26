@@ -953,6 +953,39 @@ test("a receipt's Amount paid reads the total until one is typed, as it prints (
   await expect(paid).toHaveValue("$200.00");
 });
 
+// Its figure used to be selected a frame after the focus, which took the focus
+// back from whoever had left by then (issue #328).
+test("a totals box left straight away stays left", async ({ page }) => {
+  await page.goto("/create");
+
+  const form = page.getByRole("form", { name: "Invoice" });
+
+  await form.getByRole("button", { name: /^Type, language and paper/ }).tap();
+  await form.getByLabel("Type", { exact: true }).selectOption("receipt");
+
+  const paid = form
+    .getByRole("region", { name: "Totals" })
+    .getByRole("textbox", { name: "Amount paid", exact: true });
+
+  await paid.evaluate(async input => {
+    input.focus();
+    input.blur();
+
+    for (let i = 0; i < 3; i++) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  });
+
+  await expect(paid).not.toBeFocused();
+
+  // A tap still selects the figure, so typing replaces it.
+  await paid.fill("500");
+  await paid.blur();
+  await paid.tap();
+  await page.keyboard.type("200");
+  await expect(paid).toHaveValue("$200");
+});
+
 test("the setup choices sit in the form", async ({ page }) => {
   await page.goto("/create");
 
