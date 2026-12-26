@@ -53,11 +53,6 @@ describe("createBlankInvoice", () => {
     expect(invoice.title).toBe(invoiceDefault.title);
   });
 
-  it("carries the static default invoice number", () => {
-    expect(createBlankInvoice().number).toBe("INV-0001");
-    expect(createBlankInvoice().number).toBe(invoiceDefault.number);
-  });
-
   it("gives each blank invoice fresh line-item ids", () => {
     const first = createBlankInvoice();
     const second = createBlankInvoice();

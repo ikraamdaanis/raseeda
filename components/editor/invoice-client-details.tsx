@@ -1,6 +1,5 @@
 import {
-  ContactSuggestion,
-  SuggestionList,
+  ContactSuggestionList,
   useFieldSuggestions
 } from "~/components/editor/field-suggestions";
 import { InvoiceInput } from "~/components/editor/invoice-input";
@@ -65,20 +64,11 @@ export function useClientSuggestions() {
 function ClientContent() {
   const { client, setClient } = useClientSlice();
   const theme = useTheme();
-  const {
-    suggestions,
-    isShown,
-    activeIndex,
-    listId,
-    pick,
-    onType,
-    fieldProps
-  } = useClientSuggestions();
+  const { isShown, listProps, onType, fieldProps } = useClientSuggestions();
 
   return (
     <div className="relative w-full max-w-[500px]">
       <InvoiceTextArea
-        id="invoice-field-client"
         aria-label={`${client.label || "Client"} details`}
         {...fieldProps}
         data-field="client.content"
@@ -94,19 +84,9 @@ function ClientContent() {
         placeholder={client.placeholder}
       />
       {isShown && (
-        <SuggestionList
-          listId={listId}
+        <ContactSuggestionList
+          {...listProps}
           label="Clients from past invoices"
-          suggestions={suggestions}
-          activeIndex={activeIndex}
-          pick={pick}
-          getKey={suggestion => suggestion.name}
-          renderSuggestion={suggestion => (
-            <ContactSuggestion
-              name={suggestion.name}
-              content={suggestion.content}
-            />
-          )}
         />
       )}
     </div>

@@ -36,7 +36,6 @@ type HistoryEntry = {
   snapshot: Invoice;
   // `field:<data-field path>` for typing, `action:<n>` for a discrete action.
   groupKey: string;
-  at: number;
   // What changed, for "Undo change to Due date".
   label: string;
   // The part of the page to flash when there's no field to focus.
@@ -313,7 +312,6 @@ function record(state: InvoiceStore, previous: InvoiceStore) {
     undoStack.push({
       snapshot: before,
       groupKey,
-      at: now,
       label: fieldName ?? action?.label ?? "Invoice",
       area: field ? fieldArea(field) : (action?.area ?? "page"),
       before: field
@@ -358,11 +356,6 @@ export function clearInvoiceHistory() {
 export function setInvoiceHistoryEnabled(next: boolean) {
   enabled = next;
   publish();
-}
-
-// Ends the current step, so the next change starts a new one.
-export function closeHistoryStep() {
-  boundary = true;
 }
 
 // Runs a set of changes as one named step, such as restoring a version.

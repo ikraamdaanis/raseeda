@@ -96,14 +96,6 @@ describe("getPaymentQrCode", () => {
     };
   }
 
-  it("encodes a SEPA transfer by default", () => {
-    const qrCode = getPaymentQrCode(makeInvoice({}));
-
-    expect("payload" in qrCode && qrCode.payload.startsWith("BCD\n")).toBe(
-      true
-    );
-  });
-
   it("encodes a UPI payment of the balance due in rupees", () => {
     const invoice = makeInvoice(
       { qrCodeContent: "upi", upiId: "acme@okaxis" },

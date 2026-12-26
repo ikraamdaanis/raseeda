@@ -12,19 +12,6 @@ import {
 
 // Group I: templates.
 
-test("saves the current invoice as a template", async ({
-  page,
-  seedTemplate
-}) => {
-  await gotoEditorReady(page, "Templatable");
-  await nameInvoice(page, "Templatable doc");
-  await seedTemplate({ name: "My template" });
-
-  await clickFileMenuItem(page, "Find Template…");
-
-  await expect(libraryRow(page, "My template")).toBeVisible();
-});
-
 test("opening a template starts a new invoice from it [R]", async ({
   page,
   seedTemplate

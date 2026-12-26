@@ -18,7 +18,11 @@ import {
 import { useAddableParts } from "~/components/editor/invoice-add-part";
 import { InvoiceDateField } from "~/components/editor/invoice-date-field";
 import { useExchangeRateField } from "~/components/editor/invoice-exchange-rate";
-import { isInvoiceTaxRow } from "~/components/editor/invoice-pricing";
+import {
+  ROW_NAMES,
+  ROW_SECTIONS,
+  isInvoiceTaxRow
+} from "~/components/editor/invoice-pricing";
 import {
   CurrencyControls,
   SECOND_CURRENCY_ID
@@ -51,16 +55,6 @@ const dateTriggerClassName = cn(
   formFieldClassName,
   "border-input dark:bg-input/30 focus-visible:border-ring aria-expanded:border-ring rounded-surface w-full border px-2.5 text-left outline-none"
 );
-
-// What each row is called before it's renamed.
-const ROW_NAMES = {
-  subtotal: "Subtotal",
-  discounts: "Discounts",
-  fees: "Fees",
-  total: "Total",
-  amountPaid: "Amount paid",
-  balanceDue: "Balance due"
-} as const;
 
 // What a row is called before it's renamed: the total is named by the
 // document's type (Total, Amount due, Total refund).
@@ -196,14 +190,6 @@ function SummaryRow({
     </RowGroup>
   );
 }
-
-// The rows that are a section of their own, each removed on its own.
-const ROW_SECTIONS: Partial<Record<keyof typeof ROW_NAMES, InvoiceSectionKey>> =
-  {
-    discounts: "discounts",
-    fees: "fees",
-    amountPaid: "amountPaid"
-  };
 
 // Every row lays out on the same two columns, its label and its figure (or
 // the box it's typed in), so the figures line up down one right edge as the

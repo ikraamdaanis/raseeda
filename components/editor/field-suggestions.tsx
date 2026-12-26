@@ -1,9 +1,15 @@
-import type { FocusEvent, KeyboardEvent, ReactNode } from "react";
+import type {
+  ComponentProps,
+  FocusEvent,
+  KeyboardEvent,
+  ReactNode
+} from "react";
 import { useId, useState } from "react";
 import { getAllInvoices } from "~/db";
 import { useIsPreview } from "~/hooks/use-shown-sections";
 import { cn } from "~/lib/utils";
 import type { InvoiceDocument } from "~/types";
+import type { getContactSuggestions } from "~/utils/contact-suggestions";
 
 // What a field offers from past invoices while it's focused: clients in the
 // "To" block (issue #130), the user's own details in the "From" block (issue
@@ -90,11 +96,9 @@ export function useFieldSuggestions<TSuggestion>({
   }
 
   return {
-    suggestions,
     isShown,
-    activeIndex,
-    listId,
-    pick,
+    // What the list under the field is given.
+    listProps: { listId, suggestions, activeIndex, pick },
     // Typing opens the list again after a pick or Escape.
     onType() {
       setIsOpen(true);
@@ -160,9 +164,32 @@ export function SuggestionList<TSuggestion>({
   );
 }
 
+// The list under the "To" and "From" blocks.
+export function ContactSuggestionList(
+  props: Omit<
+    ComponentProps<
+      typeof SuggestionList<ReturnType<typeof getContactSuggestions>[number]>
+    >,
+    "getKey" | "renderSuggestion"
+  >
+) {
+  return (
+    <SuggestionList
+      {...props}
+      getKey={suggestion => suggestion.name}
+      renderSuggestion={suggestion => (
+        <ContactSuggestion
+          name={suggestion.name}
+          content={suggestion.content}
+        />
+      )}
+    />
+  );
+}
+
 // A contact suggested for the "To" or "From" block: its name, then the rest of
 // its lines on one line, each in full on hover.
-export function ContactSuggestion({
+function ContactSuggestion({
   name,
   content
 }: {

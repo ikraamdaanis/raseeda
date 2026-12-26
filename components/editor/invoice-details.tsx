@@ -340,7 +340,6 @@ function DetailRow({
         />
       ) : (
         <InvoiceInput
-          id={row.id === "number" ? "invoice-field-details" : undefined}
           aria-label={row.label || placeholders.label}
           data-field={row.id}
           value={row.value}

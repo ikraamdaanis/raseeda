@@ -17,7 +17,7 @@ import {
   setLastOpenedInvoiceId,
   updateInvoiceContent
 } from "~/db";
-import { onDatabaseUpgradeElsewhere, openDatabase } from "~/db/database";
+import { ensureDbReady, onDatabaseUpgradeElsewhere } from "~/db/database";
 import { isStorageFullError } from "~/db/storage-errors";
 import { getChangeOrigin, runWithOrigin } from "~/stores/change-origin";
 import { useDocumentStore } from "~/stores/document-store";
@@ -200,24 +200,21 @@ function publish(session: Session) {
   );
 }
 
-function readStorage(
-  area: "sessionStorage" | "localStorage",
-  key: string
-): string | null {
+function readSessionValue(key: string): string | null {
   try {
-    return typeof window === "undefined" ? null : window[area].getItem(key);
+    return typeof window === "undefined"
+      ? null
+      : window.sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeStorage(
-  area: "sessionStorage" | "localStorage",
-  key: string,
-  value: string
-) {
+function writeSessionValue(key: string, value: string) {
   try {
-    if (typeof window !== "undefined") window[area].setItem(key, value);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(key, value);
+    }
   } catch {
     // Storage full or blocked: nothing depends on it landing.
   }
@@ -484,8 +481,7 @@ function show(session: Session, content: Invoice, keepPointer = false) {
   setContent(content);
 
   if (session.pristine) session.pristine = liveContent();
-  if (!keepPointer)
-    writeStorage("sessionStorage", OPEN_INVOICE_KEY, session.id);
+  if (!keepPointer) writeSessionValue(OPEN_INVOICE_KEY, session.id);
 
   publish(session);
 }
@@ -1354,7 +1350,7 @@ function renumberNewDocument(): Promise<void> {
 // one opened, or else a blank.
 async function load() {
   try {
-    await openDatabase();
+    await ensureDbReady();
   } catch (error) {
     console.error("[EditorSession] Storage is unavailable", error);
     storageUnavailable = true;
@@ -1368,8 +1364,7 @@ async function load() {
 
     try {
       const openId =
-        readStorage("sessionStorage", OPEN_INVOICE_KEY) ??
-        (await getLastOpenedInvoiceId());
+        readSessionValue(OPEN_INVOICE_KEY) ?? (await getLastOpenedInvoiceId());
 
       document = openId ? await getInvoice(openId) : undefined;
     } catch (error) {

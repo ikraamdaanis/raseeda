@@ -68,7 +68,7 @@ export const STORED_INVOICE_THEME_FALLBACK = {
   font: "geist"
 } as const;
 
-const DEFAULT_LABELS = {
+export const DEFAULT_LABELS = {
   invoiceNumber: "Invoice No.",
   invoiceDate: "Date",
   paymentDue: "Due date",
@@ -189,7 +189,7 @@ export const DEFAULT_PAYMENT_LABELS = {
 // payment or the payment link.
 export const PAYMENT_QR_CODE_CONTENTS = ["sepa", "upi", "paymentLink"] as const;
 
-const DEFAULT_PAYMENT_DETAILS = {
+export const DEFAULT_PAYMENT_DETAILS = {
   label: "Payment details",
   labels: DEFAULT_PAYMENT_LABELS,
   bankName: "",

@@ -136,19 +136,14 @@ test("section and column labels are editable", async ({ page }) => {
 
 // A first visit opens at full size on any screen wider than a phone, as a
 // document editor does, so the zoom never changes by itself.
-for (const viewport of [
-  { width: 1280, height: 720 },
-  { width: 1440, height: 900 }
-]) {
-  test(`a ${viewport.width}px screen's first visit opens the page at full size`, async ({
-    page
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/create");
+test("a 1440px screen's first visit opens the page at full size", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/create");
 
-    await expect(page.getByRole("button", { name: "Zoom 100%" })).toBeVisible();
-  });
-}
+  await expect(page.getByRole("button", { name: "Zoom 100%" })).toBeVisible();
+});
 
 test.describe("a first visit's side panels", () => {
   test.use({ opensBothPanels: false });

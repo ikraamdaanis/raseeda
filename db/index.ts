@@ -60,64 +60,64 @@ function migrateStoredTemplate(template: InvoiceTemplate): InvoiceTemplate {
   };
 }
 
-export async function getAllTemplates(): Promise<InvoiceTemplate[]> {
+// Runs a read or write once the database is open. A failure is thrown as a
+// storage error, with the message to show when nothing more is known.
+async function withStorage<TResult>(
+  failureMessage: string,
+  run: () => Promise<TResult>
+): Promise<TResult> {
   try {
     await ensureDbReady();
-    return (await db.templates.toArray()).map(migrateStoredTemplate);
+
+    return await run();
   } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to load templates from local storage."
-    );
+    throw createStorageError(error, failureMessage);
   }
 }
 
-export async function saveTemplate(template: InvoiceTemplate): Promise<string> {
-  try {
-    await ensureDbReady();
+export function getAllTemplates(): Promise<InvoiceTemplate[]> {
+  return withStorage(
+    "Failed to load templates from local storage.",
+    async () => {
+      return (await db.templates.toArray()).map(migrateStoredTemplate);
+    }
+  );
+}
+
+export function saveTemplate(template: InvoiceTemplate): Promise<string> {
+  return withStorage("Failed to save template to local storage.", async () => {
     return await db.templates.put({
       ...template,
       schemaVersion: CURRENT_INVOICE_SCHEMA_VERSION
     });
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to save template to local storage."
-    );
-  }
+  });
 }
 
 // Deletes several templates in one transaction, so a failure part way leaves
 // them all in place.
-export async function deleteTemplates(ids: string[]): Promise<void> {
-  try {
-    await ensureDbReady();
-    await db.templates.bulkDelete(ids);
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to delete templates from local storage."
-    );
-  }
+export function deleteTemplates(ids: string[]): Promise<void> {
+  return withStorage(
+    "Failed to delete templates from local storage.",
+    async () => {
+      await db.templates.bulkDelete(ids);
+    }
+  );
 }
 
 // Changes only a template's name (and when it was edited), so content saved
 // from another tab since the list was read is kept.
-export async function renameTemplate(id: string, name: string): Promise<void> {
-  try {
-    await ensureDbReady();
-    const updated = await db.templates.update(id, {
-      name,
-      updatedAt: new Date()
-    });
+export function renameTemplate(id: string, name: string): Promise<void> {
+  return withStorage(
+    "Failed to rename template in local storage.",
+    async () => {
+      const updated = await db.templates.update(id, {
+        name,
+        updatedAt: new Date()
+      });
 
-    if (updated === 0) throw new Error("That template no longer exists.");
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to rename template in local storage."
-    );
-  }
+      if (updated === 0) throw new Error("That template no longer exists.");
+    }
+  );
 }
 
 // Keeps a listener in step with a table: called with the current rows, then
@@ -174,72 +174,55 @@ export function watchTemplates(
   );
 }
 
-export async function getAllInvoices(): Promise<InvoiceDocument[]> {
-  try {
-    await ensureDbReady();
-    return (await db.invoices.toArray()).map(migrateStoredInvoice);
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to load invoices from local storage."
-    );
-  }
+export function getAllInvoices(): Promise<InvoiceDocument[]> {
+  return withStorage(
+    "Failed to load invoices from local storage.",
+    async () => {
+      return (await db.invoices.toArray()).map(migrateStoredInvoice);
+    }
+  );
 }
 
-export async function countInvoices(): Promise<number> {
-  try {
-    await ensureDbReady();
+export function countInvoices(): Promise<number> {
+  return withStorage("Failed to count invoices in local storage.", async () => {
     return await db.invoices.count();
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to count invoices in local storage."
-    );
-  }
+  });
 }
 
 // Writes a whole invoice record as given, for seeding and tests. The editor
 // writes through createInvoice and updateInvoiceContent instead.
-export async function saveInvoice(invoice: InvoiceDocument): Promise<string> {
-  try {
-    await ensureDbReady();
+export function saveInvoice(invoice: InvoiceDocument): Promise<string> {
+  return withStorage("Failed to save invoice to local storage.", async () => {
     return await db.invoices.put({
       ...invoice,
       schemaVersion: CURRENT_INVOICE_SCHEMA_VERSION
     });
-  } catch (error) {
-    throw createStorageError(error, "Failed to save invoice to local storage.");
-  }
+  });
 }
 
 // Adds a new invoice to the library. Fails rather than replacing one that
 // already has its id.
-export async function createInvoice(invoice: InvoiceDocument): Promise<void> {
-  try {
-    await ensureDbReady();
+export function createInvoice(invoice: InvoiceDocument): Promise<void> {
+  return withStorage("Failed to save invoice to local storage.", async () => {
     await db.invoices.add({
       ...invoice,
       schemaVersion: CURRENT_INVOICE_SCHEMA_VERSION
     });
-  } catch (error) {
-    throw createStorageError(error, "Failed to save invoice to local storage.");
-  }
+  });
 }
 
 // Writes an invoice's content and when it was edited, and its name while
 // that's the automatic one (read in the same transaction, so a rename always
 // wins). The editor tab is the only writer, so there's no revision check, and
 // the revision is left as it is. Resolves "missing" when the row is gone.
-export async function updateInvoiceContent({
+export function updateInvoiceContent({
   id,
   invoiceData
 }: {
   id: string;
   invoiceData: Invoice;
 }): Promise<"saved" | "missing"> {
-  try {
-    await ensureDbReady();
-
+  return withStorage("Failed to save invoice to local storage.", async () => {
     return await db.transaction("rw", db.invoices, async () => {
       const stored: StoredInvoice | undefined = await db.invoices.get(id);
 
@@ -256,50 +239,36 @@ export async function updateInvoiceContent({
 
       return "saved";
     });
-  } catch (error) {
-    throw createStorageError(error, "Failed to save invoice to local storage.");
-  }
+  });
 }
 
-export async function getInvoice(
-  id: string
-): Promise<InvoiceDocument | undefined> {
-  try {
-    await ensureDbReady();
+export function getInvoice(id: string): Promise<InvoiceDocument | undefined> {
+  return withStorage("Failed to load invoice from local storage.", async () => {
     const document = await db.invoices.get(id);
 
     return document ? migrateStoredInvoice(document) : undefined;
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to load invoice from local storage."
-    );
-  }
+  });
 }
 
 // Deletes several invoices and their version histories in one transaction, so
 // a failure part way leaves them all in place.
-export async function deleteInvoices(ids: string[]): Promise<void> {
-  try {
-    await ensureDbReady();
-    await db.transaction("rw", db.invoices, db.versions, async () => {
-      await db.invoices.bulkDelete(ids);
-      await db.versions.where("invoiceId").anyOf(ids).delete();
-    });
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to delete invoices from local storage."
-    );
-  }
+export function deleteInvoices(ids: string[]): Promise<void> {
+  return withStorage(
+    "Failed to delete invoices from local storage.",
+    async () => {
+      await db.transaction("rw", db.invoices, db.versions, async () => {
+        await db.invoices.bulkDelete(ids);
+        await db.versions.where("invoiceId").anyOf(ids).delete();
+      });
+    }
+  );
 }
 
 // Changes only an invoice's name (and when it was edited), so content saved
 // from another tab since the list was read is kept. A name given this way is
 // the invoice's own from then on: it no longer follows the content.
-export async function renameInvoice(id: string, name: string): Promise<void> {
-  try {
-    await ensureDbReady();
+export function renameInvoice(id: string, name: string): Promise<void> {
+  return withStorage("Failed to rename invoice in local storage.", async () => {
     const updated = await db.invoices.update(id, {
       name,
       nameSource: "user",
@@ -307,26 +276,19 @@ export async function renameInvoice(id: string, name: string): Promise<void> {
     });
 
     if (updated === 0) throw new Error("That invoice no longer exists.");
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to rename invoice in local storage."
-    );
-  }
+  });
 }
 
 // Keeps a copy of an invoice in its version history, unless it's the same as
 // the newest one there, then lets old versions go (see selectVersionsToDelete).
 // Resolves whether a version was added.
-export async function addInvoiceVersion(
+export function addInvoiceVersion(
   version: Omit<
     InvoiceVersion,
     "id" | "createdAt" | "schemaVersion" | "imageId" | "signatureId"
   >
 ): Promise<boolean> {
-  try {
-    await ensureDbReady();
-
+  return withStorage("Failed to keep a version in local storage.", async () => {
     return await db.transaction("rw", db.versions, async () => {
       const existing = await db.versions
         .where("invoiceId")
@@ -365,34 +327,26 @@ export async function addInvoiceVersion(
 
       return true;
     });
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to keep a version in local storage."
-    );
-  }
+  });
 }
 
 // An invoice's version history, newest first.
-export async function getInvoiceVersions(
+export function getInvoiceVersions(
   invoiceId: string
 ): Promise<InvoiceVersion[]> {
-  try {
-    await ensureDbReady();
-    const versions = await db.versions
-      .where("invoiceId")
-      .equals(invoiceId)
-      .toArray();
+  return withStorage(
+    "Failed to load version history from local storage.",
+    async () => {
+      const versions = await db.versions
+        .where("invoiceId")
+        .equals(invoiceId)
+        .toArray();
 
-    return versions
-      .map(migrateStoredVersion)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to load version history from local storage."
-    );
-  }
+      return versions
+        .map(migrateStoredVersion)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    }
+  );
 }
 
 // The invoice a new tab opens: the one opened or created most recently in any
@@ -416,13 +370,12 @@ export async function setLastOpenedInvoiceId(id: string): Promise<void> {
   }
 }
 
-export async function saveImage(
+export function saveImage(
   id: string,
   blob: Blob,
   type: string
 ): Promise<string> {
-  try {
-    await ensureDbReady();
+  return withStorage("Failed to save image to local storage.", async () => {
     // Convert blob to ArrayBuffer for reliable storage
     const arrayBuffer = await blob.arrayBuffer();
     const image: StoredImage = {
@@ -440,9 +393,7 @@ export async function saveImage(
       );
     }
     return id;
-  } catch (error) {
-    throw createStorageError(error, "Failed to save image to local storage.");
-  }
+  });
 }
 
 // Writes a whole backup (images, templates, invoices) in one read-write
@@ -452,13 +403,12 @@ export async function saveImage(
 // a partial commit would otherwise have left behind. Callers must decode/prepare
 // every record before calling this; the callback does only Dexie work so the
 // transaction never commits early on a foreign await.
-export async function importDataAtomically(records: {
+export function importDataAtomically(records: {
   images: StoredImage[];
   templates: InvoiceTemplate[];
   invoices: InvoiceDocument[];
 }): Promise<void> {
-  try {
-    await ensureDbReady();
+  return withStorage("Failed to import data into local storage.", async () => {
     await db.transaction(
       "rw",
       db.images,
@@ -470,20 +420,14 @@ export async function importDataAtomically(records: {
         await db.invoices.bulkPut(records.invoices);
       }
     );
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to import data into local storage."
-    );
-  }
+  });
 }
 
 // Empties every table: invoices and their versions, templates, logos and the
 // last-opened marker. One transaction, so a failure leaves everything as it
 // was.
-export async function deleteAllData(): Promise<void> {
-  try {
-    await ensureDbReady();
+export function deleteAllData(): Promise<void> {
+  return withStorage("Failed to delete the stored data.", async () => {
     await db.transaction(
       "rw",
       [db.invoices, db.versions, db.templates, db.images, db.meta],
@@ -497,21 +441,13 @@ export async function deleteAllData(): Promise<void> {
         ]);
       }
     );
-  } catch (error) {
-    throw createStorageError(error, "Failed to delete the stored data.");
-  }
+  });
 }
 
-export async function getAllImages(): Promise<StoredImage[]> {
-  try {
-    await ensureDbReady();
+export function getAllImages(): Promise<StoredImage[]> {
+  return withStorage("Failed to load images from local storage.", async () => {
     return await db.images.toArray();
-  } catch (error) {
-    throw createStorageError(
-      error,
-      "Failed to load images from local storage."
-    );
-  }
+  });
 }
 
 // How long an image nothing saved references is kept before the sweep
@@ -578,16 +514,13 @@ export async function cleanupOrphanedImages(): Promise<void> {
   }
 }
 
-export async function getImageBlob(id: string): Promise<Blob | null> {
-  try {
-    await ensureDbReady();
+export function getImageBlob(id: string): Promise<Blob | null> {
+  return withStorage("Failed to load image from local storage.", async () => {
     const image = await db.images.get(id);
     if (!image) {
       return null;
     }
     // Convert ArrayBuffer back to Blob
     return new Blob([image.data], { type: image.type });
-  } catch (error) {
-    throw createStorageError(error, "Failed to load image from local storage.");
-  }
+  });
 }

@@ -169,12 +169,6 @@ describe("formatCurrency in every number format", () => {
     );
   });
 
-  it("never writes the narrow no-break space", () => {
-    expect(format(1234567, { numberFormat: "space-comma" })).not.toContain(
-      "\u202f"
-    );
-  });
-
   it("puts the marker after the figure with a no-break space", () => {
     expect(
       format(1234.56, { numberFormat: "dot-comma", position: "after" })

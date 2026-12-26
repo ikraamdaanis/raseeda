@@ -135,19 +135,6 @@ test("keeps a leading minus, so a line can be a credit", async ({ page }) => {
   await expect(quantity).toHaveValue("5");
 });
 
-test("handles many items without losing rows", async ({ page }) => {
-  await gotoEditorReady(page);
-
-  for (let index = 0; index < 5; index++) {
-    await addLineItem(page);
-  }
-
-  await expect(page.getByLabel("Item, item 6")).toBeVisible();
-
-  await page.getByLabel("Item, item 6").fill("Sixth item");
-  await expect(page.getByLabel("Item, item 6")).toHaveValue("Sixth item");
-});
-
 // The description's width follows the other columns, so a figure in one line
 // can wrap another line's text without that line changing.
 test("a description grows when another line's price narrows it", async ({

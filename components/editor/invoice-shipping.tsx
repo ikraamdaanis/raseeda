@@ -69,7 +69,6 @@ function ShippingContent() {
 
   return (
     <InvoiceTextArea
-      id="invoice-field-shipping"
       aria-label={`${shipping.label || "Shipping"} address`}
       data-field="shipping.content"
       value={shipping.content}
