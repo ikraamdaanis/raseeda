@@ -7,19 +7,24 @@ import { defineConfig, devices } from "@playwright/test";
 // Another checkout's dev server may already hold the default port; E2E_PORT
 // runs this one's on its own.
 const port = Number(process.env.E2E_PORT ?? 3000);
+const isCi = !!process.env.CI;
 
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
-  // Run against the production build by playwright.production.config.ts.
-  testIgnore: "production/**",
+  // These need the built site, which is what CI serves. Locally,
+  // playwright.production.config.ts builds it and runs them.
+  testIgnore: isCi ? undefined : "production/**",
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [["html"], ["github"], ["list"]] : [["list"]],
+  forbidOnly: isCi,
+  retries: isCi ? 2 : 0,
+  workers: isCi ? 2 : undefined,
+  reporter: isCi ? [["html"], ["github"], ["list"]] : [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,
+    // The built site's service worker would answer from its cache what a test
+    // holds back or fails. The offline tests turn it on.
+    serviceWorkers: "block",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure"
@@ -39,9 +44,12 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: `bun run dev --port ${port} --strictPort`,
+    // The built site loads in half the time the dev server's modules take.
+    command: isCi
+      ? `bun run build && bun run serve --port ${port} --strictPort`
+      : `bun run dev --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !isCi,
     timeout: 120_000
   }
 });

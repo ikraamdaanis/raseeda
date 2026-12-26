@@ -75,19 +75,26 @@ async function openWithPdf(page: Page, invoice: object) {
 // The page's own width and the box of something on it, in the page's pixels
 // before it's zoomed.
 async function boxOnPaper(page: Page, target: Locator) {
-  const paper = await page.locator("[data-paper]").boundingBox();
-  const box = await target.boundingBox();
+  await expect(page.locator("[data-paper]")).toHaveCount(1);
 
-  if (!paper || !box) throw new Error("Not on the page");
+  // Both read at once: the page can still be moving or changing size.
+  return target.evaluate(element => {
+    const paper = document.querySelector("[data-paper]");
 
-  return {
-    paperWidth: paper.width,
-    left: box.x - paper.x,
-    right: box.x + box.width - paper.x,
-    top: box.y - paper.y,
-    bottom: box.y + box.height - paper.y,
-    width: box.width
-  };
+    if (!paper) throw new Error("Not on the page");
+
+    const paperBox = paper.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+
+    return {
+      paperWidth: paperBox.width,
+      left: box.left - paperBox.left,
+      right: box.right - paperBox.left,
+      top: box.top - paperBox.top,
+      bottom: box.bottom - paperBox.top,
+      width: box.width
+    };
+  });
 }
 
 test("picking a layout rearranges the page, and one undo puts it back", async ({

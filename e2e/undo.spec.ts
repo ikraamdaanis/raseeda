@@ -22,6 +22,7 @@ const PNG_BYTES = Buffer.from(
   "base64"
 );
 
+// The caret goes back on the frame after the undo, so poll this.
 async function selection(page: Page) {
   return await page.evaluate(() => {
     const element = document.activeElement;
@@ -51,18 +52,18 @@ test("⌘Z inside a field undoes typing a pause at a time, caret and all", async
 
   await expect(title).toHaveValue("Hello");
   await expect(title).toBeFocused();
-  expect(await selection(page)).toEqual([5, 5]);
+  await expect.poll(() => selection(page)).toEqual([5, 5]);
 
   await pressShortcut(page, UNDO);
 
   await expect(title).toHaveValue("Invoice");
   // The caret goes back to before the step: the whole title was selected.
-  expect(await selection(page)).toEqual([0, 7]);
+  await expect.poll(() => selection(page)).toEqual([0, 7]);
 
   await pressShortcut(page, REDO);
 
   await expect(title).toHaveValue("Hello");
-  expect(await selection(page)).toEqual([5, 5]);
+  await expect.poll(() => selection(page)).toEqual([5, 5]);
 });
 
 test("focus moving to another field ends the step", async ({ page }) => {
