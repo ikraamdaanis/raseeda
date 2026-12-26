@@ -6,7 +6,6 @@ import { runWithOrigin } from "~/stores/change-origin";
 import {
   HISTORY_LIMIT,
   clearInvoiceHistory,
-  closeHistoryStep,
   noteComposition,
   noteFocusChange,
   notePaste,
@@ -98,7 +97,7 @@ describe("invoice history", () => {
   it("undoes a language preset in one step, labels typed before it included", () => {
     blurAll();
     store().setLabels(labels => ({ ...labels, subtotal: "Net" }));
-    closeHistoryStep();
+    noteFocusChange();
 
     const beforePreset = data();
 
@@ -317,7 +316,7 @@ describe("invoice history", () => {
 
     for (let i = 0; i < HISTORY_LIMIT + 20; i++) {
       store().setTitle(`Title ${i}`);
-      closeHistoryStep();
+      noteFocusChange();
     }
 
     let steps = 0;
@@ -486,7 +485,7 @@ function applyEdit(edit: Edit) {
       break;
   }
 
-  closeHistoryStep();
+  noteFocusChange();
 }
 
 describe("invoice history properties", () => {

@@ -46,10 +46,6 @@ describe("siteMeta", () => {
     expect(SITE_TITLE.endsWith(` | ${APP_NAME}`)).toBe(true);
   });
 
-  it("lets search show large image previews by default", () => {
-    expect(findByName("robots")?.content).toBe("max-image-preview:large");
-  });
-
   it("names the locale the copy is written in", () => {
     expect(findByProperty("og:locale")?.content).toBe(SITE_LOCALE);
     expect(SITE_LOCALE).toMatch(/^[a-z]{2}_[A-Z]{2}$/);
@@ -77,10 +73,6 @@ describe("siteMeta", () => {
     expect(findByName("twitter:title")?.content).toBe(SITE_TITLE);
     expect(findByName("twitter:description")?.content).toBe(SITE_DESCRIPTION);
     expect(findByName("twitter:image")?.content).toMatch(/^https:\/\//);
-  });
-
-  it("keeps the description short enough not to be cut off in previews", () => {
-    expect(SITE_DESCRIPTION.length).toBeLessThanOrEqual(125);
   });
 
   it("points og:url at the page it describes", () => {

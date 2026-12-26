@@ -95,28 +95,6 @@
      Inter is one of the invoice fonts (font-inter). */
   --font-sans: var(--font-home);
   --font-inter: "Inter Variable", "Inter Fallback", sans-serif;
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
@@ -144,11 +122,6 @@ body {
 
 html {
   overscroll-behavior: none;
-}
-
-code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
 }
 
 :root {
@@ -206,29 +179,12 @@ code {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.637 0.237 25.331);
   --success: oklch(0.696 0.16 150.5);
   --success-foreground: oklch(0.205 0 0);
   --warning: oklch(0.8 0.15 78.5);
   --warning-foreground: oklch(0.205 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: var(--color-brand-400);
 }
 
 /* The editor's chrome: plain neutral greys with a near-black (light) or
@@ -237,7 +193,7 @@ code {
    paint, then useEditorTheme), and removes it on the way out, so the homepage
    keeps its own palette. It sits on <html> rather than an editor wrapper
    because menus and popovers portal to <body>. Dark also adds .dark, for the
-   primitives' dark: variants; these blocks out-rank its tokens. The invoice
+   primitives' dark: variants and the status colours above. The invoice
    page ([data-paper]) takes the light tokens back in both themes, so the
    inputs on it stay white with dark ink like the PDF. The homepage's pictures
    of the editor ([data-editor-chrome]) use the light palette too. */

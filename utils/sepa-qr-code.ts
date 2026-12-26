@@ -105,21 +105,8 @@ export function buildEpcPayload({
  * valid IBAN, nothing left to pay, or more than a code may ask for.
  */
 export function getSepaQrCode(
-  invoice: Pick<
-    Invoice,
-    | "documentType"
-    | "items"
-    | "tax"
-    | "fees"
-    | "discounts"
-    | "discountType"
-    | "amountPaid"
-    | "currency"
-    | "currencyCode"
-    | "sections"
-    | "number"
-    | "paymentDetails"
-  >
+  invoice: Parameters<typeof calculateInvoiceTotals>[0] &
+    Pick<Invoice, "sections" | "number" | "paymentDetails">
 ):
   | { payload: string }
   | { missing: "currency" | "iban" | "name" | "nothingDue" | "amount" } {

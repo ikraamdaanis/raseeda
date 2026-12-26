@@ -45,7 +45,6 @@ export function InvoiceTitle() {
         style={titleStyle}
       >
         <InvoiceInput
-          id="invoice-field-title"
           aria-label="Invoice title"
           data-field="title"
           value={title}

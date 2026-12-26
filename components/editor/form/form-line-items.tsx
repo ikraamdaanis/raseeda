@@ -186,15 +186,11 @@ function LineItemCard({
   // whole row rather than leaving a gap beside it.
   const fieldCount = 2 + (shown.unit ? 1 : 0) + (hasTaxColumn ? 1 : 0);
   const lastFieldClassName = fieldCount % 2 === 1 ? "col-span-2" : undefined;
-  const {
-    suggestions,
-    isShown,
-    activeIndex,
-    listId,
-    pick,
-    onType,
-    fieldProps
-  } = useLineItemSuggestions({ item, index, updateItem });
+  const { isShown, listProps, onType, fieldProps } = useLineItemSuggestions({
+    item,
+    index,
+    updateItem
+  });
   const amount = viewRow.convertedAmount
     ? `${viewRow.amount} / ${viewRow.convertedAmount}`
     : viewRow.amount;
@@ -221,11 +217,8 @@ function LineItemCard({
           />
           {isShown && (
             <SuggestionList
-              listId={listId}
+              {...listProps}
               label="Items from past invoices"
-              suggestions={suggestions}
-              activeIndex={activeIndex}
-              pick={pick}
               getKey={suggestion => suggestion.description}
               renderSuggestion={suggestion => (
                 <span className="flex items-baseline gap-3">

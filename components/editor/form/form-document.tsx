@@ -34,7 +34,7 @@ import { recordHistoryAction } from "~/stores/invoice-history";
 import {
   useAmountFormatSlice,
   useDetailsSlice,
-  useDocumentTypeSlice,
+  useDocumentType,
   useLabelLanguageSlice,
   useMoneyFormat,
   usePaperSizeSlice,
@@ -57,7 +57,7 @@ export function FormDocument() {
   const setupId = useId();
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const { title, setTitle } = useTitleSlice();
-  const { documentType } = useDocumentTypeSlice();
+  const documentType = useDocumentType();
   const { language } = useLabelLanguageSlice();
   const { paperSize } = usePaperSizeSlice();
   const addableParts = useAddableParts("logo");
@@ -118,7 +118,7 @@ export function FormDocument() {
 
 function FormDocumentType() {
   const id = useId();
-  const { documentType } = useDocumentTypeSlice();
+  const documentType = useDocumentType();
 
   return (
     <FormField id={id} title="Type">

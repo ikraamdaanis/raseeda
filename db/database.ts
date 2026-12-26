@@ -285,19 +285,7 @@ export async function ensureDbReady(): Promise<void> {
 
 // Runs when a newer version of the app in another tab needs to upgrade the database.
 // Dexie closes this tab's connection so the upgrade can go ahead, after which
-// nothing here can be written until the page reloads. Returns the unsubscribe.
-export function onDatabaseUpgradeElsewhere(listener: () => void): () => void {
-  function handler() {
-    listener();
-  }
-
-  db.on("versionchange", handler);
-
-  return () => db.on("versionchange").unsubscribe(handler);
-}
-
-// Whether storage opens at all in this browser, for telling a broken or
-// blocked IndexedDB apart from an empty one.
-export async function openDatabase(): Promise<void> {
-  await ensureDbReady();
+// nothing here can be written until the page reloads.
+export function onDatabaseUpgradeElsewhere(listener: () => void) {
+  db.on("versionchange", () => listener());
 }

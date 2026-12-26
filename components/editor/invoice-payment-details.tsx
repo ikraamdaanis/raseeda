@@ -408,7 +408,6 @@ function PaymentDetailsTerms() {
 
   return (
     <InvoiceTextArea
-      id="invoice-field-payment-terms"
       aria-label="Payment instructions"
       data-field="paymentDetails.terms"
       value={paymentDetails.terms}

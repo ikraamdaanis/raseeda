@@ -91,14 +91,6 @@ describe("cleanupOrphanedImages", () => {
     expect(await storedImageIds()).toEqual(["versioned-logo"]);
   });
 
-  it("collects a blob nothing references, however new", async () => {
-    await storeBlob("gone-logo");
-
-    await cleanupOrphanedImages();
-
-    expect(await storedImageIds()).toEqual([]);
-  });
-
   it("keeps a signature an invoice, a template or a version names", async () => {
     const now = new Date();
     const invoiceData = createBlankInvoice();

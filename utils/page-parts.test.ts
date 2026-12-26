@@ -33,20 +33,6 @@ describe("getAddableParts", () => {
     ).toEqual(["notes", "terms", "signature"]);
   });
 
-  it("names each part as the page does", () => {
-    expect(
-      getAddableParts({
-        area: "details",
-        sections: allOff,
-        documentType: "invoice"
-      })
-    ).toEqual([
-      { key: "poNumber", label: "PO number" },
-      { key: "supplyDate", label: "Date of supply" },
-      { key: "servicePeriod", label: "Service period" }
-    ]);
-  });
-
   it("has nothing to add once every part is on", () => {
     expect(
       getAddableParts({

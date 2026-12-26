@@ -350,14 +350,6 @@ export function useCurrencySlice() {
   );
 }
 
-// The document's type, for the Type rows, which change it through the
-// session (`changeDocumentType`), which says what becomes of the number.
-export function useDocumentTypeSlice() {
-  return useInvoiceStore(
-    useShallow(state => ({ documentType: state.documentType }))
-  );
-}
-
 // The language every printed label is still in (null once one is renamed),
 // for the inspector's Language row.
 export function useLabelLanguageSlice() {

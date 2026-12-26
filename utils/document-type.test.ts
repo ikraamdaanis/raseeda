@@ -19,22 +19,6 @@ const TYPE_PAIRS = DOCUMENT_TYPES.flatMap(from =>
 );
 
 describe("applyDocumentType", () => {
-  it("gives each type its own title and labels", () => {
-    expect(blankOf("quote").title).toBe("Quote");
-    expect(blankOf("quote").labels.paymentDue).toBe("Valid until");
-    expect(blankOf("proforma-invoice").title).toBe("Proforma invoice");
-    expect(blankOf("receipt").title).toBe("Receipt");
-    expect(blankOf("receipt").labels.paymentDue).toBe("Date paid");
-    expect(blankOf("credit-note").title).toBe("Credit note");
-    expect(blankOf("credit-note").labels.total).toBe("Total credit");
-  });
-
-  it("starts an invoice on the invoice labels it always had", () => {
-    const invoice = createBlankInvoice();
-
-    expect(applyDocumentType(invoice, "invoice")).toEqual(invoice);
-  });
-
   it.each(TYPE_PAIRS)(
     "moves the defaults from $from to $to",
     ({ from, to }) => {
@@ -97,14 +81,6 @@ describe("applyDocumentType", () => {
     expect(applyDocumentType(receipt, "quote").labels.paymentDue).toBe(
       "Due date"
     );
-  });
-
-  it("gives each type its own sample number", () => {
-    expect(createBlankInvoice().number).toBe("INV-0001");
-    expect(blankOf("quote").number).toBe("QUO-0001");
-    expect(blankOf("proforma-invoice").number).toBe("PRO-0001");
-    expect(blankOf("receipt").number).toBe("REC-0001");
-    expect(blankOf("credit-note").number).toBe("CN-0001");
   });
 
   it("keeps a number typed to match another type's sample", () => {

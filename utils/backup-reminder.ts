@@ -25,10 +25,10 @@ export function readStoredDate(key: string): Date | null {
   }
 }
 
-export function writeStoredDate(key: string, date = new Date()) {
+export function writeStoredDate(key: string) {
   try {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(key, date.toISOString());
+      window.localStorage.setItem(key, new Date().toISOString());
     }
   } catch {
     // Storage full or blocked: the next reminder just comes sooner.

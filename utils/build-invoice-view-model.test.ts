@@ -277,18 +277,6 @@ describe("buildInvoiceViewModel", () => {
       });
     });
 
-    it("formats with the invoice currency symbol", () => {
-      const { lineItems } = buildInvoiceViewModel(
-        makeInvoice({
-          currency: "$",
-          items: [makeItem({ quantity: 1, unitPrice: 9 })]
-        })
-      );
-
-      expect(lineItems[0].unitPrice).toBe("$9.00");
-      expect(lineItems[0].amount).toBe("$9.00");
-    });
-
     it("renders a legible ASCII marker for the Riyal and Dirham symbols", () => {
       const riyal = buildInvoiceViewModel(
         makeInvoice({

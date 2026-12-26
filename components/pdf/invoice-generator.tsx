@@ -16,7 +16,6 @@ import { InvoicePdfItemsTable } from "~/components/pdf/invoice-pdf-items-table";
 import { InvoicePdfPageNumber } from "~/components/pdf/invoice-pdf-page-number";
 import { InvoicePdfPaymentDetails } from "~/components/pdf/invoice-pdf-payment-details";
 import { InvoicePdfSignature } from "~/components/pdf/invoice-pdf-signature";
-import { InvoicePdfTerms } from "~/components/pdf/invoice-pdf-terms";
 import { PdfColumn, PdfText } from "~/components/pdf/invoice-pdf-text";
 import { InvoicePdfTextSection } from "~/components/pdf/invoice-pdf-text-section";
 import { InvoicePdfTotals } from "~/components/pdf/invoice-pdf-totals";
@@ -394,7 +393,13 @@ function ClosingSections({ invoice }: PartProps) {
           content={invoice.notes.content}
         />
       )}
-      {printed.terms && <InvoicePdfTerms invoice={invoice} />}
+      {printed.terms && (
+        <InvoicePdfTextSection
+          theme={invoice.theme}
+          label={invoice.terms.label}
+          content={invoice.terms.content}
+        />
+      )}
       {printed.latePayment && (
         <InvoicePdfTextSection
           theme={invoice.theme}

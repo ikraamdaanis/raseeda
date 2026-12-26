@@ -18,8 +18,8 @@ const styles = StyleSheet.create({
   }
 });
 
-// A labelled free-text block (notes, late-payment terms) for the PDF, mirroring
-// the terms section. An empty block renders nothing. The heading and text sit
+// A labelled free-text block (notes, terms, late payment fee) for the PDF. An
+// empty block renders nothing. The heading and text sit
 // straight on the page, not in a View: react-pdf only moves a heading to the
 // next page for its text when something comes before it in its parent.
 export function InvoicePdfTextSection({

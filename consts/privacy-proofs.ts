@@ -29,7 +29,7 @@ export const PROOF_EXCERPTS = {
   },
   homeTest: {
     path: "e2e/home.spec.ts",
-    firstLine: 190,
+    firstLine: 176,
     lines: [
       `    return url.protocol.startsWith("http") && url.origin !== homeOrigin;`,
       "  });",
@@ -37,6 +37,6 @@ export const PROOF_EXCERPTS = {
       "  expect(requested.length).toBeGreaterThan(0);",
       "  expect(elsewhere).toEqual([]);"
     ],
-    highlight: 194
+    highlight: 180
   }
 };
