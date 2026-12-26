@@ -1,9 +1,18 @@
 name: CI
 
+# A branch is checked through its pull request, so a push to one doesn't run
+# everything twice.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# A newer push to a pull request stops the run it replaces. Every commit on
+# main is checked to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   quality:
@@ -52,10 +61,14 @@ jobs:
         run: bun run test
 
   e2e:
-    name: E2E (Playwright)
+    name: E2E (Playwright, ${{ matrix.shard }} of 3)
     # Playwright's WebKit build links against Ubuntu 24.04's libraries (ICU 74),
     # so it won't launch on ubuntu-latest once that moves to 26.04.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -94,19 +107,16 @@ jobs:
         # WebKit runs the autosave, multi-tab and undo specs.
         run: bunx playwright install --with-deps chromium webkit
 
+      # Builds the site and serves it as Cloudflare does, so the tests load
+      # what visitors get and none waits for a cold dev server.
       - name: Run E2E tests
-        run: bunx playwright test
-
-      # Builds the site and serves it as Cloudflare does, for the service
-      # worker and prerendered pages.
-      - name: Run production E2E tests
-        run: bun run test:e2e:production
+        run: bunx playwright test --shard=${{ matrix.shard }}/3
 
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
