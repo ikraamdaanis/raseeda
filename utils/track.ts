@@ -1,7 +1,6 @@
 import type { DISPLAY_MODES, LIBRARY_SIZES } from "~/consts/analytics-events";
 import { CURRENCIES, LANGUAGES, SECTION_BITS } from "~/consts/analytics-events";
 import type { Invoice, PageViewPath, Referrer, TrafficSource } from "~/types";
-import { getPrintedSections } from "~/utils/section-visibility";
 import { bucketReferrer, bucketSource } from "~/utils/traffic-source";
 
 type Channel = { referrer: Referrer; source: TrafficSource | null };
@@ -57,11 +56,12 @@ export function trackInvoice(
     ...deviceFields(),
     c: countedCurrency(invoice.currencyCode)
   };
-  const sections: Record<string, string> =
-    event === "invoice_saved" ? {} : { x: String(sectionMask(invoice)) };
+  const sections = event === "invoice_saved" ? null : sectionMask(invoice);
 
-  void librarySize().then(size => {
-    sendEvent(`${event} ${fields({ ...invoiceFields, n: size, ...sections })}`);
+  void Promise.all([librarySize(), sections]).then(([size, mask]) => {
+    sendEvent(
+      `${event} ${fields({ ...invoiceFields, n: size, ...(mask === null ? {} : { x: String(mask) }) })}`
+    );
   });
 }
 
@@ -149,8 +149,11 @@ function countedCurrency(code: string): (typeof CURRENCIES)[number] {
   return CURRENCIES.find(known => known === upper) ?? "other";
 }
 
-// The printed sections as bits in SECTION_BITS order.
-function sectionMask(invoice: Invoice) {
+// The printed sections as bits in SECTION_BITS order. What decides them is
+// imported here, as the database is below, so the pages that only count views
+// don't download the invoice code.
+async function sectionMask(invoice: Invoice) {
+  const { getPrintedSections } = await import("~/utils/section-visibility");
   const printed = getPrintedSections(invoice);
 
   return SECTION_BITS.reduce(

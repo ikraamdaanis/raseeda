@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
 import {
   DOCUMENT_TYPES,
-  STORED_INVOICE_FORMATS,
   STORED_INVOICE_THEME_FALLBACK
 } from "~/schema/invoice";
 import {

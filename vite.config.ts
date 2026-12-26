@@ -86,6 +86,49 @@ function requireReactCompiler(): Plugin {
   };
 }
 
+// Fails the build when any page but the editor, or the script every page loads,
+// brings in the invoice schema and zod, which only the editor needs (issue
+// #327).
+function keepSchemaOffSitePages(): Plugin {
+  return {
+    name: "keep-schema-off-site-pages",
+    applyToEnvironment: environment => environment.name === "client",
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter(
+        file => file.type === "chunk"
+      );
+      // Grows as it's walked, until it holds everything these import.
+      const loaded = new Set(
+        chunks.filter(
+          chunk =>
+            chunk.isEntry ||
+            chunk.moduleIds.some(
+              id =>
+                id.includes("/app/routes/") &&
+                !id.includes("/app/routes/create.tsx")
+            )
+        )
+      );
+
+      for (const chunk of loaded) {
+        for (const other of chunks) {
+          if (chunk.imports.includes(other.fileName)) loaded.add(other);
+        }
+
+        const schemaModule = chunk.moduleIds.find(
+          id =>
+            id.includes("/node_modules/zod/") ||
+            id.endsWith("/schema/invoice.ts")
+        );
+
+        if (schemaModule) {
+          this.error(`The site's pages would download ${schemaModule}.`);
+        }
+      }
+    }
+  };
+}
+
 function git(args: string[]) {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
@@ -256,6 +299,7 @@ export default defineConfig({
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),
     requireReactCompiler(),
+    keepSchemaOffSitePages(),
     serviceWorker(CACHED_PAGES)
   ]
 });

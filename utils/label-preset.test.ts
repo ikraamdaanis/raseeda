@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { DOCUMENT_TYPE_DEFAULTS } from "~/consts/document-types";
+import { STORED_INVOICE_FORMATS } from "~/consts/invoice-defaults";
 import {
   DOCUMENT_TYPE_LABEL_PRESETS,
   LABEL_LANGUAGES,
   LABEL_PRESETS
 } from "~/consts/label-presets";
-import { DOCUMENT_TYPES, STORED_INVOICE_FORMATS } from "~/schema/invoice";
+import { DOCUMENT_TYPES } from "~/schema/invoice";
 import { createBlankDocument, invoiceDefault } from "~/stores/invoice-store";
 import type { DocumentType } from "~/types";
 import { buildInvoiceViewModel } from "~/utils/build-invoice-view-model";
